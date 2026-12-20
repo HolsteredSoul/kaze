@@ -1,0 +1,60 @@
+'use strict';
+// Diagnostic comparison at a fixed resolution. Drive the same route with each
+// treatment under requestAnimationFrame. This is a browser timing sample.
+const {chromium}=require('playwright');
+const {inputs}=require('./route.cjs');
+const url=require('node:url').pathToFileURL(require('node:path').resolve(process.argv[2]||'index.html')).href;
+async function main(){
+ const browser=await chromium.launch({channel:'chrome',headless:true});
+ try{
+  const page=await browser.newPage({viewport:{width:1280,height:720}});
+  await page.context().setOffline(true);
+  await page.goto(url+'#test');
+  await page.waitForFunction(()=>window.qa?.mode==='title');
+  await page.keyboard.press('Enter');
+  for(let stage=0;stage<4;stage++){
+   const route=stage===3?require('./dragon.cjs').inputs():inputs(stage);
+   for(let n=0;n<2;n++){
+    const enhanced=(stage+n)%2===0;
+    const result=await page.evaluate(async ({enhanced,route})=>{
+     const draw=KazeWorld.prototype.draw;
+     let cost=0;
+     KazeWorld.prototype.draw=function(){
+       this.enhance=enhanced;
+       const then=performance.now();
+       draw.call(this);
+       cost+=performance.now()-then;
+     };
+     await new Promise(r=>setTimeout(r,220));
+     const dt=[];
+     const elapsed=await new Promise(resolve=>{
+       let start,prev,i=0;
+       requestAnimationFrame(function frame(t){
+         if(!start)start=t;
+         if(prev)dt.push(t-prev);
+         const j=Math.min(Math.round((t-start)*.12),960);
+         qa.advance(route.slice(i,j));i=j;prev=t;
+         if(j===960)resolve(t-start);
+         else requestAnimationFrame(frame);
+       });
+     });
+     KazeWorld.prototype.draw=draw;
+     dt.sort((a,b)=>a-b);
+     return {enhanced,fps:+(1000*dt.length/elapsed).toFixed(2),
+       p95Ms:+dt[Math.ceil(dt.length*.95)-1].toFixed(2),
+       over25:dt.filter(ms=>ms>25).length,frames:dt.length,
+       meanSubmitMs:+(cost/(dt.length+1)).toFixed(3),deaths:qa.game.deaths};
+    },{enhanced,route:route.slice(0,960)});
+    console.log(JSON.stringify({stage:stage+1,...result}));
+    if(n===0){
+      await page.keyboard.press('Escape');
+      await page.click('[data-action=restart]');
+    }else{
+      await page.evaluate(f=>qa.advance(f),route.slice(960));
+      if(stage<3)await page.keyboard.press('Enter');
+    }
+   }
+  }
+ }finally{await browser.close()}
+}
+main().catch(e=>{console.error(e);process.exitCode=1});

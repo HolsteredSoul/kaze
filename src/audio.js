@@ -1,0 +1,667 @@
+// KAZE • procedural instruments, score and movement cues
+(() => {
+  'use strict';
+
+  // One character per eighth note. Digits are scale degrees, '-' holds a
+  // breath, spaces are rests. Each line of the lead is a four-bar phrase.
+  const scores = [
+    { // Sunrise • open fifths and an answering koto
+      key: 62, scale: [0, 2, 5, 7, 9], bpm: 92, beats: 8,
+      bass: '0243022302412030', upper: '3531355135365313',
+      lead: [
+        '  3-45--', '7--654--', '32-1-2--', '3----   ',
+        '  3-45-6', '7-8- 76-', '5-43-21-', '0----   ',
+        '  3-45--', '7--658--', '9-87-54-', '6--- 43-',
+        '2-35-432', '  1--234', '5-43--12', '0----   '
+      ],
+      strings: ['  3 5 3 ', '  0  32 ', '  2 3  0', '  1  0 1'],
+      drum: ['X    x  ', 'x  .  t ', 'X   .x  ', 'x  .  tt']
+    },
+    { // Ember sky • quicker syncopation in minor
+      key: 62, scale: [0, 3, 5, 7, 10], bpm: 119, beats: 8,
+      bass: '0402014204230140', upper: '3235462532513623',
+      lead: [
+        '5-- 3-25', '4- 21-2-', '0-- 125-', '7-654-2-',
+        '3- 35-78', '6--- 5-3', '4-- 6-54', '2----   ',
+        '5-- 3-25', '4- 21-24', '5-- 657-', '8-- 7-54',
+        '53- 2-1-', '3- 156-5', '42- 42-1', '0----   '
+      ],
+      strings: ['  3  032', ' 20  420', '  3  532', ' 0 2 420'],
+      drum: ['X .x tX ', 'x tx .x.', 'X .x xX ', 'x tx ttx']
+    },
+    { // Night • suspended texture in 6/8
+      key: 60, scale: [0, 1, 5, 7, 8], bpm: 76, beats: 6,
+      bass: '0143021042140230', upper: '3235354345243313',
+      lead: [
+        '  35--', '6--72-', '4-3-2-', '3---  ',
+        '  35--', '7--8-7', '61-2--', '0---  ',
+        '  35-3', '4-7--4', '6--7-6', '5---  ',
+        '3-2 35', '7-- 54', '3-2-1-', '0---- '
+      ],
+      strings: ['   3 5', '  2 0 ', ' 3  32', '   5 3'],
+      drum: ['X     ', '   .  ', 'x    t', '   x  ']
+    },
+    { // Eye of the storm • four groups of three against a low drum
+      key: 64, scale: [0, 3, 5, 7, 10], bpm: 144, beats: 12,
+      bass: '0042012400421240', upper: '3525345235254523',
+      lead: [
+        '0--  03--2-3', '4--  35--4-3', '2--  02--4-3', '2-10--  01-2',
+        '3--  03--2-3', '4--  35--4-3', '7--6-54--  2', '4-54-32--   ',
+        '5--  35--4-5', '8--  78--6-5', '7--  54--2-4', '5--  32--1-2',
+        '6--5-36--5-4', '7--  65--  3', '4-57-54-32-1', '0-----     0'
+      ],
+      strings: ['  3 05  3 02', ' 03  1  4 03', '  4 20  4 02', ' 02  3  0 22'],
+      drum: ['X x .xX  x x', 'X .xx X .xtx', 'X  x xX . tx', 'X xx .Xt xxX']
+    }
+  ];
+
+  // The opening three notes of the journey return as a soaring major
+  // fanfare. The tune lifts on its own, even if the first crystal is missed.
+  const dawn = {
+    key: 64, scale: [0, 2, 4, 7, 9], bpm: 126, beats: 6,
+    bass: '03400340', upper: '36523653',
+    lead: ['3-45-7', '8--7-6', '5-42-3', '5---- ', '3-45-7', '6-83-6', '7-65-4', '5---  '],
+    strings: ['  2353', ' 1  31', ' 204 2', '  3 2 '],
+    drum: ['X  x  ', 'X  x.x', 'X  xx ', 'X   t ']
+  };
+
+  const hz = note => 440 * 2 ** ((note - 69) / 12);
+  const random = () => Math.random() * 2 - 1;
+  const rate = 24000;
+
+  // A damped resonator for each partial. The same samples are transposed
+  // across the scale, with small variations in pluck, tuning and attack.
+  function instrument(duration, partials, strike = 0) {
+    const buffer = new AudioBuffer({ length: Math.floor(rate * duration), sampleRate: rate, numberOfChannels: 1 });
+    const out = buffer.getChannelData(0);
+    if (!partials) {
+      for (let i = 0; i < out.length; i++) out[i] = random();
+      return buffer;
+    }
+    for (const [frequency, strength, decay] of partials) {
+      const w = 2 * Math.PI * frequency / rate;
+      const r = Math.exp(-1 / (rate * decay));
+      const a = 2 * r * Math.cos(w), b = r * r;
+      let prev = 0, last = -strength * Math.sin(w) / r;
+      const end = Math.min(out.length, Math.ceil(rate * decay * 9));
+      for (let i = 0; i < end; i++) {
+        const y = a * prev - b * last;
+        out[i] += y;
+        last = prev;
+        prev = y;
+      }
+    }
+    for (let i = 0; i < 2000; i++) {
+      out[i] = (out[i] + random() * strike) * Math.min(i / 26, 1);
+      strike *= .995;
+    }
+    for (let i = 1; i < 500; i++) out[out.length - i] *= i / 500;
+    return buffer;
+  }
+
+  // One glottal pulse train and three resonating cavities. The pitch opens
+  // into a growl, then drops as the dragon runs out of breath.
+  function dragon() {
+    const buffer = new AudioBuffer({length: rate * 1.55, sampleRate: rate, numberOfChannels: 1});
+    const out = buffer.getChannelData(0);
+    let phase = 0, throat = 0, jaw = 0, rasp = 0, lip = 0, pulse = 1, pitch = 1, hiss = 0, nose = 0;
+    for (let i = 0; i < out.length; i++) {
+      const t = i / rate;
+      const open = Math.min(t / .31, 1, (1.55 - t) / 1.2);
+      const wave = Math.sin(38 * t) + .52 * Math.sin(71 * t);
+      phase += (32 + 51 * open + 11 * wave) * pitch / rate;
+      if (phase >= 1) { phase--; pulse = .85 + random() * .38; pitch = 1 + random() * .22; }
+      const turbulence = random() * (.1 + .65 * (1 - phase));
+      const breath = pulse * ((phase < .13 ? Math.sin(phase * 48.3) : 0) + turbulence);
+      const low = (1.919 - .012 * open) * throat - .922 * jaw + breath;
+      const high = (1.897 - .073 * open) * rasp - .931 * lip + breath;
+      const hissTone = (1.857 - .173 * open) * hiss - .989 * nose + breath;
+      nose = hiss; hiss = hissTone;
+      jaw = throat; throat = low;
+      lip = rasp; rasp = high;
+      const roar = .035 * low + .093 * high + .074 * hissTone + .17 * Math.sin(phase * 6.283);
+      out[i] = Math.tanh(roar) * (.82 + .1 * wave) * Math.min(t / .11, 1, (1.55 - t) / .71);
+    }
+    return buffer;
+  }
+
+  const samples = {
+    dragon,
+    noise: () => instrument(3),
+    // The bridge emphasizes the third and fifth partials at the attack.
+    koto: () => instrument(1.95, [
+      [330, .49, .45], [331.5, .115, .55], [660.8, .23, .24],
+      [992.6, .24, .14], [1327, .085, .2], [1663, .125, .095],
+      [2332, .044, .06], [3370, .065, .027]
+    ], .15),
+    bell: () => instrument(2.3, [
+      [783, .54, .48], [786, .18, .49], [1571, .18, .28],
+      [2092, .082, .12], [3185, .09, .095], [4124, .047, .04]
+    ], .035),
+    taiko: () => instrument(.95, [
+      [79, .69, .21], [123, .39, .135], [159, .28, .17],
+      [242, .33, .073], [376, .14, .054], [552, .09, .04]
+    ], .27),
+    wood: () => instrument(.22, [
+      [478, .42, .034], [799, .38, .022], [1273, .25, .032], [2025, .15, .014]
+    ], .54)
+  };
+
+  class KazeAudio {
+    constructor() {
+      this.ctx = null;
+      this.muted = this.paused = this.allowed = false;
+      this.voices = new Set();
+      this.stage(0);
+      // Make one sample per idle callback on the title screen. No hardware
+      // context or playback before a gesture. Immediate starts work too.
+      this.sounds = {};
+      if (globalThis.AudioBuffer && globalThis.requestIdleCallback) {
+        const prepare = () => {
+          if (this.muted || this.ctx || this.unavailable) return;
+          const key = Object.keys(samples).find(k => !this.sounds[k]);
+          if (!key) return;
+          this.sounds[key] = samples[key]();
+          requestIdleCallback(prepare);
+        };
+        requestIdleCallback(prepare);
+      }
+    }
+
+    unlock() {
+      this.allowed = true;
+      this._sync();
+    }
+
+    mute(on) {
+      this.muted = !!on;
+      this._sync();
+    }
+
+    pause(on) {
+      this.paused = !!on;
+      this._sync();
+    }
+
+    stage(index) {
+      this.index = index;
+      this.score = scores[index] || scores[0];
+      this.step = 0;
+      this.chain = 0;
+      this.strikes = 0;
+      this.free = false;
+      this.recent = Object.create(null);
+      this.finished = false;
+      if (!this.ctx) return;
+      this._hush(true);
+      this.next = this.ctx.currentTime + .13;
+    }
+
+    _sync() {
+      if (!this.allowed || this.unavailable) return;
+      if (this.muted || this.paused) {
+        if (!this.timer) return;
+        clearInterval(this.timer);
+        this.timer = 0;
+        this.master.gain.setTargetAtTime(0, this.ctx.currentTime, .012);
+        // A brief release protects headphones from clicks. Stop the audio
+        // clock too so that background tabs don't spend time mixing silence.
+        this.sleep = setTimeout(() => this.ctx.suspend().catch(() => {}), 85);
+        return;
+      }
+      if (!this.ctx) {
+        try {
+          this._init();
+        } catch {
+          this.unavailable = true;
+          this.ctx?.close().catch(() => {});
+          this.ctx = null;
+          return;
+        }
+      }
+      clearTimeout(this.sleep);
+      if (!this.timer || this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
+      if (this.timer) return;
+      this.master.gain.setTargetAtTime(1, this.ctx.currentTime, .022);
+      this._tick();
+      this.timer = setInterval(() => this._tick(), 65);
+    }
+
+    _init() {
+      const c = this.ctx = new (globalThis.AudioContext || globalThis.webkitAudioContext)();
+      for (const key in samples) this.sounds[key] ||= samples[key]();
+      const wave = amplitudes => c.createPeriodicWave(new Float32Array(amplitudes.length), new Float32Array(amplitudes));
+      this.sounds.reed = wave([0, 1, .218, .092, .042, .036, .016, .007]);
+      this.sounds.silk = wave([0, 1, .42, .24, .12, .068, .034, .021, .014]);
+      this.sounds.bow = wave([0, 1, .49, .37, .33, .19, .17, .14, .1, .11, .076, .068, .043, .03]);
+      const master = this.master = c.createGain();
+      master.gain.value = 0;
+      master.connect(c.destination);
+
+      const bus = c.createGain();
+      bus.connect(master);
+      this.positions = [-.47, 0, .47].map(pan => {
+        const p = c.createStereoPanner();
+        p.pan.value = pan;
+        p.connect(bus);
+        return p;
+      });
+      // Two quiet, low-passed reflections keep the orchestra in the same space.
+      this.echoes = [];
+      for (const [time, pan] of [[.246, -.78], [.382, .78]]) {
+        const delay = c.createDelay(), filter = c.createBiquadFilter();
+        const feed = c.createGain(), speaker = c.createStereoPanner();
+        delay.delayTime.value = time;
+        filter.frequency.value = 2700;
+        feed.gain.value = .17;
+        this.echoes.push(feed.gain);
+        speaker.pan.value = pan;
+        bus.connect(delay).connect(filter).connect(feed);
+        feed.connect(delay);
+        feed.connect(speaker).connect(master);
+      }
+      // Air currents, drifting independently on opposite sides of the valley.
+      this.air = [0, 2].map(side => {
+        const wind = c.createBufferSource(), filter = c.createBiquadFilter();
+        const gain = c.createGain();
+        wind.buffer = this.sounds.noise;
+        wind.loop = true;
+        wind.playbackRate.value = side ? .789 : .467;
+        filter.type = 'bandpass';
+        filter.frequency.value = 430;
+        filter.Q.value = .86;
+        gain.gain.value = .022;
+        wind.connect(filter).connect(gain).connect(this.positions[side]);
+        wind.start();
+        return { filter, gain };
+      });
+      this.next = c.currentTime + .1;
+    }
+
+    _hush(reset = false) {
+      const t = this.ctx.currentTime;
+      // Stage changes can happen with the audio clock frozen. Silence the
+      // old reflections until the longest delay has emptied on resume.
+      if (reset) for (const echo of this.echoes) {
+        echo.cancelScheduledValues(t);
+        echo.setTargetAtTime(0, t, .004);
+        echo.setTargetAtTime(.17, t + .4, .045);
+      }
+      for (const v of this.voices) {
+        if (!reset && !v.music) continue;
+        const fade = this.ctx.state === 'running' && v.at < t;
+        v.gain.cancelScheduledValues(t);
+        if (fade) v.gain.setTargetAtTime(0, t, .01);
+        else v.gain.setValueAtTime(0, t);
+        v.src.stop(fade ? t + .06 : t);
+      }
+    }
+
+    // Every one-shot gets a finite lifetime in audio time, including effects
+    // scheduled into the future. Reserve two voices for movement and prizes.
+    _voice(src, at, length, volume, side = 1, attack = .002, release = .022, filter) {
+      if (this.voices.size >= (this.music ? 30 : 32)) return;
+      const level = this.ctx.createGain(), gain = level.gain;
+      gain.setValueAtTime(0, at);
+      gain.linearRampToValueAtTime(volume, at + Math.min(attack, length * .4));
+      gain.setValueAtTime(volume, at + length - Math.min(release, length * .55));
+      gain.linearRampToValueAtTime(0, at + length);
+      if (filter) src.connect(filter).connect(level);
+      else src.connect(level);
+      level.connect(this.positions[side]);
+      const voice = { src, gain, at, music: this.music || this.finished };
+      this.voices.add(voice);
+      src.onended = () => {
+        this.voices.delete(voice);
+        level.disconnect();
+      };
+      src.start(at);
+      src.stop(at + length + .005);
+    }
+
+    _hit(name, at, pitch, volume, side = 1, length = 2, bend = 1) {
+      const s = this.ctx.createBufferSource();
+      s.buffer = this.sounds[name];
+      s.playbackRate.setValueAtTime(pitch * bend, at);
+      if (bend !== 1) s.playbackRate.exponentialRampToValueAtTime(pitch, at + .038);
+      this._voice(s, at, Math.min(length, s.buffer.duration / pitch), volume, side, .002, name === 'wood' ? .025 : .14);
+    }
+
+    _note(degree) {
+      const s = this.score;
+      return hz(s.key + s.scale[(degree % 5 + 5) % 5] + Math.floor(degree / 5) * 12);
+    }
+
+    _pluck(at, degree, volume, side = 1, length = 1.22) {
+      this._hit('koto', at, this._note(degree) / 330, volume, side, length, 1.018);
+    }
+
+    _chime(at, degree, volume, side = 1, length = 1.55) {
+      this._hit('bell', at, this._note(degree) / 784, volume, side, length);
+    }
+
+    _tone(name, at, start, end, length, volume, side, attack, release) {
+      const osc = this.ctx.createOscillator();
+      osc.setPeriodicWave(this.sounds[name]);
+      osc.frequency.setValueAtTime(start, at);
+      osc.frequency.exponentialRampToValueAtTime(end, at + length);
+      this._voice(osc, at, length, volume, side, attack, release);
+      return osc;
+    }
+
+    _rush(at, low, high, length, volume, side = 1, attack = .03) {
+      const s = this.ctx.createBufferSource(), filter = this.ctx.createBiquadFilter();
+      s.buffer = this.sounds.noise;
+      s.playbackRate.value = .72 + .14 * random();
+      filter.type = 'bandpass';
+      filter.Q.value = .78;
+      filter.frequency.setValueAtTime(low, at);
+      filter.frequency.exponentialRampToValueAtTime(high, at + length);
+      this._voice(s, at, length, volume, side, attack, length * .54, filter);
+    }
+
+    _tick() {
+      if (this.finished) return;
+      const tempo = this.score.bpm + (this.free ? 0 : this.strikes * 7);
+      const now = this.ctx.currentTime, beat = 30 / tempo;
+      if (this.next < now) this.next = now + .01;
+      while (this.next < now + .16) {
+        this.music = true;
+        this._beat(this.next, this.step++, beat);
+        this.music = false;
+        this.next += beat;
+      }
+    }
+
+    _beat(at, step, beat) {
+      const s = this.score, bar = Math.floor(step / s.beats), i = step % s.beats;
+      const phrase = bar % s.lead.length, variation = bar % 4, cycle = Math.floor(bar / s.lead.length);
+      const bass = Number(s.bass[phrase]), upper = Number(s.upper[phrase]);
+      const lead = s.lead[phrase], pluck = s.strings[variation][i];
+      const accent = s.drum[variation][i], length = beat * s.beats;
+      const night = this.index === 2, fire = this.index === 1;
+      const storm = this.index === 3 && !this.free;
+
+      if (!i) {
+        // A new gust every bar, and two bow strokes slightly out of tune.
+        for (const { filter, gain } of this.air) {
+          gain.gain.setTargetAtTime((storm ? .037 : fire ? .032 : .022) + .009 * random(), at, .8);
+          filter.frequency.setTargetAtTime(440 + 235 * random(), at, .9);
+        }
+        const a = this._note(bass - 10), b = this._note(upper - 5);
+        this._tone(storm ? 'bow' : 'silk', at, a * .997, a * 1.004, length + .24, storm ? .074 : fire ? .048 : .05, 1, storm ? .06 : .35, .53);
+        this._tone('silk', at + .01, b * 1.004, b * .996, length + .3, night ? .035 : .024, 2, .55, .6);
+        this._pluck(at, bass - 5, .159, 0, this.index === 3 ? 1.08 : 1.76);
+      }
+      // More urgency with each shattered ward. Keep the phrase position
+      // through tempo changes so attacks don't repeatedly restart the tune.
+      if (storm && this.strikes >= 1 && i % 3 === 1) {
+        this._hit('taiko', at + beat * .46, 1.7, .11, 2, .31, 1.41);
+      }
+      if (storm && this.strikes >= 2 && i % 3 === 0) {
+        const f = this._note((i % 6 ? upper : bass) - 5);
+        this._tone('bow', at, f * 1.004, f * .997, beat * 2.2, .064, 0, .03, .18);
+      }
+      if (storm && this.strikes >= 3 && i % 3 === 2) {
+        this._chime(at, [5, 7, 8, 10][Math.floor(i / 3)], .079, 0, .48);
+      }
+      if (pluck !== ' ' && (fire || i !== 3 || phrase < 8 || cycle % 2)) {
+        const d = Number(pluck);
+        this._pluck(at + .01 + .007 * random(), d - (storm || (fire && i < 5) ? 5 : 0),
+          (storm ? .136 : fire ? .129 : .103) + .012 * random(), 0, storm ? .45 : .88);
+      }
+      if (lead[i] !== '-' && lead[i] !== ' ') {
+        let count = 1;
+        while (lead[i + count] === '-') count++;
+        const span = beat * count, d = Number(lead[i]);
+        if ((phrase >= 4 && phrase < 8) || (cycle % 2 && phrase >= 12) || (fire && phrase < 4)) {
+          this._pluck(at, d, .189, 2, storm ? .72 : 1.22);
+          if (fire && count > 1) this._pluck(at + beat * .48, d, .103, 2);
+          if (night || count >= 3) this._chime(at + .022, d + 5, .034, 0);
+        } else {
+          const f = this._note(d);
+          const flute = this._tone('reed', at, f, f * .991, span, night ? .054 : .064, 2, .062, .129);
+          flute.detune.setValueAtTime(count > 1 ? -72 : -24, at);
+          flute.detune.linearRampToValueAtTime(1, at + .078);
+          for (let t = .23, j = 0; t < span; t += .095, j++) {
+            flute.detune.linearRampToValueAtTime(j % 2 ? 11 : -11, at + t);
+          }
+          if (this.free && count > 1) {
+            this._tone('bow', at, f * .496, f * .501, span, .059, 0, .061, .18);
+          } else if (!storm) this._rush(at, 2000, 1030, span, .016, 2, .042);
+          if (storm && count > 1) {
+            if (count >= 3) this._tone('bow', at + .022, f * .498, f * .504, span, .048, 0, .059, .163);
+            else this._pluck(at + .012, d - 5, .098, 0, .45);
+          }
+          if (night && count > 1) this._chime(at + .017, d + 5, .06, 0);
+        }
+      }
+
+      if (accent === 'X' || accent === 'x') {
+        const loud = accent === 'X';
+        if (storm && loud) this._hit('wood', at + .008, .59, .106, 2, .13);
+        this._hit('taiko', at, (loud ? .91 : 1.42) + random() * .026,
+          (loud ? .191 : .101) * (storm ? 1.55 : night ? .59 : fire ? 1.34 : .88), 1, storm ? .46 : .68, 1.55);
+      } else if (accent === 't') {
+        this._hit('wood', at + .006, .75 + .04 * random(), fire || storm ? .087 : .035, 0);
+      } else if (accent === '.') {
+        this._rush(at, 4320, 1790, .081, .021, 2, .011);
+      }
+    }
+
+    sfx(type, value) {
+      // Story beats still change the score when sound is muted.
+      if (this.index === 3 && type === 'strike') {
+        this.strikes = Math.min(3, Math.max(this.strikes, Number(value) || this.strikes + 1));
+      }
+      if (this.index === 3 && type === 'freedom') {
+        if (this.free) return;
+        this.free = true;
+        this.score = dawn;
+        this.step = 0;
+        if (this.ctx) {
+          this._hush();
+          this.next = this.ctx.currentTime + .34;
+        }
+      }
+      if (!this.ctx || this.muted || this.paused) {
+        if (type === 'goal' || type === 'win') {
+          this.finished = true;
+          if (this.ctx) this._hush();
+        }
+        return;
+      }
+      const t = this.ctx.currentTime + .005;
+      const prev = this.recent[type] ?? -10;
+      if (t - prev < (type === 'mote' ? .04 : .072)) return;
+      this.recent[type] = t;
+      const side = random() > 0 ? 0 : 2;
+      const vary = 1 + .045 * random();
+      switch (type) {
+        case 'ui':
+          this._hit('wood', t, 1.29, .075);
+          this._pluck(t + .008, 5, .092, 1, .28);
+          break;
+        case 'start':
+          this._rush(t, 360, 2650, .62, .086, 2, .17);
+          this._hit('taiko', t, 1, .162, 1, .82, 1.38);
+          [0, 3, 5].forEach((d, i) => this._pluck(t + .089 * i, d, .158));
+          break;
+        case 'jump':
+          this._hit('wood', t, .73 * vary, .104);
+          this._rush(t, 670, 2170, .176, .076);
+          this._tone('reed', t, 185 * vary, 452 * vary, .168, .054, 1, .012, .095);
+          break;
+        case 'dash': {
+          // The leading snap and the lower trailing gust cross the stereo field.
+          const ahead = value < 0 ? 0 : 2;
+          this._rush(t, 3310, 229, .264, .159, ahead, .017);
+          this._rush(t + .036, 1520, 302, .309, .089, 2 - ahead, .032);
+          this._hit('taiko', t, 1.45, .129, 1, .218, 1.97);
+          this._tone('silk', t, 1230 * vary, 273, .126, .034, 1, .014, .069);
+          break;
+        }
+        case 'counter':
+          // A bright, rising metal ring cuts through the falling dash sound.
+          this._hit('bell', t, 1.62, .226, 1, .392, .66);
+          this._hit('wood', t, 1.16, .157, 1, .112);
+          this._rush(t + .013, 440, 4730, .214, .104, side, .031);
+          this._chime(t + .081, 10, .153, 2 - side, .45);
+          break;
+        case 'thunder':
+          this._rush(t, 6410, 511, .135, .163, side, .002);
+          this._rush(t + .018, 3950, 131, .327, .126, 2 - side, .004);
+          this._hit('taiko', t + .029, .68, .212, 1, .62, 2.72);
+          break;
+        case 'launch':
+          this._rush(t, 290, 2980, .619, .133, 1, .094);
+          this._tone('silk', t, 124, this._note(0), .382, .081, 0, .068, .206);
+          this._hit('taiko', t, .88, .157, 1, .41, 1.67);
+          this._chime(t + .185, 7, .147, 2, .64);
+          break;
+        case 'roar':
+          this._hit('dragon', t, vary * (.91 + this.strikes * .045), .263);
+          this._rush(t, 190, 1360, .83, .137, 2, .14);
+          this._hit('taiko', t + .027, .69, .168, 1, .73, 1.45);
+          break;
+        case 'warning':
+          // Two ascending strikes and an intake of breath before the fire.
+          this._hit('wood', t, .64, .16);
+          this._chime(t, 5, .199, 2, .44);
+          this._chime(t + .36, 8, .221, 2, .55);
+          this._tone('bow', t + .246, 138, 329, .81, .073, 2, .28, .136);
+          this._rush(t + .33, 340, 4550, .72, .095, 2, .31);
+          break;
+        case 'flame':
+          this._hit('taiko', t, .99, .221, 1, .7, 2.4);
+          this._rush(t, 2860, 371, .71, .137, 2, .009);
+          this._rush(t + .08, 2190, 135, .92, .202, 0, .107);
+          this._tone('bow', t, 144, 41, .58, .087, 1, .014, .325);
+          break;
+        case 'wall':
+          this._hit('wood', t, .83, .095);
+          this._rush(t, 831, 2640, .36, .085, side, .096);
+          this._pluck(t, 2, .109, 1, .45);
+          this._chime(t + .132, 5, .11, 1, .51);
+          break;
+        case 'blade':
+          this._rush(t, 4310, 226, .287, .14, 1, .022);
+          this._tone('silk', t, 1790, 310, .16, .05, 0, .009, .09);
+          this._hit('bell', t + .022, 1.36, .088, 2, .25, 1.71);
+          break;
+        case 'block':
+          this._hit('wood', t, .66, .107, 1, .126);
+          this._tone('silk', t, 533, 192, .127, .066, 2, .007, .069);
+          break;
+        case 'chip':
+          this._hit('wood', t, 1.45, .102);
+          this._chime(t, value === 2 ? 5 : 7, .159, 2, .32);
+          break;
+        case 'strike': {
+          const d = [0, 3, 5, 8][this.strikes];
+          this._hit('taiko', t, .91, .25, 1, .53, 2.33);
+          this._hit('wood', t, .48, .165, 1, .164);
+          this._rush(t, 4620, 618, .368, .137, 1, .015);
+          this._chime(t, d, .213, 1, .83);
+          this._chime(t + .117, d + 2, .159, side, .72);
+          this._pluck(t + .215, d, .163, 1, .57);
+          break;
+        }
+        case 'freedom':
+          this._rush(t, 1440, 242, .77, .095);
+          this._tone('silk', t, 162, 165, 1.8, .083, 1, .22, .94);
+          this._tone('reed', t, 478, 494, 1.37, .055, 2, .18, .61);
+          [0, 2, 3, 5, 7, 8].forEach((d, i) => this._chime(t + .067 * i, d, .147, i % 3, .88));
+          break;
+        case 'land': {
+          const weight = Math.min(1, Math.max(.14, Math.abs(value || 200) / 880));
+          this._hit('wood', t, .51 * vary, .085 * weight);
+          this._hit('taiko', t, 1.56 * vary, .151 * weight, 1, .21, 1.33);
+          this._rush(t, 1270, 507, .099, .062 * weight, 1, .008);
+          break;
+        }
+        case 'foxfire': {
+          // Answer the triggering pickup with a short, rising koto and bell
+          // figure. Each new tail lifts the same call to a higher register.
+          const root = value >= 30 ? 5 : value >= 15 ? 3 : 0;
+          this._pluck(t + .018, root, .155, 0, .34);
+          this._chime(t + .097, root === 3 ? 5 : root + 3, .147, 2, .39);
+          this._chime(t + .176, root + 5, .164, 1, .52);
+          break;
+        }
+        case 'mote':
+          this.chain = t - prev < .57 ? (this.chain + 1) % 5 : 0;
+          this._chime(t, [5, 7, 8, 10, 12][this.chain], .138, 1, this.index === 3 ? .44 : .68);
+          if (!this.free) this._hit('wood', t, 1.78 * vary, .041, side, .082);
+          break;
+        case 'crystal':
+          // In flight each refill lands on top of a dash and a mote run.
+          if (!this.free) this._rush(t, 5700, 1473, .214, .068, side, .009);
+          this._chime(t, 8, .157, 1, this.free ? .38 : .86);
+          this._chime(t + .07, 13, .109, side, this.free ? .33 : .81);
+          break;
+        case 'seal':
+          this._rush(t, 290, 3380, .54, .053, 1, .19);
+          [3, 5, 7, 8, 10].forEach((d, i) => this._chime(t + i * .089, d, .167, [1, 2, 0, 2, 1][i], .93));
+          this._pluck(t + .355, 0, .192);
+          break;
+        case 'checkpoint':
+          // The dragon's entrance supplies the attack on the battlements.
+          if (this.index !== 3) {
+            this._hit('wood', t, .49, .14);
+            this._pluck(t + .126, 3, .159, 1, .93);
+          }
+          this._chime(t, 0, .175, 1, 1.05);
+          this._chime(t + .27, 5, .164, 1, .87);
+          break;
+        case 'spring':
+          this._rush(t, 423, 2540, .402, .106, 1, .061);
+          this._tone('reed', t, 153, this._note(8), .29, .062, 1, .021, .135);
+          this._pluck(t + .21, 8, .116, side);
+          break;
+        case 'fall':
+          this._rush(t, 1455, 166, .38, .144, side, .019);
+          for (let i = 0; i < (this.index === 3 ? 2 : 3); i++) this._hit('wood', t + .057 * i, .55 - .11 * i, .077, side);
+          break;
+        case 'death':
+          this._rush(t, 2010, 107, .54, .126);
+          this._tone('silk', t, 369, 53, .451, .101, 1, .019, .23);
+          this._hit('taiko', t, .73, .147, 1, .74, 1.45);
+          break;
+        case 'respawn':
+          this._rush(t, 226, 2923, .29, .094);
+          this._pluck(t, 3, .127);
+          this._chime(t + .099, 5, .105, side);
+          break;
+        case 'win':
+        case 'goal': {
+          if (this.finished) return;
+          this.finished = true;
+          this._hush();
+          if (this.index === 3) {
+            // Final gate. A fanfare spanning three octaves answers the
+            // opening call of the storm in its now-unclouded major key.
+            this.score = dawn;
+            this._hit('taiko', t, .87, .205, 1, .98, 1.48);
+            this._tone('bow', t, 82, 82.4, 2.6, .086, 1, .19, .81);
+            this._tone('silk', t + .28, 247, 246, 2.28, .059, 0, .39, .79);
+            [0, 3, 5, 7, 8].forEach((d, i) => this._pluck(t + i * .121, d, .192, i % 3));
+            [7, 5, 3, 5, 8, 10].forEach((d, i) => this._chime(t + .73 + i * .173, d, .18, i % 3));
+            this._tone('reed', t + 1.566, 636, 660, 1.17, .061, 2, .116, .57);
+            this._hit('taiko', t + 1.59, .8, .15, 1, .97, 1.62);
+            break;
+          }
+          this._rush(t, 319, 2604, 1.28, .057, 1, .46);
+          this._hit('taiko', t, .82, .195, 1, 1.12, 1.46);
+          const notes = type === 'win' || this.index === 2 ? [0, 3, 5, 7, 8, 10, 8, 10] : [0, 3, 5, 8, 10];
+          notes.forEach((d, i) => this._chime(t + i * .133, d, .179, i % 3));
+          this._pluck(t + .67, -5, .209);
+          this._chime(t + 1.02, 5, .134);
+          break;
+        }
+      }
+    }
+  }
+
+  globalThis.KazeAudio = KazeAudio;
+})();

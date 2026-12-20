@@ -1,0 +1,9 @@
+/work/
+/outputs/
+/output/
+/node_modules/
+.playwright-cli/
+.env*
+*.log
+.DS_Store
+Thumbs.db
