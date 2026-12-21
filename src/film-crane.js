@@ -47,7 +47,9 @@
       depth=new Float32Array(stride*rows);
     }
     depth.fill(-10,0,h*stride);
-    pixels.data.fill(0,0,h*stride*4);
+    // Filtering can sample beyond the source rectangle. Clear the whole
+    // reused tile so a larger bird cannot bleed into the next shot on seek.
+    pixels.data.fill(0);
     if(!grain)paper();
   }
 

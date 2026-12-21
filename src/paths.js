@@ -59,14 +59,29 @@
     ggg:['The next lesson', 'A flick of red silk, a beat of the dragon’s wings, and Ren was home. He handed Kaze the tiller. “Your turn to teach me.”']
   };
 
+  // At the roofs Kaze decides whom to help. Only finishing that crossing
+  // brings an ally to the pier. Keep the title when a replay earns help.
+  const unassisted = {
+    bbb:'Kaze used the last thread of red silk in the smallest lamp. “That one,” Ren said. “That’s the one I saw.”',
+    bbg:'The wind took a spark from Kaze’s wick. One by one the deck lamps answered, all the way to Ren.',
+    bgb:'Kaze cupped the last wick against the wind. A second pair of hands closed around hers. “Let me,” said Ren.',
+    bgg:'Ren held his breath as the wick bent almost flat. Kaze eased the wind. The little flame stood up again.',
+    gbb:'Kaze tied her lantern to Ren’s sash and raised it above the pier. A light climbed his mast to meet it.',
+    gbg:'Kaze waved the red sash. A sleeve went up on Ren’s deck, then a scarf, then a whole line of flags.',
+    ggb:'Kaze lowered her pennant until its tip touched the water. A lantern on Ren’s bow doubled in the stillness.',
+    ggg:'One tug on the red sash and the sail filled. Ren offered Kaze the tiller. “Show me how you did that.”'
+  };
+
   const shortcuts = {
     beacon:['Leave a light', 'Ren reached to put out the lamp. Kaze stayed his hand. “Someone else might be looking for home.”'],
     gale:['A fair wind', 'Kaze turned the wind toward the harbor. The very last boat slid into place beside Ren’s.'],
     neutral:['The other side of the wall', 'That night Ren knocked twice on the bedroom wall. Kaze crossed the hall and opened his door.']
   };
 
-  function homecoming({id, route, rescue, gate}) {
-    const [title, text] = endings[id.slice(0, 3)] || shortcuts[route];
+  function homecoming({id, rescue, gate, memory}) {
+    const key = id.slice(0, 3);
+    const [title, story] = endings[key] || shortcuts[memory.harbor];
+    const text = memory.helped ? story : unassisted[key] || story;
     let coda = '';
     if (rescue && gate) coda = ' A crane Kaze had rescued rode the wind from her gate straight to Ren.';
     else if (rescue) coda = ' A crane Kaze had guided to safety landed in Ren’s palm.';
@@ -144,8 +159,7 @@
 
     // The next chapter sees earned events. Replaying their source chapter
     // always starts a fresh attempt, even after the journey is complete.
-    function world(raw, stage) {
-      const {choices, wake} = normalize(raw);
+    function prior({choices, wake}, stage) {
       if (!valid(stage) && stage !== chapters.length) stage = 0;
       const sash = stage > 0 && choices[0] || 'neutral';
       const aid = stage > 2 && choices[1] || 'neutral';
@@ -153,6 +167,22 @@
       return {sash, aid, helped:stage > 3 && !!(wake & ally),
         signal:stage > 4 && !!(wake & SIGNAL), answered:stage > 4 && !!(wake & ANSWERED),
         rescued:stage > 4 && !!(wake & RESCUED)};
+    }
+
+    function world(raw, stage) {
+      return prior(normalize(raw), stage);
+    }
+
+    // A chapter and its opening film share the same past. A replay must
+    // never learn feats from the chapter being played or later clears.
+    function memories(state, stage) {
+      if (!valid(stage) && stage !== chapters.length) stage = 0;
+      return {...prior(state, stage), ...events(state.marks.slice(0, stage)),
+        harbor:stage > 4 && state.choices[2] || 'neutral'};
+    }
+
+    function memory(raw, stage) {
+      return memories(normalize(raw), stage);
     }
 
     function finish(raw, stage, stats) {
@@ -234,8 +264,10 @@
       const state = normalize(raw);
       const id = state.choices.map(choice => choice ? choice[0] : '-').join('');
       const {route} = course(state, chapters.length);
-      const {title, summary} = finale({id, route, ...events(state.marks)});
-      return {id, route, title, summary};
+      const memory = memories(state, chapters.length);
+      const {flock, rescue, gate} = memory;
+      const {title, summary} = finale({id, route, flock, rescue, gate, memory});
+      return {id, route, title, summary, memory};
     }
 
     // A continuation may supply a new finale or inherit the homecoming.
@@ -245,7 +277,7 @@
     }
 
     return Object.freeze({chapters, extend, normalize, finish, pending, choose, effects, decision, outcome,
-      world, renPending, renSkipped, ren});
+      world, memory, renPending, renSkipped, ren});
   }
 
   globalThis.KazePaths = campaign(fleet, homecoming);

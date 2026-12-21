@@ -67,7 +67,7 @@ h2{font:normal 46px/1.2 Georgia,serif;margin:9px 0 26px;letter-spacing:-1.6px}
 .chapterGrid{display:grid;grid-template-columns:repeat(4,248px);gap:14px}
 #levels{display:contents}
 .stage{width:248px;text-align:center;border:1px solid #a88255;padding:5px 5px 9px}
-.stage img{display:block;width:100%;height:105px;object-fit:cover}
+.stage :is(img,canvas){display:block;width:100%;height:105px;object-fit:cover}
 .chapterFoot{display:flex;align-items:center;gap:68px;justify-content:flex-start;margin:18px 0 0}
 .chapterFoot .back{margin:0}
 .archive{background:#15293a;color:var(--cream);border-color:#15293a}
@@ -156,7 +156,7 @@ kbd{background:#28262b;color:#fff2d4;border-radius:4px;padding:4px 8px;box-shado
 @keyframes reveal{from{opacity:0}to{opacity:1}}
 @media(max-width:980px),(max-height:550px){
   #title{top:43px}
-  .playing #tools:has(#pause[hidden]){padding-right:70px!important}
+  .playing #tools:has(:where(#pause)[hidden]){padding-right:70px!important}
   #frame[data-mode=guide] #tools{flex-direction:column;padding-right:0!important}
   #menu{gap:5px 0;margin-top:20px}
   #menu .brush{width:391px}
@@ -271,10 +271,10 @@ kbd{background:#28262b;color:#fff2d4;border-radius:4px;padding:4px 8px;box-shado
 .homecoming{border-top:1px solid #a8825575;color:#78351f;font:21px/1.25 Georgia,serif;margin:14px auto 0;padding:10px 6px 0;max-width:1000px}
 .homecoming p{margin:3px 0 0;text-wrap:balance}
 [data-mode=gallery] #paper:has(.homecoming){padding-block:22px 18px}
-[data-mode=gallery] #paper:has(.homecoming) .stage img{height:79px}
+[data-mode=gallery] #paper:has(.homecoming) .stage :is(img,canvas){height:79px}
 [data-mode=gallery] .homecoming+.back{margin-top:8px}
 .epilogue:has(+.echo:not([hidden])){margin-bottom:8px}
-#frame:is([data-mode=clear],[data-mode=win]) #paper:has(.echo:not([hidden])) .link{display:inline-flex;margin:0 22px}
+#frame:is([data-mode=clear],[data-mode=win]) #paper:has(.echo:not([hidden]),.epilogue) .link{display:inline-flex;margin:0 22px}
 @media(max-width:980px),(max-height:550px){
   .renLink{font-size:24px}
   .renLink small{font-size:18px}
@@ -283,7 +283,6 @@ kbd{background:#28262b;color:#fff2d4;border-radius:4px;padding:4px 8px;box-shado
 }
 .epilogue{max-width:780px;margin:4px auto 20px;text-wrap:balance;font:22px/1.25 Georgia,serif;color:#78351f}
 #paper:has(.epilogue) .results{margin-bottom:11px}
-#frame #paper:has(.epilogue) .link{display:inline-flex;margin:0 22px}
 #frame:is([data-mode=win],[data-mode=clear]) #paper{padding:32px 52px 25px}
 #frame:is([data-mode=win],[data-mode=clear]) h2{margin:6px 0 12px}
 #frame:is([data-mode=win],[data-mode=clear]) .brush{margin-top:17px}

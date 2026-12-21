@@ -85,6 +85,7 @@
   // The seam follows the tongue and the overlapping scales at the hinge.
   let jaw,skull;
   function warning(c,a,t,u,outcome,fx){
+    const aid=outcome?.memory?.aid;
     const pull=ease((t-5.67)/1.61)-ease((t-9.4)/1.6);
     const heat=ease((t-6.28)/1.62)-ease((t-9.01)/1.44);
     const blast=ease((t-7.72)/.43)-ease((t-9.12)/.52);
@@ -125,10 +126,32 @@
     }
     // Kaze leans in, then ducks under the involuntary jet.
     const duck=ease((t-7.13)/.94)-ease((t-9.47)/1.53);
-    c.save();c.translate(107+11*near-42*duck,454-8*near+29*duck+4*sin(3*t));
-    c.rotate(-.28+.05*near-.139*duck);c.scale(-1,1);
+    const cx=107+11*near-42*duck,cy=454-8*near+29*duck+4*sin(3*t);
+    const lean=-.28+.05*near-.139*duck;
+    c.save();c.translate(cx,cy);
+    c.rotate(lean);c.scale(-1,1);
     c.drawImage(a.courier,-341,-185,687,527);
     c.restore();
+    // A plan, not a result. Kaze raises the stair light, or tests the air
+    // between her palm and the guardian. The smoke still stings its eye.
+    const ready=ease((t-.22)/1.6)*(1-ease((t-5.22)/1.6));
+    const px=cx+215*cos(lean)-104*sin(lean),py=cy+215*sin(lean)+104*cos(lean);
+    if(aid==='beacon'){
+      const lift=41*ready+4*sin(t*2.6);
+      KazeAscentFilm.lamp(c,t,px,py-55-lift,1.04,fx);
+      c.save();c.globalAlpha=.67*ready;c.globalCompositeOperation='screen';
+      fx.glow(c,px,py,113,'#ff7e18');c.restore();
+    }
+    if(aid==='gale'&&t<7){
+      c.save();c.globalAlpha=.53*(1-ease((t-5.58)/1.42));
+      c.drawImage(a.cloud,x-245+56*ready,y-71-24*ready,435,145);
+      c.globalAlpha=ready;
+      KazeAscentFilm.wind(c,t,f=>[
+        px+(x-px)*f-27*sin(f*PI),
+        py-22+(y-py-12)*f-53*sin(2*PI*f)+16*sin(PI*f)*cos(t*3)
+      ],43);
+      c.restore();
+    }
     if(blast>0){
       c.save();c.globalCompositeOperation='screen';c.globalAlpha=.58*blast;
       fx.glow(c,165,314,271,'#ff7719');c.restore();
@@ -136,14 +159,17 @@
   }
 
   let guardian;
+  function guide(a){
+    if(!guardian||guardian.art!==a)guardian=new KazeDragon(a,{});
+    return guardian;
+  }
   function flight(c,a,t,u,fx){
     const dive=sin(PI*u),z=.66-.34*ease(u);
     fx.cover(c,a.tide,1.19-.12*u,.16+.26*u,.87-.68*u);
     c.save();c.globalAlpha=.79*(1-ease(u*2));
     c.drawImage(a.cloud,453-358*t,166-113*t,1380,460);c.restore();
     c.save();c.translate(1280,0);c.scale(-1,1);
-    if(!guardian||guardian.art!==a)guardian=new KazeDragon(a,{});
-    guardian.fly(c,717-334*u,321+93*dive-49*u,z,-.14*cos(PI*u),.72*t+1);
+    guide(a).fly(c,717-334*u,321+93*dive-49*u,z,-.14*cos(PI*u),.72*t+1);
     const {x,y,tx,ty}=guardian.spine.bones[8];
     c.translate(x,y);c.rotate(Math.atan2(ty,tx));c.scale(4*z,4*z);
     c.translate(0,-38);
@@ -234,18 +260,67 @@
     c.restore();
   }
 
-  function bellwater(c,a,t,u,reduced,fx){
+  function ferry(c,t,u,fx){
+    const x=1345-340*ease(u*1.7),y=497+6*sin(t*2.4);
+    c.save();c.translate(x,y);
+    for(let j=0;j<20;j++){
+      const f=j/20,speed=(.52*t+.207*j)%1;
+      c.globalAlpha=.84*(1-f);
+      c.fillStyle=j%3?'#0b2549':'#91f9ff';
+      c.fillRect(-154+speed*271,5+j*3,81+45*sin(t+j),3+2*cos(t*2.3+j));
+      c.fillStyle=j%3?'#ffad39':'#ffeba6';
+      c.fillRect(-168+18*f*sin(4*t+j),6+j*3,13+12*cos(t+j),2.4);
+    }
+    c.globalAlpha=1;
+    c.rotate(.029*sin(t*2.1));
+    // Keep the order and coats of the family on the summit roof. They
+    // turn towards the signal bells as their skiff moves into position.
+    c.save();c.scale(-1,1);c.translate(0,-506);
+    const {resident}=KazeAscentFilm;
+    resident(c,t,-77,.82,'#156166',.52,false);
+    resident(c,t,-19,.57,'#c13d1c',.67,true);
+    resident(c,t,47,.91,'#264f68',-.07,false);
+    c.restore();
+    c.lineWidth=4;c.strokeStyle=ink;
+    c.fillStyle='#10304a';
+    const hull=new Path2D('M-182 -66Q-49 -24 177 -54L134 -3Q21 9 -134 0Z');
+    c.fill(hull);c.stroke(hull);
+    c.fillStyle='#de9142';
+    c.fill(new Path2D('M-177 -62Q-28 -21 174 -52Q68 -21 -159 -44ZM-153 -26Q-5 -4 150 -28L141 -18Q5 0 -145 -18Z'));
+    for(let j=-6;j<=6;j++){
+      c.fillStyle='#fff2af';c.fillRect(21*j,-29-.19*j*j,7,7);
+    }
+    c.fillStyle=ink;c.fillRect(-129,-174,8,133);
+    c.fillRect(-168,-175,58,7);
+    c.translate(-158,-170);c.rotate(.069*sin(t*2.43));
+    KazeAscentFilm.lamp(c,t,0,47,.68,fx);
+    c.restore();
+  }
+
+  function bellwater(c,a,t,u,reduced,fx,memory){
     // Look beyond the last yoke into the empty lane of reflected moonlight.
     c.save();c.translate(1280,0);c.scale(-1,1);
     fx.cover(c,a.tide,1.07+.04*u,.53-.11*u,.69);c.restore();
+    if(memory?.helped&&memory.aid==='gale'){
+      const lift=ease(u*1.67);
+      c.save();c.globalAlpha=.72;
+      c.drawImage(a.cloud,560+296*lift,218-143*lift,924,308);
+      c.save();c.globalAlpha=1;
+      guide(a).fly(c,1371-420*lift-56*u,216+72*lift+17*sin(t*2),.188,.19*cos(t*1.6),t*.88);
+      c.restore();
+      c.drawImage(a.cloud,495+59*lift,266+131*lift,990,330);
+      KazeAscentFilm.wind(c,t,f=>[624+692*f,423-99*f+43*sin(f*PI*1.65+t*.52)],69);
+      c.restore();
+    }
     signalBell(c,t,722-57*u,348-.5*u,.314+.02*u,1,reduced,fx);
     signalBell(c,t,329-112*u,337+12*u,.542+.057*u,0,reduced,fx);
+    if(memory?.helped&&memory.aid!=='gale')ferry(c,t,u,fx);
   }
 
   globalThis.KazeGuardianFilm=function(c,a,i,t,later,u,reduced,outcome,fx){
     if(i===3)warning(c,a,t,u,outcome,fx);
     else if(!later)flight(c,a,t,u,fx);
-    else bellwater(c,a,t,u,reduced,fx);
+    else bellwater(c,a,t,u,reduced,fx,outcome?.memory);
     const shade=c.createLinearGradient(0,490,0,720);
     shade.addColorStop(0,'#05071a00');shade.addColorStop(1,'#06081bc4');
     c.fillStyle=shade;c.fillRect(0,490,1280,230);

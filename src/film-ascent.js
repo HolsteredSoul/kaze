@@ -26,6 +26,67 @@
   }
   const pulse=(t,at,w)=>exp(-(((t-at)/w)**2));
 
+  // The same strip of red at the wrist, through the lamp and along the
+  // road. A cut diamond in the paper reveals the burning end of the wick.
+  function lamp(c,t,x,y,s,fx,light=1){
+    c.save();c.translate(x,y);c.scale(s,s);
+    const ink='#35162a',flicker=light*(.92+.06*sin(t*9)+.02*cos(t*13));
+    if(light){
+      c.save();c.globalAlpha*=flicker;
+      fx.glow(c,0,0,157,'#ff8716');c.restore();
+    }
+    paint(c,'M-21 -46Q0 -94 21 -46',null,ink,5);
+    paint(c,'M-21 -46Q0 -94 21 -46',null,'#ffc26a',1.7);
+    const silk=shade(c,-43,0,43,0,'#551026','#df3516',light?'#ffba38':'#ae2421','#e83a14','#7f1520');
+    paint(c,'M-25 -44C-51 -36 -46 36 -25 44H25C46 36 51 -36 25 -44Z',silk,ink,3);
+    for(let i=-4;i<=4;i++){
+      const w=43-.63*i*i,y=9*i;
+      c.beginPath();c.moveTo(-w,y);c.quadraticCurveTo(0,y+5,w,y);
+      c.strokeStyle='#6d142280';c.lineWidth=2;c.stroke();
+    }
+    for(const side of [-1,1]){
+      c.fillStyle=ink;c.fillRect(-29,side*47-6,58,12);
+      c.fillStyle='#f9b84c';c.fillRect(-27,side*47-3,54,3);
+      c.fillStyle='#fff7ae';c.fillRect(-13,side*47-3,21,2);
+    }
+    paint(c,'M0 -36Q5 -22 27 0Q6 20 0 36Q-9 17 -27 0Q-5 -19 0 -36',
+      light?'#ffcd58':'#641227',ink,3);
+    paint(c,'M-4 29L-7 11Q-1 12 1 5L5 28L0 34Z','#bf2018',ink,1.4);
+    if(light){
+      c.save();c.globalCompositeOperation='screen';c.globalAlpha*=flicker;
+      fx.glow(c,0,0,81,'#ff9d12');
+      c.transform(1,0,.16*sin(7*t),flicker,0,0);
+      paint(c,'M-1 12C-23 8 -5 -10 0 -27Q0 -16 8 -9L10 -17Q23 13 -1 12','#fffade');
+      c.restore();
+    }
+    c.restore();
+  }
+
+  // Threads of one gust, tapering along the same path. Sample from page
+  // time so that even the trailing sparks return to their places on seek.
+  function wind(c,t,curve,width){
+    c.save();c.lineCap='round';
+    const track=(f,j)=>{
+      const [x,y]=curve(f);
+      return [x,y+width*sin(f*PI)*(.36*j+.28*sin(11*f-3*t+j))];
+    };
+    for(let j=-2;j<=2;j++){
+      const start=(.38*t+.41*j+10)%1;
+      c.beginPath();
+      for(let k=0;k<=112;k++){
+        const [x,y]=track(k/112,j);
+        c.lineTo(x,y);
+      }
+      c.strokeStyle='#017f79a8';c.lineWidth=j?4:11;c.stroke();
+      c.strokeStyle=j?'#adffebbd':'#8dffe9';c.lineWidth=j?1.9:5;c.stroke();
+      for(let k=0;k<5;k++){
+        const f=(start+.2*k)%1,[x,y]=track(f,j),[X,Y]=track(f*.962,j);
+        stroke(c,'#eeffdc',1+4*sin(f*PI),X,Y,x,y);
+      }
+    }
+    c.restore();
+  }
+
   // A lateen sail over paired waves. The gold fleck is missing from the
   // seal after it lifts. This same crest marks the route in Ember Citadel.
   function emblem(c){
@@ -125,16 +186,46 @@
     c.restore();
   }
 
-  function letter(c,a,t,u,fx){
+  function letter(c,a,t,u,fx,memory){
     const {ease}=KazeFilm;
     fx.cover(c,a.fleet,1.018+.064*u,.75,.46);
     c.fillStyle=shade(c,0,70,1110,300,'#060821aa','#140d33a0','#39134112');
     c.fillRect(0,0,1280,720);
     c.save();c.globalAlpha=.76;c.drawImage(a.cloud,392-62*t,323+6*sin(t),1141,380);c.restore();
     const arrive=ease(t,.04,1.31),open=ease(t,.06,1.32),lift=ease(t,2.96,4.84);
-    const x=404+49*arrive-63*lift,y=485-176*arrive+67*lift+4*sin(t*2);
+    const wicks=memory?.sash==='beacon',whole=memory?.sash==='gale';
+    const rise=wicks||whole?67:0;
+    const x=404+49*arrive-63*lift,y=485-176*arrive+67*lift+4*sin(t*2)-rise*arrive;
+    if(wicks){
+      // The nearest lamp catches first, then the ones along the cliff.
+      for(let j=2;j>=0;j--){
+        const z=1.61-.43*j,X=1117-j*110-31*u,Y=238-j*57;
+        c.save();c.translate(X,0);c.rotate(.045*sin(2*t+j));
+        stroke(c,'#311027',5,0,-12,0,Y-69*z);
+        stroke(c,'#ffab46',1.5,0,-12,0,Y-69*z);
+        KazeSea.silk(c,0,Y+47*z,t,53*z,8*z,-1.61,KazeSea.red,j);
+        lamp(c,t+j,0,Y,z,fx,ease(t,.37+.53*j,1.1+.53*j));
+        c.restore();
+      }
+    }
     c.save();c.translate(x,y);c.rotate(-.211+.134*arrive+.06*lift);
     c.drawImage(a.offer,-652,-70,968,645);
+    if(wicks||whole){
+      c.save();c.translate(-276,266);c.rotate(-.41);
+      paint(c,'M-19 -48Q7 -43 21 -36L12 56Q-4 61 -24 53Q-4 36 -19 -48',
+        shade(c,0,-49,0,54,'#ff863a','#c02619','#711322'),'#4e1021',3);
+      stroke(c,'#ffcb72',2,15,-34,7,51);
+      c.translate(4,26);c.rotate(.41);
+      if(whole){
+        KazeSea.silk(c,0,0,t,846,43,2.94+.07*sin(1.7*t),KazeSea.red);
+      }else{
+        for(let j=0;j<3;j++)KazeSea.silk(c,0,0,t,151-31*j,8,3.35+.14*j,KazeSea.red,j);
+      }
+      paint(c,'M-24 -13L9 -23L25 -3L11 16L-16 24L-28 7Z',
+        shade(c,0,-24,9,23,'#ff9639','#d11c16','#671123'),'#570c1f',3);
+      stroke(c,'#ffc65d',3,-20,4,9,-14,16,-6,-11,11);
+      c.restore();
+    }
     c.save();c.translate(1,141);c.scale(1,.22);
     const shadow=c.createRadialGradient(0,0,28,0,0,211);
     shadow.addColorStop(0,'#641116b0');shadow.addColorStop(1,'#4d121600');
@@ -155,11 +246,11 @@
     const path=s=>{
       const v=ease(s,2.78,5.21),hold=ease(s,.04,1.31),fall=ease(s,2.96,4.84);
       return [404+49*hold-63*fall+202+15*s/5.3+v*(564+50*sin(6*v)),
-        485-176*hold+67*fall+4*sin(2*s)+54+12*fall-234*v-117*sin(PI*v)];
+        485-176*hold+67*fall+4*sin(2*s)+54+12*fall-234*v-117*sin(PI*v)-rise*hold*(1-v)];
     };
     if(t>1.35)spark(c,t,path,2+15*ease(t,1.38,2.99)+12*lift,fx,ease(t,2.78,3.08));
   }
-  function citadel(c,a,t,u,fx){
+  function citadel(c,a,t,u,fx,memory){
     const {ease,leaf}=KazeFilm;
     const fly=ease(u,.05,.89);
     const scale=.91+.18*fly,left=(1280-1860*scale)*(.32+.68*fly);
@@ -182,6 +273,13 @@
       c.restore();
     }
     spark(c,t,path,26-10*fly+13*pulse(t,10.22,.28),fx);
+    if(memory?.flock){
+      for(let j=2;j>=0;j--){
+        const f=ease(u,.04,1),x=-180+1130*f-j*138,y=329+75*sin(6*f)+57*j;
+        KazePaper.draw(c,{time:t,x,y,span:225-106*f-20*j,yaw:.3+.5*f,pitch:.18,roll:.21*sin(6*f),
+          flap:.76*sin(8*t+j*1.9),light:1});
+      }
+    }
     for(let j=0;j<5;j++){
       const v=(.141*j+.44*u)%1;
       leaf(c,1331-1514*v,65+416*v+68*cos(t+j*5),10+j%4*8,t,j+3);
@@ -222,7 +320,7 @@
     fx.glow(c,x,y,size*.75,'#ff5222');
     c.drawImage(a.ward,k%6*256,Math.floor(k/6)*256,256,256,x-size/2,y-size/2,size,size);
   }
-  function moon(c,a,t,u,fx){
+  function moon(c,a,t,u,fx,memory){
     const {ease,flecks}=KazeFilm;
     const wide=ease(t,.7,3.7),pull=ease(t,2.17,2.50),hit=pulse(t,2.48,.13);
     const zoom=1.24-.18*wide;
@@ -247,6 +345,15 @@
     }
     c.restore();
     c.save();c.globalAlpha=hit*.5;fx.glow(c,x,y,301,'#ffda62');c.restore();
+    if(memory?.gate){
+      wind(c,t,f=>[-18+662*f,467-116*f+62*sin(5.8*f-1.02+.32*sin(t*2))],49);
+    }
+    if(memory?.rescue){
+      const f=ease(t,0,5.2),X=-78+682*f,Y=484-137*f+42*cos(5.3*f);
+      fx.glow(c,X,Y,124,'#ffb244');
+      KazePaper.draw(c,{time:t,x:X,y:Y,span:327-123*f,yaw:.26+.3*f,pitch:.16,
+        roll:.25*cos(2*t),flap:.78*sin(t*7.5),light:1});
+    }
   }
   // The two adults brace against the gust. The child points as the
   // guardian first becomes visible through the smoke.
@@ -384,9 +491,11 @@
   globalThis.KazeAscentFilm=function(c,a,i,t,later,u,reduced,outcome,fx){
     c.lineCap=c.lineJoin='round';
     const shot=i===1?(later?citadel:letter):(later?rooftop:moon);
-    shot(c,a,t,u,fx);
+    shot(c,a,t,u,fx,outcome?.memory);
   };
   // The campaign uses the same crest and residents on the route.
   KazeAscentFilm.emblem=emblem;
   KazeAscentFilm.resident=resident;
+  KazeAscentFilm.lamp=lamp;
+  KazeAscentFilm.wind=wind;
 })();

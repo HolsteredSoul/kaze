@@ -12,7 +12,7 @@ Play with a keyboard, controller or touch screen. For offline play, download the
 
 Open **Chapters** for an instant start on any available stage. **Story scenes** replays unlocked scenes, including the epilogue after you return the fleet. The 44-second opening and homecoming tell their stories through movement, music and ambient sound. In the six 11-second interludes, Kaze, Ren and the dragon speak with [synthetic voices rendered locally using Kokoro-82M](#voices) and synchronized captions.
 
-A gold spark lifts from Ren’s letter. Look for the same red sail emblem on lanterns and torn letters in Ember Citadel. On Moonlit Summit, families wait on smoky rooftops below the chained dragon. Watch what happens when the chains pull tight, then ride with Kaze to the bells and follow a crane carrying a glowing coal toward three frozen rings.
+Watch Kaze’s wrist as she opens Ren’s letter. Her choice leaves cut threads or a long red pennant tied there. Collect 15 motes in a row in Jade Ascent to see a flock follow the gold spark toward the citadel. A crane you rescue or a wind gate you cut in Ember Citadel can guide you to the chains above Moonlit Summit.
 
 Press P or the controller Menu button to pause a scene. Scrub along the bottom edge or use left and right to move five seconds at a time. Skip with Space, Enter, A on a controller or the on-screen button. The run timer starts after the scene.
 
@@ -28,7 +28,9 @@ Choose **Chapters → Try a path** to start at Dragon’s Wake with any combinat
 
 In the campaign, take the high path just after the first binding. With the families, use the lamps or the pennant and bells to guide them down. With the dragon, follow the smoking wick through the vents or dash through the gates to open the shutters. If you miss the high path you can still complete the chapter.
 
-The families bring skiffs to the first Bellwater crossing. The dragon reveals a high route through the mist. If you arrive alone, look for the bell buoys. On any route, land on both decks marked by **twin blue ribbons**. At the second bell, a distant ship raises a blue pennant in the fog. Your signal gives Ren more room to throw a line.
+If you guide the families down, they bring skiffs to the first Bellwater crossing. If you clear the dragon’s eyes, it reveals a high route through the mist. Watch for the families’ lanterns or the dragon’s breath at the bell lifts, the last updraft in Furnace Peak and each bridge you light in Starfall.
+
+If you arrive alone, look for the bell buoys. On any route, land on both decks marked by **twin blue ribbons**. At the second bell, a distant ship raises a blue pennant in the fog. Your signal gives Ren more room to throw a line.
 
 | At the helm | Action |
 | --- | --- |
@@ -51,9 +53,17 @@ At the end of Jade Ascent, Kaze remembers Ren tying his festival sash around her
 | Beacon | Touch a stranded paper crane and carry it safely to its lantern. | Each rescue protects your streak against one missed mote, then two or three as Beacon grows. You can hold three protections at once. |
 | Gale | Dash right through the center of a jade gate. Use crystals to chain dashes. | Pull in nearby motes for four, five or six seconds, depending on how often you chose Gale. |
 
-All eight full paths bring Ren home. Your final choice changes what appears above the harbor. If you finished Starfall via a shortcut, completing the earlier chapters and decisions reveals your updated ending. Replay **Chapters → Story scenes → Home waters** to read it again.
+## Home waters
 
-If you leave a decision unanswered, **Choose Your Path** on the title screen brings it back. Replaying a chapter keeps earlier answers. **Chapters → New Journey** lets you start over and choose again after confirmation. You keep your records, gear, ghosts and unlocked chapters and scenes. Older saves and shortcuts leave skipped decisions open. Replay the relevant chapter to make one.
+All eight combinations of the three decisions bring Ren home. Each has its own ending title and two versions of the closing passage. Finish the high crossing in Dragon’s Wake to see the families or the dragon join the reunion. Miss it and Kaze brings Ren in without their help. You can replay Dragon’s Wake to earn that help and update the ending without changing your choices.
+
+Choose **Replay Reunion** on the ending screen to watch again. Look for twin blue streamers on Ren’s mast if you rang both bells and a boat in tow if he saved its crew. Your harbor decision sets out a line of lamps or opens a lane of wind.
+
+**Chapters → Story scenes** shows each scene with the choices and actions that came before it. If you cleared Starfall via a shortcut, finishing the earlier chapters and decisions updates the ending. Replay **Home waters** in the gallery to watch the reunion and read the closing passage.
+
+If you leave a decision unanswered, **Choose Your Path** on the title screen brings it back. Replaying a chapter keeps earlier answers. Older saves and shortcuts leave skipped decisions open. Replay the relevant chapter to make one.
+
+**Chapters → New Journey** lets you start over and choose again after confirmation. You keep your records, gear, ghosts and unlocked chapters and scenes. Clear Starfall again to earn the new journey’s ending.
 
 ## Movement
 
@@ -123,6 +133,7 @@ node tests/dragon.cjs
 node tests/counter.cjs
 node tests/tides.cjs
 node tests/ember.cjs
+node tests/consequences.cjs
 node tests/ghost.cjs
 node tests/paths-graph.cjs
 node tests/paths-world.cjs
@@ -141,6 +152,7 @@ node tests/input.cjs outputs/KAZE.html
 node tests/story.cjs outputs/KAZE.html
 node tests/storyboard.cjs outputs/KAZE.html
 node tests/ember-play.cjs outputs/KAZE.html
+node tests/consequences-play.cjs outputs/KAZE.html
 node tests/playback.cjs outputs/KAZE.html
 node tests/choices.cjs outputs/KAZE.html
 node tests/viii.cjs outputs/KAZE.html

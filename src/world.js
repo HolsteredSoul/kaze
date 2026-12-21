@@ -460,7 +460,7 @@
     }
     c.restore();
   }
-  function crossingArt(c,g,cam,realm,reduced){
+  function crossingArt(c,g,cam,realm,reduced,companions){
     const state=g.crossing,wake=g.stage===3;
     if(wake&&(!g.seals||cam<2090||cam>5180))return;
     if(!wake&&(cam<1700||cam>4130))return;
@@ -488,16 +488,8 @@
       for(const s of platforms)if(s.active)walkway(c,s,state.aid==='gale');
     }else{
       if(!progress)arrow(c,3133,288+3*sin(4*t),route==='mist'?-.76:.86,route==='mist'?jade:silk);
-      for(const s of platforms){
-        realm.platform(c,s,t);
-        if(route==='ferry'){
-          const x=s.x+s.w-85;
-          line(c,ink,5,x-22,s.y-45,x+65,s.y+33);
-          line(c,brass,2,x-23,s.y-44,x+64,s.y+34);
-          resident(c,x,s.y,.9,t,'#198488',0);
-          flag(c,x-100,s.y,t);
-        }
-      }
+      for(const s of platforms)realm.platform(c,s,t);
+      if(route==='ferry')companions?.haul(c);
     }
     for(let i=0;i<targets.length;i++){
       const {x,y,kind,action,deck}=targets[i];
@@ -538,7 +530,7 @@
       this.bg=[art.day,art.dusk,art.moon,art.storm,art.tide,art.forge,art.stars][game.stage];
       this.realm=game.stage>=4?new KazeRealms(game,{ice,gold,red,fog,lamp,ship:art.ship}):null;
       this.dragon=game.stage===3?new KazeDragon(art,{ice,gold,red}):null;
-      this.guide=game.crossing?.route==='mist'?new KazeDragon(art,{ice,gold,red}):null;
+      this.companions=this.realm?KazeCompanions.create(game,art,{ice,gold,red,fog},this.reduced):null;
       this.rush={time:-1,x:0,y:0,dir:1};
       this.flock={x:game.player.x-92,y:game.player.y-12,alpha:0,rank:1,dir:1};
     }
@@ -730,12 +722,7 @@
         this.dragon.behind(c,g,cam,this.enhance);
         if(g.seals===1&&g.crossing.aid==='gale')clearSmoke(c,g,this.dragon,this.reduced);
       }
-      if(this.guide&&cam>1520&&cam<4870){
-        // The unbound guardian draws out a bank of mist above the tide.
-        c.save();c.globalAlpha=clamp(min((cam-1520)/510,(4870-cam)/490),0,1);
-        c.translate(3970+(cam-2700)*.43,325+16*sin(2*t));c.scale(-1,1);
-        this.guide.fly(c,0,0,.23,.09,t);c.restore();
-      }
+      this.companions?.behind(c,cam);
       if(cam<585){
         if(!this.dragon&&!this.realm)c.drawImage(art.tree,-123,152,635,392);
         c.save();c.translate(106,L.start.y+1);c.scale(.74,.74);
@@ -763,7 +750,7 @@
         if(visible(wall.x,cam))KazeRoofs.wall(c,wall.x,wall.top,wall.bottom,t,g.boss.wall===wall);
       }
       for(const a of L.checkpoints)if(visible(a.x,cam,135))KazeShrine.lantern(c,a.x,a.y,t,a.active);
-      if(g.crossing)crossingArt(c,g,cam,this.realm,this.reduced);
+      if(g.crossing)crossingArt(c,g,cam,this.realm,this.reduced,this.companions);
       if(g.path)KazeRouteArt.draw(c,g,cam,this.enhance,this.reduced);
       hazards(c,L,cam,t);
       if(this.realm)this.realm.hazards(c,t,cam,this.enhance);

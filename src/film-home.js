@@ -22,7 +22,7 @@
     }
     c.restore();
   }
-  function passage(c,a,t){
+  function passage(c,a,t,m){
     sky(c,a.stars,1.07+.065*t,.3,.53);
     clouds(c,t,701-62*t,899,.76,.63);
     const X=821+74*sin(t*1.1),Y=438+36*sin(1.31*t);
@@ -43,6 +43,7 @@
       c.beginPath();c.moveTo(left,top);c.lineTo(left+104*l**4*cos(j),top+61*l**4*sin(j));c.stroke();
     }
     c.restore();
+    if(m?.flock)KazeHarbor.flock(c,t,x,y);
     tint(x,y,190,171,'#ffa831b2');
     crane(c,t,x,y,332-42*t,-1.65+.41*cos(t*2.8),.12,.66*sin(t*2.8),.81*sin(t*7.3),1.22);
     tint(X,Y,2137,1645,'rgba(255,240,185,'+ease(t,4.11,4.98)+')');
@@ -65,18 +66,24 @@
     mist(c,t,251,true);
     tint(846,412,1990,1273,'rgba(255,239,179,'+(1-ease(t,0,.61))+')');
   }
-  function landfall(c,a,t){
+  function landfall(c,a,t,m){
     const u=ease(t,0,4);
     camera(857-33*u,435+41*u,1.26-.18*u,.012*cos(t*1.52));
     c.drawImage(a.bay,0,0);
     sunpath(t,475,940,707,241);KazeFilm.seabirds(t);
+    if(m?.helped&&m.aid==='gale'){
+      guardian??=new KazeDragon(a,{});
+      guardian.fly(c,1690-t*470,212+76*cos(t*1.82),.22+.06*sin(t*1.1),.12*sin(t*1.7),t);
+    }
     for(let i=0;i<4;i++){
       ship(c,t,371+234*i+t*15,517+14*sin(i*2+t),.084+.02*i,-.04*sin(t*2+i),false);
     }
     // Mirror the inbound fleet. The long red pennant leads the eye to Ren.
     c.save();c.translate(1672,0);c.scale(-1,1);
     const x=85+156*t,y=679+15*sin(t*2.3);
-    ship(c,t,x,y,.45+.041*t,.047*sin(t*1.82));
+    const z=.45+.041*t,roll=.047*sin(t*1.82);
+    ship(c,t,x,y,z,roll);
+    if(m?.signal)KazeHarbor.signal(c,t,x,y,z,roll);
     c.beginPath();c.moveTo(-40,y+33);
     for(let j=0;j<100;j++)c.lineTo(j*18,y+36+6*sin(j*.72+t*4)+3*cos(j*2.3));
     c.lineTo(1800,941);c.lineTo(-40,941);c.closePath();c.clip();
@@ -89,10 +96,12 @@
       c.beginPath();c.ellipse(1672-x-178-68*u+z*(85+390*k),y+47-149*z*(1-z)*l+17*k,2+8*l,2.1,0,0,PI*2);c.fill();
     }
     c.restore();
+    if(m?.rescued)KazeHarbor.tow(c,t,1672-x,y,z,roll);
+    if(m?.helped&&m.aid!=='gale')KazeHarbor.welcome(c,t,m);
     plate('back',318,349,1.08-.33*u,-.05+.057*u,894,166);
     air(t,.6);c.restore();
   }
-  function together(c,a,t){
+  function together(c,a,t,m){
     // Kaze carries the new letter. Ren reaches under its far wing.
     const offer=ease(t,0,1.78),meet=ease(t,.45,2.57),release=ease(t,3.73,5.39);
     const lift=126*ease(t,2.69,3.91)-41*release;
@@ -101,7 +110,9 @@
     c.drawImage(a.rail,0,146,1672,487,0,0,1672,941);
     sunpath(t+1,365,935,693,290,true);
     plate('reach',rx,ry,.694,.047+.124*(1-meet)-.21*release,445,383);
-    plate('offer',x,y,.704,.127-.027*offer+.21*release,1012,400);
+    const angle=.127-.027*offer+.21*release;
+    plate('offer',x,y,.704,angle,1012,400);
+    if(m)KazeHarbor.hands(c,t,m,x,y,angle,rx,ry,release);
     const span=486+34*meet-80*release;
     const bx=x+45+186*meet+215*release,by=y-33-4*meet-pow(release,1.3)*803;
     const flap=.28+.044*sin(t*4)+.61*ease(t,2.4,3.62)*sin((t-3.48)*6.88);
@@ -109,13 +120,19 @@
     tint(563,164,394,287,'#ffd67453');air(t,.79);
   }
   function coda(c,a,t,o){
-    const u=ease(t,-.38,5.68),gale=o.route==='gale',beacon=o.route==='beacon';
+    const route=o.memory?.harbor??o.route;
+    const u=ease(t,-.38,5.68),gale=route==='gale',beacon=route==='beacon';
     camera(845,501-72*u,1.26-.112*u);
     c.drawImage(a.bay,0,0);sunpath(t,476,940,707,297);
     const count=o.full?5:2;
     for(let i=0;i<count;i++){
       const x=224+i*313+16*t,y=526+26*sin(i*2.45)+3*sin(t*2+i);
       ship(c,t+i,x,y,.112+.04*cos(i),.018*sin(2*t+i),false);
+    }
+    const m=o.memory;
+    if(m?.helped&&m.aid==='gale'){
+      guardian??=new KazeDragon(a,{});
+      KazeHarbor.breath(c,t,m,guardian);
     }
     if(gale){
       for(let i=0;i<3;i++)silk(c,1681,158+176*i,t,472-i*68,19,-.1,indigo,i*.81);
@@ -134,12 +151,14 @@
         c.restore();
       }
     }
+    if(m)KazeHarbor.pier(c,t,m);
     const z=.84-.315*u,anchor=1065-173*u;
     c.save();c.translate(anchor,985);c.scale(z,z);c.translate(-853,-1024);
     c.drawImage(a.together,0,0);
     driftHair(c,t,608,233,-527,141,6);driftHair(c,1.4+t,1162,91,126,67,3);
     silk(c,1166,266,t,292,10,PI+.39,indigo,.42);
     c.restore();
+    if(m)KazeHarbor.flight(c,t,m,u);
     const span=326-237*u;
     crane(c,t,536+312*u+125*sin(t*1.38),426-291*u+46*sin(t*1.72),span,-1.17+.54*cos(t*1.47),.24,.51*sin(1.61*t),.72*sin(7.6*t),1.12);
     drift(t,[[1858,47,-285,67,32,17,3],[1701,72,-175,136,13,2,1],[1459,-112,-190,217,46,11,5]]);
@@ -151,11 +170,16 @@
     const t=KazeSea.final(c,time,reduced,stills);
     KazeFilm.set(c,a);
     const j=cuts.findIndex(v=>t<v),s=t-(cuts[j-1]||0);
-    if(j>=3&&j<=6)[KazeFilm.rail,KazeFilm.courier,KazeFilm.brother,KazeFilm.harbor][j-3](s);
+    const m=outcome.memory;
+    if(j>=3&&j<=6){
+      [KazeFilm.rail,KazeFilm.courier,KazeFilm.brother,KazeFilm.harbor][j-3](s);
+      if(j===3&&m?.answered)KazeHarbor.answer(c,s);
+      if(j===6&&m)KazeHarbor.quay(c,s,m);
+    }
     else if(j===7)KazeEmbrace.draw(c,a,s);
-    else if(j===8)together(c,a,s);
+    else if(j===8)together(c,a,s,m);
     else if(j===9)coda(c,a,s,outcome);
-    else [passage,dawn,landfall][j](c,a,s);
+    else [passage,dawn,landfall][j](c,a,s,m);
     KazeFilm.fade(t);
   };
 })();

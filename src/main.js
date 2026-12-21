@@ -252,30 +252,39 @@
       button('rehearse','Try another path',wake?'link':'brush')+button('chapters','Chapters'));
   }
   const sceneOpen=i=>i===epilogue?!!prefs.bests[finalStage]:!locked(i);
+  function sceneOutcome(i){
+    // A new journey keeps the unlocked film, but only a current VII clear
+    // has an ending. Do not borrow another journey's or a projected one.
+    if(i===epilogue)return KazePaths.outcome((prefs.clears & (1<<finalStage))?prefs.paths:null);
+    const outcome={memory:KazePaths.memory(prefs.paths,i)};
+    if(i===5&&(pendingRen()||KazePaths.renSkipped(prefs.paths)))outcome.skippedRen=true;
+    return outcome;
+  }
   function gallery(showEnding=false){
-    const shots=[...KazePaths.chapters.map(c=>c.sceneArt),'home'];
+    const ending=(prefs.clears & (1<<finalStage))?sceneOutcome(epilogue):null;
     const cards=KazeStory.pages.map(([name],i)=>{
       const open=sceneOpen(i);
-      const thumbnail=!open?images.stars:shots[i]==='title'?$('painting'):images[shots[i]];
-      return '<button class="stage" '+(open?'':'disabled')+' data-action="scene-'+i+'"><img alt="" src="'+thumbnail.src+'"><b>'+
-        (open?name:'Unrevealed')+'</b><small>'+(open?'▶ &nbsp; '+(i===epilogue?'Epilogue':'Chapter '+numeral[i]):icon('lock')+' Clear chapter '+numeral[i-1])+'</small></button>';
+      const thumbnail=open?'<canvas width="480" height="270" aria-hidden="true"></canvas>':'<img alt="" src="'+images.stars.src+'">';
+      return '<button class="stage" '+(open?'':'disabled')+' data-action="scene-'+i+'">'+thumbnail+'<b>'+
+        (open?name:'Unrevealed')+'</b><small>'+(open?'▶ &nbsp; '+(i===epilogue?ending?.title||'Epilogue':'Chapter '+numeral[i]):icon('lock')+' Clear chapter '+numeral[i-1])+'</small></button>';
     });
-    // The film remains unlocked after New Journey. Only the current voyage
-    // can supply a written ending, including choices made after a shortcut.
-    const ending=showEnding&&(prefs.clears & (1<<finalStage))?KazePaths.outcome(prefs.paths):null;
     dialog('gallery','The Lost Fleet','Story scenes','<div class="chapterGrid">'+cards.join('')+'</div>'+
-      (ending?'<div class="homecoming"><b></b><p></p></div>':'')+button('chapters',icon('back')+' Chapters','back'));
-    if(ending){
+      (showEnding&&ending?'<div class="homecoming"><b></b><p></p></div>':'')+button('chapters',icon('back')+' Chapters','back'));
+    // Paint the actual branch at the film's own reduced-motion exposures.
+    const stills=[7,3,3,3,8,3,8,42];
+    paper.querySelectorAll('.stage').forEach((card,i)=>{
+      const still=card.querySelector('canvas');
+      if(still)KazeStory.draw(still,images,i,stills[i],true,sceneOutcome(i));
+    });
+    if(showEnding&&ending){
       text(paper.querySelector('.homecoming b'),ending.title);
       text(paper.querySelector('.homecoming p'),ending.summary);
     }
   }
   function story(i,after){
     if(!sceneOpen(i))return;
-    movie={i,after,t:0,duration:KazeStory.duration(i),outcome:KazePaths.outcome(prefs.paths),
+    movie={i,after,t:0,duration:KazeStory.duration(i),outcome:sceneOutcome(i),
       paused:false,blurred:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches};
-    // A player can open the gallery before returning to the helm.
-    if(i===5&&(pendingRen()||KazePaths.renSkipped(prefs.paths)))movie.outcome.skippedRen=true;
     text($('sceneNumber'),i===epilogue?'Epilogue':'Chapter '+numeral[i]);
     text($('sceneName'),KazeStory.pages[i][0]);
     $('storySeek').max=movie.duration;
@@ -398,7 +407,8 @@
       '<div class="results">'+list.map(([label,n])=>'<div><small>'+label+'</small>'+n+'</div>').join('')+'</div>'+
       '<p class="instructions">'+(game.bestStreak===game.level.motes?'Perfect trail':'Mote streak '+game.bestStreak+' · Best '+prefs.bests[i].streak)+
       ' · '+KazeEquipment.rank(earned)+' · '+earned+' / 21 seals</p>'+KazeEquipment.summary(earned)+
-      button(toTitle?'title':'next',toTitle?'Title Screen':'Next Chapter'+(onward?' · '+onward:''),'brush')+button('restart','Replay Chapter')+button('chapters','Chapters'));
+      button(toTitle?'title':'next',toTitle?'Title Screen':'Next Chapter'+(onward?' · '+onward:''),'brush')+
+      (ending?button('reunion','Replay Reunion'):'')+button('restart','Replay Chapter')+button('chapters','Chapters'));
     if(ending)text(paper.querySelector('.epilogue'),outcome.summary);
     const world=KazePaths.world(prefs.paths,7);
     const line=last?KazeBeats.ending(world):KazeBeats.result(i,{...world,...game.crossing});
@@ -459,8 +469,9 @@
   }
   function start(i){
     if(locked(i))return;
-    const paths=trial?.paths||prefs.paths,world=KazePaths.world(paths,i);
+    const paths=trial?.paths||prefs.paths,world=KazePaths.memory(paths,i);
     game=new KazeGame(i,event,{...KazePaths.effects(paths,i),world});
+    game.memory=world;
     KazeEscort.prepare(game,world);
     game.clock=0;game.goldPaper=earned>=12;
     previous={};
@@ -576,6 +587,7 @@
       case 'act2':story(4,'start');break;
       case 'skip':endMovie();break;
       case 'gallery':gallery();break;
+      case 'reunion':story(epilogue,'ending');break;
       case 'rehearse':showPaths();break;
       case 'trial-next':start(4);break;
       case 'ren':startRen(true);break;

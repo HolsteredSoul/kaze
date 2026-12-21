@@ -53,17 +53,67 @@
     }
   }
 
-  function signal(c,a,t,u,reduced,letter,{cover,glow}){
+  // These are the two tails on each Bellwater yoke. They can still fly
+  // above the paper messenger when Ren's own answer was skipped.
+  function streamers(c,t,x){
+    const blue=['#092f74','#0889d2','#55deff'];
+    c.save();c.translate(x,44);
+    for(const side of [-1,1]){
+      c.save();c.scale(side,1);
+      KazeSea.silk(c,-12,0,t,285,25,-.52+.09*sin(2*t+side),blue,side*1.27);
+      c.restore();
+    }
+    const brass=c.createLinearGradient(-32,0,32,0);
+    brass.addColorStop(0,'#713430');brass.addColorStop(.34,'#fff4bd');
+    brass.addColorStop(.68,'#e39534');brass.addColorStop(1,'#742331');
+    c.fillStyle='#081e42';c.fillRect(-28,-18,56,36);
+    c.fillStyle=brass;c.fillRect(-26,-16,52,32);
+    c.fillStyle='#174e91';c.fillRect(-24,-11,48,22);
+    c.fillStyle=brass;c.fill(new Path2D('M-15 0L0 -14L15 0L0 14Z'));
+    c.fillStyle='#083578';c.fill(new Path2D('M-8 0L0 -8L8 0L0 8Z'));
+    c.restore();
+  }
+
+  // Recall the lost boat *in tow*, on the far side of the cloud bank.
+  // Keep its lifted bow, retrieval line and jade pool from the helm.
+  function tow(c,a,t,u,glow){
+    const x=1100+68*u,y=485+7*sin(2*t);
+    c.save();c.translate(x,y);
+    c.save();c.scale(1,.2);glow(c,0,0,155,'#45ffdc');c.restore();
+    for(let j=0;j<3;j++){
+      const f=(.7*t+.33*j)%1;
+      c.beginPath();c.ellipse(-37*f,0,80+68*f,4+14*f,0,0,tau);
+      c.lineWidth=3-f;c.strokeStyle='#acffeb';c.globalAlpha=1-f;c.stroke();
+    }
+    c.globalAlpha=1;
+    c.rotate(-.12+.036*cos(t*2));
+    c.drawImage(a.ship,-104,-193,201,197);
+    KazeSea.silk(c,0,-182,t,98,9,.1,KazeSea.red);
+    glow(c,77,-64,47,'#70ffbe');glow(c,77,-64,11,'#fffecf');
+    c.beginPath();c.moveTo(62,-55);c.quadraticCurveTo(153,-40+8*cos(t*2),296,-98);
+    c.lineWidth=8;c.strokeStyle='#132039';c.stroke();
+    c.lineWidth=4;c.strokeStyle='#ffcb7e';c.stroke();
+    c.restore();
+  }
+
+  function signal(c,a,t,u,reduced,letter,{cover,glow},memory){
     cover(c,a.tide,1.1+.13*u,.07+.23*u,.22);
     c.save();c.globalAlpha=.58;
     c.drawImage(a.cloud,-950+310*u,252,2250,750);c.restore();
+    if(memory?.rescued&&memory.answered&&!letter)tow(c,a,t,u,glow);
     if(letter){
+      if(memory?.signal){
+        c.fillStyle='#502128';c.fillRect(999,-12,14,58);
+        c.fillStyle='#f0a052';c.fillRect(1002,-12,3,58);
+        streamers(c,t,1006);
+      }
       const x=1320-783*ease(u,0,.98),y=323+48*cos(t*1.83)-54*u;
       paper(c,t,x,y,180+153*u,PI-.38*cos(t*1.2),.08,.74*sin(t*7.4),0,glow);
     }else{
       // The two strokes are at .70 and 1.05 seconds in the existing score.
       c.save();c.translate(814+22*u,287+9*u);c.scale(1.04,1.04);
       KazeBell.draw(c,t,reduced);c.restore();
+      if(memory?.signal)streamers(c,t,814+22*u);
       for(const at of [.7,1.05]){
         const f=clamp((t-at)/1.68);
         if(f===0||f===1)continue;
@@ -135,7 +185,8 @@
     glow(c,palmX,palmY,153,'#ff6422');c.restore();
   }
 
-  function stars(c,a,t,u,{cover,glow}){
+  function stars(c,a,t,u,fx,memory){
+    const {cover,glow}=fx;
     cover(c,a.stars,1.15,.1+.8*u,.38);
     const drift=ease(u,.08,.94);
     KazeSea.clouds(c,t,999-187*u,401,.75,.58);
@@ -158,6 +209,24 @@
       glow(c,x,y,r*1.61,'#76ccff');ice(c,t,x,y,r,shine*(1-ease(dt,.18,1.3)));c.restore();
     }
     KazeSea.clouds(c,t,632-415*u,663,1.19,.88);
+    // A route home beneath the ice. The rings themselves must stay shut
+    // until the three playable crossings in Starfall.
+    if(memory?.harbor==='beacon'){
+      for(let j=4;j>=0;j--){
+        const z=1-.136*j,X=728+112*j-108*u,Y=476-33*j+7*sin(1.74*t+j);
+        c.save();c.translate(X,Y);c.scale(z,z);
+        const post=c.createLinearGradient(0,50,0,173);
+        post.addColorStop(0,'#281730');post.addColorStop(.5,'#561c2cca');post.addColorStop(1,'#67344800');
+        c.fillStyle=post;c.fillRect(-6,51,12,124);
+        c.fillStyle='#f1a346';c.fillRect(1,51,3,37);
+        c.fillRect(-7,62,14,3);c.fillRect(-7,82,14,3);
+        KazeAscentFilm.lamp(c,t+j,0,0,1,fx,ease(t,5.37+.36*j,6+.36*j));
+        c.restore();
+      }
+      KazeSea.clouds(c,t,995-203*u,636,.72,.93);
+    }else if(memory?.harbor==='gale'){
+      KazeAscentFilm.wind(c,t,f=>[439+864*f,484-133*f+49*sin(7*f-1.3*t)],66);
+    }
     const x=97+498*u,y=482-83*u+22*cos(6*u);
     paper(c,t,x,y,308-121*u,.18+.39*u,.11,.71*sin(7*t),1,glow);
   }
@@ -165,11 +234,11 @@
   globalThis.KazeSignalFilm=function(c,a,i,t,later,u,reduced,outcome,fx){
     if(i===5){
       if(later)peak(c,a,t,u,outcome?.skippedRen,fx);
-      else signal(c,a,t,u,reduced,outcome?.skippedRen,fx);
+      else signal(c,a,t,u,reduced,outcome?.skippedRen,fx,outcome?.memory);
     }else if(!later)folds(c,a,t,u,fx);
     else{
       c.save();KazeFilm.set(c,a);c.restore();
-      stars(c,a,t,u,fx);
+      stars(c,a,t,u,fx,outcome?.memory);
     }
   };
 })();
