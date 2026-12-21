@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="src/style.css">
 <link rel="stylesheet" href="src/equipment.css">
 <link rel="stylesheet" href="src/choices.css">
+<link rel="stylesheet" href="src/dojo.css">
 </head>
 <body>
 <svg style="position:absolute;width:0;height:0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -47,6 +48,7 @@
         <button id="wake" class="brush" data-action="stage-3"><svg aria-hidden="true"><use href="#i-dragon"/></svg>Dragon’s Wake</button>
         <button id="act2" class="brush" data-action="act2"><span>Act II</span> The Bellwater</button>
         <button id="act3" class="brush" data-action="wind"><span>Act III</span> The Forgotten Wind</button>
+        <button id="dojo" class="brush" data-action="dojo"><svg aria-hidden="true"><use href="#i-blade"/></svg>Wind Dojo</button>
         <button class="link" data-action="chapters"><svg><use href="#i-map"/></svg>Chapters</button>
         <button class="link" data-action="guide"><svg><use href="#i-guide"/></svg>How to Play</button>
       </div>
@@ -58,6 +60,7 @@
       <input id="storySeek" type="range" aria-label="Scene position" min="0" step=".01" value="0">
     </section>
     <section id="hud" hidden>
+      <div id="bladeCue" hidden></div>
       <div id="tally" class="ink">
         <div id="charge" title="Wind dash"><svg><use href="#i-wind"/></svg></div>
         <div><small id="chapter"></small><div id="loot"><svg><use href="#i-star"/></svg><b id="count">0</b><i></i><small id="bindings" hidden>Bindings</small><span id="seals"></span></div></div>
@@ -68,6 +71,7 @@
       <div id="notice" class="ink" role="status" hidden></div>
       <div id="compass" class="ink" hidden></div>
     </section>
+    <section id="boutHUD" hidden aria-label="Wind Dojo"></section>
     <div id="veil" hidden><section id="paper" role="dialog" aria-modal="true" aria-labelledby="heading"></section></div>
     <div id="controller" class="ink" role="status" hidden>
       <svg aria-hidden="true"><use href="#i-pad"/></svg><span id="padName"></span>
@@ -102,6 +106,7 @@
     <button id="portraitPlay">Continue in portrait</button>
   </div>
 </section>
+<script src="src/dojo.js"></script>
 <script src="src/encounter.js"></script>
 <script src="src/tides.js"></script>
 <script src="src/wind.js"></script>
@@ -149,6 +154,8 @@
 <script src="src/ren-art-rail.js"></script>
 <script src="src/ren-art.js"></script>
 <script src="src/beats.js"></script>
+<script src="src/dojo-art.js"></script>
+<script src="src/dojo-ui.js"></script>
 <script src="src/main.js"></script>
 </body>
 </html>

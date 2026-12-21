@@ -65,7 +65,7 @@ assert(styles > 0 && scripts.has('src/main.js'), 'Missing stylesheet or main scr
 for (const name of ['film-voices','film-score','film-art','film-crane','film-run','film-sea','film-embrace','film-intro','film-home',
   'film-ascent','film-guardian','film-signal','story','paths','journeys','choices','routefx','routefx-art','escort','beats','traces',
   'ren-physics','ren','ren-art-sea','ren-art-rail','ren-art','ember','fleet','companions','film-harbor',
-  'wind','wind-world','wind-film']) {
+  'wind','wind-world','wind-film','dojo','dojo-art','dojo-ui']) {
   assert(scripts.has('src/'+name+'.js'), 'Missing runtime script ' + name);
 }
 const dialogue = {};

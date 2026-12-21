@@ -171,6 +171,8 @@
     const old=g.boss;
     g.boss={wall:null,arena:null,elapsed:0,phase:0,open:false,hint:'',waves:[],shots:[],
       hit:-10,cut:-10,shotLock:0,wasHeld:old?.wasHeld||false,
+      pair:null,readyAt:0,twinReady:false,guardWave:null,parryAt:-10,splitHit:-10,
+      focus:old?.savedFocus||0,savedFocus:old?.savedFocus||0,
       broken:-10,down:null,free:old?.free??-1,freedomAt:old?.freedomAt??-1,
       boltX:null,thunder:false,counterAt:-10,counterX:0,counterY:0,launchAt:-10,
       wardX:0,wardY:0,health:0,wind:0,
@@ -220,10 +222,42 @@
     const b=g.boss;
     b.down=b.arena;b.arena=null;b.open=false;b.broken=g.time;
     b.shots.length=b.waves.length=0;b.hint='';b.wind=0;
+    // Bank only the focus from completed bindings. Retrying a fight
+    // restores its opening charge, never a second reward for one hit.
+    b.savedFocus=b.focus;b.pair=b.guardWave=null;b.twinReady=false;
     ++g.seals;
     if(g.seals===1)unfold(g);
     g.onEvent('strike',b.wardX,b.wardY,g.seals);
     if(g.seals===3)b.freedomAt=g.time+.65;
+  }
+  function gainFocus(g){
+    const {boss:b,player:p}=g;
+    if(g.training>=3&&b.focus<KazeDojo.combat.focus)
+      g.onEvent('focus',p.x,p.y-78,++b.focus);
+  }
+  function charged(g){
+    return g.training>=3&&g.boss.focus===KazeDojo.combat.focus&&!g.player.grounded&&g.boss.open;
+  }
+  // Trained techniques only apply during a binding. A rushed second
+  // press breaks the rhythm. No held or buffered inputs become counters.
+  function trainedCut(g){
+    const {boss:b,player:p,time:t}=g,rules=KazeDojo.combat;
+    const twin=b.twinReady,splitter=charged(g);
+    b.guardWave=null;b.twinReady=false;
+    if(t<b.readyAt){
+      b.pair=null;
+      b.readyAt=max(b.readyAt,t+rules.cooldown);
+      return;
+    }
+    b.cut=t;
+    b.readyAt=t+(splitter||twin?rules.recovery:rules.cooldown);
+    if(splitter)b.focus=0;
+    // The second cut may overtake the first if Kaze closes the distance.
+    // Count both landings on one pair, regardless of their arrival order.
+    const pair=splitter?null:twin?b.pair:{at:t,hits:0};
+    b.pair=twin?null:pair;
+    b.shots.push({x:p.x+23,y:p.y-33,vx:1010,age:0,arena:b.arena,pair,twin,splitter});
+    g.onEvent(splitter?'splitter':twin?'twin':'blade',p.x,p.y-33,1);
   }
   // The sword is aimed at the lock. Each swing commits one visible traveling blade.
   // Before the dragon exhales, the ward turns incoming shots into sparks.
@@ -231,39 +265,59 @@
     const {player:p,boss:b,time:t}=g;
     const want=input.attack&&!b.wasHeld;
     b.wasHeld=!!input.attack;
-    if(want)b.shotLock=t+.115;
-    if(b.shotLock>t&&t-b.cut>=.345&&!p.wall){
-      b.shotLock=0;b.cut=t;
-      const aim=b.arena?1:p.facing;
-      b.shots.push({x:p.x+23*aim,y:p.y-33,vx:aim*1010,age:0,arena:b.arena});
-      g.onEvent('blade',p.x,p.y-33,aim);
+    if(b.arena&&g.training>0){
+      if(want&&b.parryAt!==t)trainedCut(g);
+    }else{
+      if(want)b.shotLock=t+.115;
+      if(b.shotLock>t&&t-b.cut>=.345&&!p.wall){
+        b.shotLock=0;b.cut=t;
+        const aim=b.arena?1:p.facing;
+        b.shots.push({x:p.x+23*aim,y:p.y-33,vx:aim*1010,age:0,arena:b.arena});
+        g.onEvent('blade',p.x,p.y-33,aim);
+      }
     }
     for(let i=b.shots.length-1;i>=0;i--){
       const s=b.shots[i],target=s.arena&&s.arena===b.arena;
       const dx=target?b.wardX-s.x:0,dy=target?b.wardY-s.y:0;
       const d=target?max(1,Math.hypot(dx,dy)):1;
       if(target){
-        s.vx=1100*dx/d;
-        s.vy=1100*dy/d;
+        const speed=s.splitter?1660:s.twin?1520:1100;
+        s.vx=speed*dx/d;
+        s.vy=speed*dy/d;
       }
       s.age+=dt;s.x+=s.vx*dt;s.y+=(s.vy||0)*dt;
       if(target&&d<=43){
         b.shots.splice(i,1);b.hit=t;
-        if(!b.open&&!s.returned){g.onEvent('block',b.wardX,b.wardY);continue}
-        b.health=max(0,b.health-(s.returned?2:1));
+        // Sky Splitter spends its charge only on a glowing ward and
+        // stays committed if the next cycle begins during its flight.
+        if(!b.open&&!s.returned&&!s.splitter){
+          if(s.pair&&s.pair===b.pair){
+            b.pair=null;b.twinReady=false;
+            b.readyAt=max(b.readyAt,s.pair.at+KazeDojo.combat.recovery);
+          }
+          g.onEvent('block',b.wardX,b.wardY);continue;
+        }
+        if(s.pair&&++s.pair.hits===2)gainFocus(g);
+        if(s.splitter)b.splitHit=t;
+        b.health=max(0,b.health-(s.splitter?3:s.returned?2:1));
         if(b.health===0){breakLock(g);break}
         g.onEvent('chip',b.wardX,b.wardY,b.health);
       }else if(s.age>1.1)b.shots.splice(i,1);
     }
   }
-  function counter(g,i){
+  function counter(g,i,parry=false){
     const b=g.boss,p=g.player;
     b.waves.splice(i,1);
     b.counterAt=g.time;b.counterX=p.x+34;b.counterY=p.y-29;
-    b.shots.push({x:b.counterX,y:b.counterY,vx:1100,age:0,arena:b.arena,returned:true});
-    g.onEvent('counter',b.counterX,b.counterY);
+    b.shots.push({x:b.counterX,y:b.counterY,vx:1100,age:0,arena:b.arena,returned:true,parry});
+    if(parry){
+      b.parryAt=b.cut=g.time;b.readyAt=g.time+KazeDojo.combat.recovery;
+      b.pair=b.guardWave=null;b.twinReady=false;
+      gainFocus(g);
+    }
+    g.onEvent(parry?'parry':'counter',b.counterX,b.counterY);
   }
-  function duel(g,a,dt){
+  function duel(g,a,dt,input){
     const b=g.boss,p=g.player;
     b.elapsed+=dt;
     // No invisible exit. The rotating energy tether marks the blocked edge.
@@ -291,6 +345,8 @@
       if(abs(p.x-b.boltX)<46){g.die();return}
     }
     b.open=(q>=2.25||g.time-b.counterAt<1.1) && !b.waves.some(w=>w.number===0 && w.x>p.x-35);
+    b.guardWave=null;
+    b.twinReady=!!b.pair&&g.time>=b.readyAt&&!charged(g)&&KazeDojo.combat.twin(g.time-b.pair.at);
     for(let i=b.waves.length-1;i>=0;i--){
       const w=b.waves[i];w.age+=dt;w.x+=w.vx*dt;
       if(w.x<a.x-76){b.waves.splice(i,1);continue}
@@ -298,6 +354,16 @@
       // Dashing high over it or retreating remains an ordinary dodge.
       if(p.dashing&&p.facing===1&&w.x-p.x>=-30&&w.x-p.x<92&&p.y>=w.y-w.h-51){
         counter(g,i);continue;
+      }
+      // Predict contact at the current approach speed, capped by the
+      // tether. The guard and its gold cue share this exact window.
+      if(g.training>=2&&p.grounded&&!p.dashing&&g.time>=b.readyAt&&w.x>=p.x-35){
+        const rules=KazeDojo.combat;
+        const reach=min(a.x+588,p.x+max(0,p.vx)*rules.guard);
+        if(rules.parry(max(0,(w.x-reach-35)/-w.vx))){
+          b.guardWave=w;
+          if(input.attack&&!b.wasHeld){counter(g,i,true);continue}
+        }
       }
       if(abs(w.x-p.x)<35&&p.y>w.y-w.h+9){
         g.die();return;
@@ -319,8 +385,11 @@
       g.onEvent('roar',next.x+835,next.y-230,next.i);
     }
     if(b.arena){
-      duel(g,b.arena,dt);
-      if(g.dead)return;
+      duel(g,b.arena,dt,input);
+      if(g.dead){
+        if(g.training>0)b.wasHeld=!!input.attack;
+        return;
+      }
     }
     if(!b.arena&&next&&p.x>next.x+106&&p.y>next.y+5){
       // Falling below the entrance cannot bypass the barrier on a late air jump.

@@ -21,7 +21,7 @@
 
   function load(raw) {
     const prefs = {unlocked: 0, bests: Array(count).fill(null), mute: false, clock: false,
-      slow: false, ghost: true, clears: 0, paths: KazePaths.normalize(null), wind: []};
+      slow: false, ghost: true, clears: 0, paths: KazePaths.normalize(null), wind: [], dojo: []};
     if (!Array.isArray(raw?.bests) || ![3, 4, 7, count].includes(raw.bests.length)) return prefs;
     for (const k of ['mute', 'clock', 'slow', 'ghost']) {
       if (typeof raw[k] === 'boolean') prefs[k] = raw[k];
@@ -32,6 +32,13 @@
       const best = record(r);
       if (!best) break;
       prefs.wind.push(best);
+    }
+    // Only a run of completed lessons, then wins, can unlock the next
+    // bout. Never trust a stored rank, technique list or in-progress fight.
+    if (Array.isArray(raw.dojo)) for (const r of raw.dojo.slice(0, 6)) {
+      if (!Number.isFinite(r?.time) || r.time <= 0) break;
+      const honors = prefs.dojo.length >= 3 && validCount(r.honors) && r.honors <= 3 ? r.honors : 0;
+      prefs.dojo.push({time:r.time, honors});
     }
     let recorded = 0;
     raw.bests.forEach((r, i) => {
@@ -79,6 +86,23 @@
     return {...prefs, wind};
   }
 
+  // A duel win earns the first mark. Two independent honors reward
+  // fighting cleanly and demonstrating all three techniques in one bout.
+  function finishDojo(prefs, bout) {
+    const {index:i, clock:time} = bout;
+    if (!bout.won || !Number.isFinite(bout.end) || bout.end <= 0 ||
+        !validCount(i) || i >= 6 || i > prefs.dojo.length ||
+        !Number.isFinite(time) || time <= 0) return prefs;
+    const dojo = prefs.dojo.slice(), old = dojo[i];
+    let honors = old?.honors || 0;
+    if (i >= 3) {
+      if (bout.hitsTaken === 0) honors |= 1;
+      if (bout.twins > 0 && bout.guards > 0 && bout.splits > 0) honors |= 2;
+    }
+    dojo[i] = {time:Math.min(old?.time ?? Infinity, time), honors};
+    return {...prefs, dojo};
+  }
+
   function finish(prefs, i, stats) {
     const run = record(stats, stats?.bestStreak);
     if (locked(prefs, i) || !run) return prefs;
@@ -96,5 +120,5 @@
     return {...prefs, clears: 0, paths: KazePaths.normalize(null)};
   }
 
-  globalThis.KazeJourneys = {load, next, locked, finish, finishWind, choose, reset};
+  globalThis.KazeJourneys = {load, next, locked, finish, finishWind, finishDojo, choose, reset};
 })();

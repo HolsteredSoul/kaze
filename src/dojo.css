@@ -1,0 +1,56 @@
+#dojo:before{background:linear-gradient(5deg,#0f2e34,#1a5354 75%,#243d3d)}
+#menu{margin-top:16px;row-gap:5px}
+#menu .brush{height:65px}
+#menu .link{background:radial-gradient(ellipse,#fff1cdeb 28%,#ffebc390 57%,transparent 74%);text-shadow:0 1px 3px #fff4d8,0 0 8px #fff4d8}
+#controller{left:546px}
+#frame:is([data-mode=dojo],[data-mode=boutEnd]) #tools{right:12px;flex-direction:column;padding-right:0!important}
+#frame[data-mode=dojo] #paper{width:1060px;max-width:none;padding:32px 44px 20px}
+[data-mode=dojo] h2{margin:5px auto 17px}
+.boutRow{display:grid;grid-template-columns:repeat(3,1fr);gap:17px}
+.boutRow+.eyebrow{margin:21px 0 15px}
+.boutTile{position:relative;display:grid;gap:7px;justify-items:center;padding:16px 4px;background:#fff8df70;
+  box-shadow:inset 0 0 0 1px #97663694,inset 0 0 0 5px #f6dfb8;color:#3c302d}
+.boutTile>svg{position:absolute;left:21px;top:19px;color:#ab3421}
+.boutTile b{font:bold 28px Georgia,serif}
+.boutTile span{font:21px var(--sans)}
+.boutTile small{font:bold 20px var(--sans);color:#175658;display:flex;gap:8px;align-items:center;min-height:25px}
+.boutTile:disabled{cursor:default}
+.boutTile:disabled small,.boutTile:disabled>svg{color:#72533f}
+.boutTile:disabled small svg{width:19px}
+.boutTile canvas{width:100%;height:141px;object-fit:cover;object-position:center 60%}
+.boutTile:has(canvas){padding:5px 5px 12px;gap:4px}
+.boutTile:is([data-next],:hover:enabled,:focus-visible){color:var(--cream);background:#143942;box-shadow:inset 0 0 0 2px #17232c,inset 0 0 0 4px #e0b56e}
+.boutTile:is([data-next],:hover:enabled,:focus-visible) :is(small,svg){color:var(--gold)}
+.dojoFoot{display:flex;justify-content:center;gap:12px;margin:9px auto 0}
+#paper .dojoFoot .link{margin:0;font-size:23px}
+#paper .boutRow.dojoFoot{display:grid}
+#paper:has(.dojoGuide){padding:34px 51px 22px;width:985px}
+#paper:has(.dojoGuide) h2{margin:6px 0 18px}
+.dojoGuide{font:24px/1.26 var(--sans);text-align:left}
+.dojoGuide p{margin:14px 0}
+.dojoGuide b{color:#9a2f18}
+.boutScore{font:25px/1.4 var(--sans);max-width:765px}
+.boutScore p{margin:20px auto;padding:18px 0;border-block:1px solid #b17e4b8a}
+.boutScore b{color:#962315}
+.dojoStats{margin:11px auto;font-size:22px}
+#boutHUD{pointer-events:none;position:absolute;inset:0;color:var(--cream);font:bold 25px var(--sans)}
+.dojoBars{display:flex;position:absolute;top:24px;left:28px;width:888px;gap:18px}
+.dojoBar,#boutPrompt,#bladeCue{background:#101624e8;border:1px solid #ffd880bf;box-shadow:0 3px 7px #10131a44;border-radius:4px}
+.dojoBar{padding:12px 20px 16px;flex:1}
+.dojoBar span{float:right;font:22px var(--sans)}
+.dojoGauge{background:#684a4a;height:10px;margin-top:8px}
+.dojoGauge b{display:block;height:100%;background:#83e4d2;transform-origin:left}
+#theirLife{background:#ff9b73;transform-origin:right}
+#boutPrompt,#bladeCue{position:absolute;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap}
+#boutPrompt{bottom:40px;width:613px;padding:17px 4px}
+#coach{font:bold 29px Georgia,serif}
+#boutKeys{font:23px var(--sans);display:block;color:#ffe1ab;margin-top:10px}
+#bladeCue{top:104px;padding:9px 17px;color:var(--cream);font:bold 21px var(--sans)}
+#bladeCue.now,#coach.now{color:var(--gold)}
+@media(max-width:980px),(max-height:550px){
+  #menu .brush{height:73px}
+  #menu{margin-top:12px}
+  #frame[data-mode=bout] #tools button{width:var(--tool-size);height:var(--tool-size)}
+  .boutTile small,.boutTile span{font-size:23px}
+  #paper .dojoFoot .link{font-size:26px}
+}

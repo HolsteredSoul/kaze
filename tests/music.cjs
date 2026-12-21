@@ -6,6 +6,8 @@ const path = require('node:path');
 const {chromium} = require('playwright');
 const {inputs} = require('./tides.cjs');
 const wind = require('./wind.cjs');
+const dojo = require('./dojo.cjs');
+const blade = require('./blade.cjs');
 require('../src/routefx.js');
 require('../src/story.js');
 
@@ -22,6 +24,15 @@ function route(stage, discipline) {
   for (const frame of (stage>=7 ? wind.inputs(stage) : inputs(stage))) game.step(1/120, frame);
   if (!game.done || game.deaths) throw Error('Incomplete audio route ' + stage + '/' + discipline);
   return events;
+}
+
+function spar(index, lose = false) {
+  const cues = [];
+  const d = new KazeDojo(index, (type, x, y, value) => cues.push([d.time, type, value]));
+  for (const input of (lose ? Array(3600).fill({}) : dojo.inputs(index))) d.step(1/120, input);
+  if (!d.done || d.won === lose) throw Error('Unexpected bout outcome');
+  cues.push([d.time, d.won ? 'goal' : 'defeat']);
+  return [index, lose ? 'defeat' : 'victory', cues, 'dojo'];
 }
 
 async function check(routes) {
@@ -98,8 +109,10 @@ async function check(routes) {
         }
         else {
           const before = voices.size;
-          a.sfx(event[1], event[2]);
-          if (['release', 'ember', 'ring', 'reed', 'song'].includes(event[1]))
+          if (kind === 'dojo') a.sparring(event[1], event[2]);
+          else a.sfx(event[1], event[2]);
+          if (['release', 'ember', 'ring', 'reed', 'song', 'guard', 'ready', 'timing', 'twin',
+              'split', 'focus', 'parry', 'splitter', 'hurt', 'defeat'].includes(event[1]))
             ensure(voices.size > before, label + ' silent ' + event[1]);
         }
         i++;
@@ -114,6 +127,8 @@ async function check(routes) {
       ensure(knocks.every((v,i)=>v.at===hits[i]), label + ' signal timing');
       ensure(films.length === (index === 0 || index === 7 ? 1 : 0), label + ' missing or doubled score');
       if (cues.length) ensure(a.storyPage === -1 && knocks.every(v => v.until < .7), 'Signal survived skip');
+    } else if (kind === 'dojo' || index === 3) {
+      ensure(a.finished, label + ' missing coda');
     } else if (index === 6) {
       ensure(summit && films.length === 1 && films[0] === 7 && !knocks.length && a.finished, 'Missing Starfall coda');
     } else if (index >= 7) {
@@ -139,7 +154,7 @@ async function check(routes) {
   await mix('story', 5, 2, [[.3,'stage',5]]);
   await mix('story', 0, 2, [[.46,'stage',0]]);
   await mix('story', 7, 2, [[.46,'stage',0]]);
-  for (const [stage,path,events] of routes) await mix('stage', stage, events.at(-1)[0]+4, events, path);
+  for (const [stage,path,events,kind='stage'] of routes) await mix(kind, stage, events.at(-1)[0]+4, events, path);
   return results;
 }
 
@@ -153,6 +168,13 @@ async function main() {
     }
     const routes = ['neutral','beacon','gale'].flatMap(d => [4,5,6].map(i => [i,d,route(i,d)]));
     for (const i of [7,8,9]) routes.push([i,'wind',route(i,'neutral')]);
+    for (let i=0; i<6; i++) routes.push(spar(i));
+    routes.push(spar(5, true));
+    const cues = [];
+    const g = new KazeGame(3, (kind,x,y,value) => cues.push([g.time,kind,value]));
+    g.training = 3;
+    for (const input of blade.inputs()) g.step(1/120, input);
+    routes.push([3,'trained',cues]);
     console.table(await page.evaluate(check, routes));
   } finally {
     await browser.close();

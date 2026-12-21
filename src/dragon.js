@@ -27,6 +27,9 @@
   const petal=new Path2D('M-12 0Q-2 -8 11 -1Q1 8 -12 0');
   const star=new Path2D('M0 -12 Q1 -1 9 0 Q1 1 0 12 Q-1 1 -9 0 Q-1 -1 0 -12');
   const crescent=new Path2D('M-54 -62 Q62 0 -54 62 Q17 0 -54 -62');
+  const guard=new Path2D('M0 -27L23 0L0 27L-23 0Z');
+  const feather=new Path2D('M3 7 Q18 -13 42 -18 L26 -3 33 -4 19 5 25 6 Q13 12 3 7');
+  const splinter=new Path2D('M0 -275L12 -24L28 0L12 24L0 275L-12 24L-28 0L-12 -24Z');
   function paintArm(c){
     c.translate(11,57);
     ink(c,'M-6 -28 Q38 -61 78 -25 Q120 -9 152 -17 L147 22 Q115 31 71 28 Q1 54 -6 16Z',
@@ -90,6 +93,58 @@
     }
   }
   function flash(c,img,x,y,r){c.drawImage(img,x-r,y-r,r*2,r*2)}
+  // Repeat the dojo's shapes as well as its colors at phone scale.
+  // These remain visible with reduced motion and at every detail level.
+  function technique(c,g,fx){
+    const {player:p,boss:b}=g;
+    if(b.guardWave){
+      const w=b.guardWave;
+      KazeDojoArt.cue(c,w.x,w.y-w.h-38,false);
+    }else if(b.twinReady){
+      KazeDojoArt.cue(c,p.x+47,p.y-65,true);
+    }
+    if(b.focus===KazeDojo.combat.focus){
+      const ready=b.open&&!p.grounded&&g.time>=b.readyAt;
+      c.save();c.translate(p.x,p.y-91);
+      if(ready)flash(c,fx.ice,0,0,73);
+      for(let i=0;i<2;i++){
+        c.scale(-1,1);
+        ink(c,feather,ready?'#fffedf':'#73eff9',inkBlue,3);
+      }
+      if(ready)ink(c,star,'#fff6a6',inkBlue,2);
+      c.restore();
+    }
+  }
+  function parrySeal(c,fx,x,y,q,extra){
+    c.save();c.translate(x,y);
+    const r=extra?1+q*.47:1;
+    c.scale(r,r);c.globalAlpha=1-q*q;
+    flash(c,fx.gold,0,0,106);
+    ring(c,0,0,45,8,inkBlue);ring(c,0,0,45,4,'#ffdd66');
+    ring(c,0,0,37,2,'#fff9ae');
+    ink(c,guard,'#a94420','#fff9ba',3);ink(c,star,'#fff9ba');
+    if(extra)c.rotate(q*1.15);
+    for(let i=0;i<8;i++){
+      c.rotate(PI/4);c.translate(0,45);
+      ink(c,star,'#fff9ba','#bf521b',1);c.translate(0,-45);
+    }
+    c.restore();
+  }
+  function splitWard(c,fx,b,q,extra){
+    c.save();c.translate(b.wardX,b.wardY);c.rotate(.63);
+    c.globalAlpha=1-q*q;
+    const d=extra?1-(1-q)**4:.72;
+    for(const side of [-1,1]){
+      c.beginPath();c.arc(109*side*d,0,84+12*d,(side-1)*PI/2-1.46,(side-1)*PI/2+1.46);
+      c.strokeStyle=inkBlue;c.lineWidth=10;c.stroke();
+      c.strokeStyle='#7bfaff';c.lineWidth=5;c.stroke();
+    }
+    c.drawImage(fx.ice,-90,-372,180,744);
+    c.scale(1-.9*q,.92+d*.35);
+    ink(c,splinter,'#8af9ff',inkBlue,3);
+    c.scale(.51,.94);ink(c,splinter,'#fffdeb');
+    c.restore();
+  }
   class Guardian {
     constructor(art,fx){
       this.art=art;this.fx=fx;this.parts=artwork();
@@ -351,18 +406,37 @@
         c.save();c.translate(s.x,s.y);
         c.rotate(atan2(s.vy||0,s.vx));
         c.globalAlpha=sat((1.1-s.age)*5);
-        if(s.returned){
+        if(s.splitter){
+          c.drawImage(gold,-260,-150,371,300);
+          for(const side of [-1,1]){
+            c.save();c.scale(1.7,side*1.8);
+            ink(c,feather,'#ffcf54',inkBlue,1.5);
+            c.restore();
+          }
+          c.scale(1.86,1.94);
+          ink(c,crescent,'#fff1a7','#c45d1d',3);c.translate(16,0);
+        }else if(s.twin){
+          c.drawImage(gold,-170,-60,240,120);
+          ink(c,crescent,'#ffda57',inkBlue,3);c.translate(32,0);
+        }else if(s.returned){
           c.drawImage(gold,-227,-104,325,208);
           c.fillStyle='#ffd041';c.fillRect(-190,-6,205,12);
           c.scale(1.4,1.46);
+          if(s.parry){
+            ink(c,guard,'#e75511','#fff78e',3);
+            ink(c,star,'#fff9d8');c.translate(30,0);
+          }
         }
         c.drawImage(ice,-159,-60,225,120);
         ink(c,crescent,'#33fcf7','#0f6578',2);c.translate(9,0);ink(c,crescent,'#faffff');
         c.fillStyle='#e0ffff';c.fillRect(-94,-2,102,4);
         c.restore();
       }
+      if(b.arena&&g.training>0&&!g.dead)technique(c,g,this.fx);
       const reply=t-b.counterAt;
-      if(reply<.5){
+      if(t-b.parryAt<.5){
+        parrySeal(c,this.fx,b.counterX,b.counterY,reply*2,extra);
+      }else if(reply<.5){
         c.save();c.translate(b.counterX,b.counterY);
         const q=reply*2;
         c.globalAlpha=1-q;c.rotate(-.44);
@@ -393,6 +467,8 @@
         }
         c.restore();
       }
+      const split=(t-b.splitHit)/.68;
+      if(split<1)splitWard(c,this.fx,b,split,extra);
       if(extra||b.free>=0){
         c.save();
         const free=b.free>=0;

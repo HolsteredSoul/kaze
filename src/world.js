@@ -572,6 +572,9 @@
         case 'nova':this.burst(x,y,42,cream,440,1);this.flash=.17;break;
         case 'thunder':this.burst(x,y,29,sky,365,1);this.shake=6;break;
         case 'counter':this.burst(x,y,43,sky,373,1);this.shake=8;break;
+        case 'twin':case 'parry':case 'splitter':
+          if(!this.reduced)this.burst(x,y,type==='twin'?12:29,type==='splitter'?sky:cream,254,1);
+          break;
         case 'wall':this.burst(x,y,11,sky,205,1);break;
         case 'roar':this.shake=5;break;
         case 'block':this.burst(x,y,14,'#ff4510',180,1);break;

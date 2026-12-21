@@ -26,10 +26,12 @@
   const best=i=>i<windStart?prefs.bests[i]:prefs.wind[i-windStart];
   const windSeals=()=>prefs.wind.reduce((n,r)=>n+r.seals,0);
   const choices=KazeChoices.create($('choices'),choose);
+  const school=KazeDojoUI.create({$,button,icon,text,stamp,dialog});
+  let bout=null;
   let fork=null,trial=null;
   const totalSeals=()=>prefs.bests.reduce((n,r)=>n+(r?.seals||0),0);
   let earned=totalSeals(),movie=null,ren=null,freeSail=false;
-  const active=()=>mode==='play'||mode==='ren';
+  const active=()=>mode==='play'||mode==='ren'||mode==='bout';
   const jumpKey=document.querySelector('#touch [data-press=jump]');
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
   const pendingRen=()=>KazePaths.renPending(prefs.paths);
@@ -89,7 +91,7 @@
     const fps=(frames-1)*1000/(now-windowStart);
     // A quiet approach between duels is a poor predictor of the next
     // lightning column. Keep the lighter buffer until the last binding.
-    if(ren){
+    if(ren||bout){
       if(fps<46&&canvas.width>1024){ceiling=.8;resize()}
       frames=late=windowStart=0;
       return;
@@ -118,7 +120,7 @@
     const w=Math.round(1280*factor);
     if(canvas.width!==w){
       canvas.width=w;canvas.height=Math.round(720*factor);
-      if(movie)drawMovie();else if(ren)drawRen();else if(scene)drawCourse();
+      if(movie)drawMovie();else if(ren)drawRen();else if(bout)scene.draw();else if(scene)drawCourse();
     }
   }
   resize();window.addEventListener('resize',()=>{ceiling=1.5;resize()});
@@ -157,15 +159,16 @@
   }
   function setMode(next){
     clearInput();mode=next;
-    const inLevel=!['title','chapters','gallery','paths','renew','wind','reel'].includes(next)&&
+    const inLevel=!['title','chapters','gallery','paths','renew','wind','reel','dojo'].includes(next)&&
       (next!=='choice'||!!game)&&(next!=='guide'||fromGuide==='pause');
     frame.dataset.mode=next;frame.classList.toggle('sailing',!!ren);frame.classList.toggle('playing',inLevel);
     $('tools').style.paddingRight=inLevel&&!active()?'52px':'';
     $('cinema').hidden=$('filmPause').hidden=next!=='story';
     if(next!=='choice')choices.hide();
-    $('hud').hidden=!inLevel||['story','choice','clear','win','trial'].includes(next);
+    $('hud').hidden=!!bout||!inLevel||['story','choice','clear','win','trial'].includes(next);
+    $('boutHUD').hidden=next!=='bout';
     $('title').hidden=next!=='title';$('pause').hidden=!active();
-    veil.hidden=['play','ren','story','title','choice'].includes(next);
+    veil.hidden=active()||['story','title','choice'].includes(next);
     $('touch').hidden=!touch||!active();
     $('begin').textContent=pendingRen()?'Continue as Ren':KazePaths.pending(prefs.paths)!==null?'Choose Your Path':
       journeyComplete()?'New Journey':KazeJourneys.next(prefs)?'Continue':'Begin Journey';
@@ -173,7 +176,7 @@
     if(active()){disconnected=false;lastTime=acc=frames=late=windowStart=0;requestFrame()}
     audio.pause(document.hidden||next==='pause'||(next==='guide'&&fromGuide==='pause'));
     if(veil.hidden)paper.replaceChildren();
-    if(hasPad&&!['play','ren','story','choice'].includes(next))menuMove(1);
+    if(hasPad&&(!veil.hidden||next==='title'))menuMove(1);
     // A queued chapter can finish loading after the phone has turned.
     if(active()&&!rotation.hidden)pause();
   }
@@ -183,6 +186,7 @@
   }
   function showGuide(){
     if(mode!=='guide')fromGuide=mode;
+    if(bout||fromGuide==='dojo')return school.guide(combatKeys());
     const screen=touch&&!hasPad;
     const course=fromGuide==='pause'?game?.level:null;
     const key=s=>'<kbd>'+s+'</kbd>';
@@ -381,7 +385,9 @@
   $('storySeek').addEventListener('input',e=>seekStory(e.target.valueAsNumber));
   function pause(){
     const restore=mode==='pause'&&hasPad&&document.activeElement?.dataset.action;
-    if(ren){
+    if(bout){
+      school.pause(bout,prefs,disconnected);
+    }else if(ren){
       const steer=hasPad?'Stick or D-pad':touch?'Arrows':'A / D or ← →';
       const key=hasPad?labels.jump:touch?'Sail':'Space';
       const rescue=touch?'Hold Line beside the boat to tow it.':'Hold it beside the boat to throw a line.';
@@ -518,6 +524,9 @@
     if(type==='song')notice(['The delta sings','The archive opens','The wind is free'][game.stage-windStart],2,true);
     if(type==='missReed')game.retryCue='Dash right through the reed';
     if(type==='seal')notice('Wind seal  ·  '+v+' / 3');
+    if(type==='parry')notice('Still Guard  ·  Flame returned',1.1,true);
+    if(type==='splitter')notice('Sky Splitter',1.2,true);
+    if(type==='twin')notice('Twin Cut',.7);
     if(type==='block')notice('Wait for the seal to glow',.8);
     if(type==='chip')notice(v+(v===1?' cut':' cuts')+' left',.8);
     if(type==='strike')notice('Binding cut  ·  '+v+' / 3');
@@ -548,9 +557,12 @@
   }
   function start(i){
     if(locked(i))return;
+    bout=null;
+    $('bladeCue').hidden=true;
     const paths=trial?.paths||prefs.paths,world=i>=windStart?sceneOutcome(epilogue).memory:KazePaths.memory(paths,i);
     game=new KazeGame(i,event,i>=windStart?null:{...KazePaths.effects(paths,i),world});
     game.memory=world;
+    if(i===dragon)game.training=trial?0:Math.min(prefs.dojo.length,3);
     KazeEscort.prepare(game,world);
     game.clock=0;game.goldPaper=earned>=12;
     previous={};
@@ -568,6 +580,34 @@
     $('pins').innerHTML=[game.level.start,...game.level.checkpoints,game.level.goal].map(p=>'<i style="left:'+progress(p.x)*100+'%"></i>').join('');
     markObjectives();
     audio.stage(i);setMode('play');audio.sfx('start');render();
+  }
+  function combatKeys(){
+    return hasPad?{move:'Stick',jump:labels.jump,blade:labels.attack}:
+      touch?{move:'← →',jump:'↑',blade:'Blade'}:{move:'A D',jump:'Space',blade:'X / J'};
+  }
+  function dojo(){
+    game=scene=bout=trial=null;
+    audio.stage(0);
+    school.menu(prefs.dojo,images);
+  }
+  function spar(i){
+    if(!Number.isInteger(i)||i<0||i>5||i>prefs.dojo.length)return;
+    game=scene=trial=null;
+    previous={};
+    bout=new KazeDojo(i,(type,x,y,v)=>{
+      scene?.event(type,x,y,v);
+      audio.sparring(type,v);
+    });
+    bout.clock=0;
+    bout.records=prefs.dojo;
+    scene=new KazeDojoArt(canvas,images,bout,reducedMotion.matches);
+    $('attack').hidden=false;
+    school.prepare(bout);
+    audio.dojo(i);setMode('bout');render();
+  }
+  function settleBout(){
+    audio.sfx(bout.won?'goal':'defeat');
+    school.results(bout,prefs.dojo,bout.records);
   }
   // The voyage sits between V and its decision. A saved voyage restarts
   // at the helm. Only a live clear has a Kaze run to show in Results.
@@ -647,6 +687,7 @@
   }
   function doAction(key){
     if(!ready&&key!=='sound'&&key!=='full'){queued=key;return}
+    if(key.startsWith('bout-')){spar(Number(key.slice(5)));return}
     if(key.startsWith('try-')){rehearse(key.slice(4));return}
     if(key.startsWith('wind-')){story(windFilm+Number(key.slice(5)),'start');return}
     if(key.startsWith('scene-')){story(Number(key.slice(6)),mode==='reel'?'reel':'gallery');return}
@@ -666,6 +707,7 @@
         movie.paused=!movie.paused;syncMovie();
         document.activeElement?.blur();break;
       case 'act2':story(4,'start');break;
+      case 'dojo':dojo();break;
       case 'wind':showWind();break;
       case 'continue-wind':story(windFilm+prefs.wind.length%KazeWind.names.length,'start');break;
       case 'reel':showWind(true);break;
@@ -677,14 +719,14 @@
       case 'trial-next':start(4);break;
       case 'ren':startRen(true);break;
       case 'ren-skip':endRen();break;
-      case 'restart':if(ren)startRen(freeSail);else start(game.stage);break;
+      case 'restart':if(bout)spar(bout.index);else if(ren)startRen(freeSail);else start(game.stage);break;
       case 'next':story(game.stage+1+(game.stage>=windStart?1:0),'start');break;
-      case 'title':if(ren)leaveRen();trial=null;audio.stage(0);scene=game=null;setMode('title');break;
+      case 'title':if(ren)leaveRen();trial=bout=null;audio.stage(0);scene=game=null;setMode('title');break;
       case 'chapters':showChapters();break;
-      case 'back':if(fromGuide==='pause')pause();else setMode('title');break;
+      case 'back':if(fromGuide==='pause')pause();else if(fromGuide==='dojo')dojo();else setMode('title');break;
       case 'guide':showGuide();break;
       case 'pause':pause();break;
-      case 'resume':setMode(ren?'ren':'play');break;
+      case 'resume':setMode(bout?'bout':ren?'ren':'play');break;
       case 'ghost':prefs.ghost=!prefs.ghost;game.ghostOn=prefs.ghost;store();pause();break;
       case 'slow':case 'clock':prefs[key]=!prefs[key];store();settings();pause();break;
       case 'sound':
@@ -759,12 +801,19 @@
     return game.crossing&&drawBeats(game);
   }
   function render(){
+    if(bout){
+      scene.draw();
+      school.draw(bout,combatKeys());
+      if(mode==='bout'&&bout.done)settleBout();
+      return;
+    }
     if(ren){
       drawRen();
       if(mode==='ren'&&ren.done)endRen();
       return;
     }
     const objective=drawCourse();
+    if(game.training)school.dragon(game,combatKeys());
     KazeEquipment.update(game,earned,$('compass'));
     const p=game.player;
     hint(objective);$('notice').hidden=game.time>=notifyUntil;
@@ -804,7 +853,7 @@
     const right=held('right'),left=held('left');
     const move=right||left?Number(right)-Number(left):gamepad.move||0;
     const cmd={move,jump:held('jump'),dash:held('dash')};
-    if(!ren&&game.stage===dragon)cmd.attack=held('attack');
+    if(bout||game?.stage===dragon&&!ren)cmd.attack=held('attack');
     previous=cmd;
     return cmd;
   }
@@ -816,6 +865,13 @@
     if(mode==='choice')return choices.move(offset);
     const els=[...(veil.hidden?$('menu'):paper).querySelectorAll('button:not(:disabled)')];
     const i=els.indexOf(document.activeElement);
+    if(mode==='dojo'){
+      if(i<0&&offset>0){school.next().focus();return}
+      if(vertical&&i>=0){
+        const other=school.neighbor(els[i],offset);
+        if(other){other.focus();return}
+      }
+    }
     if(i<0&&mode==='wind'&&offset>0){
       paper.querySelector('[data-action="continue-wind"]').focus();return;
     }
@@ -840,11 +896,13 @@
     if(mode==='story'){endMovie();return}
     if(mode==='choice')return choices.confirm();
     if(el?.tagName==='BUTTON'&&!el.hidden){el.click();return}
+    if(mode==='dojo'){school.next().click();return}
     const first=(veil.hidden?$('menu'):paper).querySelector(mode==='wind'?'[data-action=continue-wind]':'button:not(:disabled)');
     first?.click();
   }
   function back(){
     if(mode==='story')endMovie(true);
+    else if(mode==='boutEnd')dojo();
     else if(mode==='reel')showWind();
     else if(mode==='gallery'||mode==='paths'||mode==='trial')showChapters();
     else if(active())pause();
@@ -864,7 +922,7 @@
     if(code==='KeyP'&&movie)return doAction('filmPause');
     if(code==='Escape'||code==='KeyP')return back();
     if(active()){
-      if(code==='KeyR'){if(ren)startRen(freeSail);else{game.respawn();render()}return}
+      if(code==='KeyR'){if(bout)spar(bout.index);else if(ren)startRen(freeSail);else{game.respawn();render()}return}
       if(code==='Enter'&&document.activeElement.tagName==='BUTTON')document.activeElement.click();
       const k=keys[code];
       if(k){pressed.set(code,k);tap(k)}
@@ -930,13 +988,13 @@
   const standard={jump:'A',back:'B',attack:'X',retry:'Y',dash:'RB',start:'Menu'};
   const joystick={jump:'1',back:'2',attack:'3',retry:'4',dash:'6',start:'10'};
   let labels=standard,controllerName='',padSlot=-1,disconnected=false;
-  function controllerUI(active){
-    if(hasPad===active)return;
-    hasPad=active;
-    frame.classList.toggle('pad',active);
-    if(active){
+  function controllerUI(on){
+    if(hasPad===on)return;
+    hasPad=on;
+    frame.classList.toggle('pad',on);
+    if(on){
       touch=false;$('touch').hidden=true;
-      if(!['play','ren','story','choice'].includes(mode)&&!document.activeElement?.matches('#menu button,#paper button'))menuMove(1);
+      if(!active()&&!['story','choice'].includes(mode)&&!document.activeElement?.matches('#menu button,#paper button'))menuMove(1);
     }
     if(mode==='guide')showGuide();
   }
@@ -995,7 +1053,7 @@
     }
     if(active()){
       if(fresh('start'))pause();
-      else if(fresh('retry')){if(ren)startRen(freeSail);else game.respawn()}
+      else if(fresh('retry')){if(bout)spar(bout.index);else if(ren)startRen(freeSail);else game.respawn()}
       else{
         gamepad.move=move;
         // Latch only action buttons first pressed in gameplay. A menu
@@ -1021,6 +1079,20 @@
   });
   window.addEventListener('focus',discover);
   function tick(cmd){
+    if(bout){
+      if(!bout.done){
+        const fighting=bout.end<0;
+        bout.step(step,cmd);
+        if(fighting)bout.clock+=step/(prefs.slow?.75:1);
+        // Bank the winning hit before the final pose. Pause, rotation or
+        // a quick retry during the pose must not discard a learned skill.
+        if(fighting&&bout.won){
+          prefs=KazeJourneys.finishDojo(prefs,bout);
+          store();
+        }
+      }
+      return;
+    }
     if(ren){if(!ren.done)ren.step(step,cmd);return}
     if(game.done)return;
     game.step(step,cmd);scene.tick(step);
@@ -1055,7 +1127,7 @@
     await img.decode();images[key]=img;
   })).then(()=>{
     ready=true;setMode('title');discover();
-    if(testing)window.qa={seekStory,get movie(){return movie},get game(){return game},get ren(){return ren},get mode(){return mode},advance(batch){
+    if(testing)window.qa={seekStory,get movie(){return movie},get game(){return game},get ren(){return ren},get bout(){return bout},get mode(){return mode},advance(batch){
       if(!active())return;
       for(const cmd of batch)tick(cmd);
       render();

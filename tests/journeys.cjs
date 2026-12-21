@@ -124,4 +124,26 @@ assert.deepEqual(reload({...wind,wind:[...wind.wind,best]}),wind);
 assert.deepEqual(reload({...wind,wind:'bad'}),ship);
 assert.deepEqual(reload({...wind,wind:[{time:0},best]}),ship);
 console.log('Act III records, unlocks, invalid saves and pending voyage isolation passed.');
+const win = {index:0, clock:6.5, end:6.5, won:true, hitsTaken:0, twins:1, guards:0, splits:0};
+for (const invalid of [{index:1},{index:-1},{index:.1},{won:false},{end:-10},{end:null},{clock:0},{clock:Infinity}])
+  assert.equal(J.finishDojo(wind, {...win,...invalid}), wind);
+let trained = wind;
+for (let index=0; index<6; index++) {
+  trained = reload(J.finishDojo(trained, {...win,index}));
+  assert.deepEqual(trained.dojo[index], {time:6.5,honors:index<3?0:1});
+  assert.deepEqual({...trained, dojo:[]}, wind);
+}
+assert.equal(J.finishDojo(trained, {...win,index:6}), trained);
+const improved = J.finishDojo(trained, {...win,index:3,hitsTaken:1,guards:2,splits:1,clock:8});
+assert.deepEqual(improved.dojo[3], {time:6.5,honors:3});
+assert.deepEqual(trained.dojo[3], {time:6.5,honors:1});
+const fast = J.finishDojo(improved, {...win,index:3,hitsTaken:2,clock:6});
+assert.deepEqual(reload(J.reset(fast)).dojo[3], {time:6,honors:3});
+assert.deepEqual(reload({...fast,dojo:[...fast.dojo,fast.dojo[3]]}),fast);
+assert.deepEqual(reload({...fast,dojo:'3'}),wind);
+for(const bad of [null,{}, {time:-3},{time:'10'}])
+  assert.deepEqual(reload({...fast,dojo:[fast.dojo[3],bad,fast.dojo[1]]}).dojo,[{time:6,honors:0}]);
+for(const honors of [4, -1, 1.5, '3', true])
+  assert.equal(reload({...fast,dojo:[...fast.dojo.slice(0,3),{time:1,honors}]}).dojo[3].honors,0);
+console.log('Dojo unlocks, marks, times, migrations and campaign isolation passed.');
 console.log('Legacy saves, shortcuts, pending decisions, replays, new journeys and damaged saves passed.');

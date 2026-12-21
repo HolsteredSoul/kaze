@@ -16,6 +16,22 @@ Watch Kaze’s wrist as she opens Ren’s letter. Her choice leaves cut threads 
 
 Press P or the controller Menu button to pause a scene. Scrub along the bottom edge or use left and right to move five seconds at a time. Skip with Space, Enter, A on a controller or the on-screen button. The run timer starts after the scene.
 
+## Wind Dojo
+
+Choose **Wind Dojo** on the title screen. Land each technique once in a coached lesson. Mistakes cost no health. Open **Blade guide** for the controls or set **Pace** to 75% from Pause to slow down the action.
+
+| Technique | What to watch for |
+| --- | --- |
+| Twin Cut | Step close and tap blade. Release, then tap again on the gold rings, 0.22 to 0.55 seconds after the first cut. |
+| Still Guard | Stay grounded and tap blade on the gold diamond just before impact. A successful guard stuns your partner. If you cut too early, dodge. |
+| Sky Splitter | Each Twin Cut or guard fills one focus diamond. With both full, jump and tap blade near your partner to interrupt an attack. A miss spends the charge. |
+
+After training, challenge **Reed Heron**, **Iron Ox** and **Storm Fox** in order. Jump a low red sweep. Step out of the Ox’s rush or guard it on gold. When the Fox springs back, watch where the next strike will land. Move in for a Twin Cut after a miss.
+
+Your first win against each partner earns one mark. Earn two more by winning without taking a hit and by landing all three techniques in a win. You can earn those marks on separate attempts. All nine earn the **Wind master** rank. New Journey keeps your techniques, marks and best times.
+
+Each lesson also unlocks its technique in **Dragon’s Wake**. Guard the fire to send it back, or save two focus diamonds for a jumping cut at the glowing ward. **Chapters → Try a path** keeps the original blade controls.
+
 ## Act III · The Forgotten Wind
 
 Ren knocks twice. Something inside the paper crane knocks back. Follow a single red thread to discover why the wind has stopped carrying the names of sailors lost at sea.
@@ -34,7 +50,7 @@ Lantern retries keep awakened reeds. Restarting the chapter resets them. Collect
 
 Turn the phone sideways for a wider view or tap **Continue in portrait**. On supported phones the game requests full screen on your first tap. You can exit with the corner button. If the browser declines, keep playing in the tab.
 
-Slide your left thumb between the arrows to change direction. With your right thumb, hold the up arrow to jump higher, lift and tap again to dash, or tap the blade to attack in Dragon’s Wake. Turning upright pauses a run or voyage. Dismiss the rotation prompt and tap **Resume**. A scene continues automatically unless you paused it yourself.
+Slide your left thumb between the arrows to change direction. With your right thumb, hold the up arrow to jump higher, lift and tap again to dash, or tap the blade to attack in Dragon’s Wake and Wind Dojo. Turning upright pauses a run, voyage or duel. Dismiss the rotation prompt and tap **Resume**. A scene continues automatically unless you paused it yourself.
 
 ## The answering bell
 
@@ -86,8 +102,8 @@ If you leave a decision unanswered, **Choose Your Path** on the title screen bri
 | Run | A and D or left and right arrows | Tilt the left stick or use the D-pad |
 | Jump higher | Hold Space, W, Z or Up | Hold A |
 | Wind dash | Release and press jump again in midair | Press A again in the air, or RB on the ground or in the air |
-| Cast a wind blade in chapter IV | Tap X or J | Tap X |
-| Retry from a lantern | R | Y |
+| Use the blade in chapter IV or Wind Dojo | Tap X or J | Tap X |
+| Retry from a lantern or restart a bout | R | Y |
 | Pause or resume | Esc or P | Menu |
 | Choose / go back in menus | Enter / Esc | A / B |
 | Mute and full screen | M and F | Use the corner buttons |
@@ -145,6 +161,8 @@ Run these gameplay checks from the project root.
 node tests/route.cjs
 node tests/dragon.cjs
 node tests/counter.cjs
+node tests/dojo.cjs
+node tests/blade.cjs
 node tests/tides.cjs
 node tests/ember.cjs
 node tests/consequences.cjs
@@ -164,6 +182,7 @@ With Playwright and Chrome installed, check touch controls, rotation, story play
 ```sh
 node tests/browser.cjs outputs/KAZE.html
 node tests/input.cjs outputs/KAZE.html
+node tests/dojo-play.cjs outputs/KAZE.html
 node tests/story.cjs outputs/KAZE.html
 node tests/storyboard.cjs outputs/KAZE.html
 node tests/ember-play.cjs outputs/KAZE.html

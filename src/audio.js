@@ -282,6 +282,7 @@
 
     stage(index) {
       this.index = index;
+      this.boutIndex = -1;
       this.score = scores[index] || scores[0];
       this.storyPage = -1;
       this.storySignal = false;
@@ -537,7 +538,31 @@
       }
     }
 
+    dojo(index) {
+      this.stage(0);
+      this.boutIndex = index;
+      this.score = {key: [57, 50, 54][index % 3], scale: [0, 2, 3, 7, 9], bpm: [70, 78, 80, 92, 104, 114][index]};
+    }
+
+    sparring(type, value) {
+      const fx = {strike:'dojoStrike', slash:'blade', guard:'parry', split:'splitter'};
+      this.sfx(fx[type] || type, value);
+    }
+
+    _practice(at, step, beat) {
+      // Leave space in the call and response for the two blade cues.
+      const i = step % 16, partner = this.boutIndex % 3;
+      const root = [0, -2, 1, -1][Math.floor(step / 16) % 4];
+      if (i % 4 === 0) this._pluck(at, root - 5 + (i === 12 ? 3 : 0), .116, 1, beat * 3);
+      if (i === 2 || i === 5 || i === 10 || i === 15)
+        this._pluck(at, root + (i === 2 ? 0 : i === 5 ? 2 : i === 10 ? 4 + partner : 3), .083, i < 8 ? 0 : 2);
+      if (this.boutIndex < 3) return;
+      if (i % 8 === 0 || i === 11) this._hit('taiko', at, .82, .14, 1, .62, 1.4);
+      if (i === 6) this._sing(['reed', 'bow', 'silk'][partner], at, root + partner, beat * 6, .055, 2);
+    }
+
     _beat(at, step, beat) {
+      if (this.boutIndex >= 0) return this._practice(at, step, beat);
       if (this.index >= 7) return this._wind(at, step, beat);
       if (this.storyPage >= 0) return this._interlude(at, step, beat);
       if (this.score === voyage) return this._voyage(at, step, beat);
@@ -821,7 +846,7 @@
         }
       }
       if (!this.ctx || this.muted || this.paused) {
-        if (type === 'goal' || type === 'win') {
+        if (type === 'goal' || type === 'win' || type === 'defeat') {
           this.finished = true;
           if (this.ctx) this._hush();
         }
@@ -1010,6 +1035,38 @@
           this._pluck(t, 2, .109, 1, .45);
           this._chime(t + .132, 5, .11, 1, .51);
           break;
+        case 'windup':
+          this._hit('wood', t, value === 'sweep' ? .48 : .8, .145, 2, .22);
+          if (value === 'sweep') this._rush(t, 154, 1035, .46, .13, 2, .13);
+          break;
+        case 'ready':
+        case 'timing':
+          this._chime(t, type === 'ready' ? 10 : 7, .164, 1, .19);
+          break;
+        case 'dojoStrike':
+          this._rush(t, 2060, 116, .26, .185, 2, .018);
+          break;
+        case 'hit':
+        case 'hurt':
+          this._hit('taiko', t, type === 'hit' ? 1.37 : .68, .18, 1, .41, 1.85);
+          if (type === 'hurt') this._pluck(t, -7, .17, 0, .43);
+          break;
+        case 'parry':
+          this._hit('bronze', t, 1.25, .14, 1, .63);
+          this._chime(t + .03, 8, .15, 2, .76);
+          break;
+        case 'twin':
+          this._pluck(t, 5, .165, 0, .38);
+          this._pluck(t + .064, 8, .164, 2, .49);
+          break;
+        case 'focus':
+          this._chime(t + .09, 6 + value * 2, .14, 1, .55);
+          break;
+        case 'splitter':
+          this._rush(t, 261, 3260, .33, .16, 1, .066);
+          this._hit('taiko', t + .08, .6, .225, 1, .71, 2.25);
+          this._chime(t + .12, 5, .157, 2, 1.17);
+          break;
         case 'blade':
           this._rush(t, 4310, 226, .287, .14, 1, .022);
           this._tone('silk', t, 1790, 310, .16, .05, 0, .009, .09);
@@ -1114,10 +1171,17 @@
           this._chime(t + .099, 5, .105, side);
           break;
         case 'win':
+        case 'defeat':
         case 'goal': {
           if (this.finished) return;
           this.finished = true;
           this._hush();
+          if (this.boutIndex >= 0) {
+            const phrase = type === 'defeat' ? [3, 1, -2] : [0, 3, 5, 8];
+            phrase.forEach((n, i) => this._pluck(t + i * .121, n, .17));
+            if (type === 'goal') this._chime(t + .41, 10, .14);
+            break;
+          }
           if (this.index === 6) {
             // A final answer in unison, then let the violin finish alone.
             this._hit('taiko', t, .85, .205, 1, .76, 1.49);
