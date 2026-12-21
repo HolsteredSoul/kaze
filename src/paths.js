@@ -8,7 +8,7 @@
       title:'Ren’s red sash', beacon:'Cut wicks for the lamps', gale:'Fly the sash as a pennant',
       prompt({flock}) {
         return (flock ? 'Her flock circled the dark cliff road. ' : 'The cliff road lay in darkness. ') +
-          'Kaze felt the knot Ren had tied a year ago. She could cut his festival sash for lamp wicks or fly it whole to find the wind.';
+          'Kaze felt the knot her brother Ren had tied a year ago. She could cut his festival sash for lamp wicks or fly it whole to find the wind.';
       }
     }},
     {name:'Ember Citadel', numeral:'II', art:'dusk', sceneArt:'fleet'},
@@ -180,6 +180,11 @@
       return (normalize(raw).wake & (ENTERED | DONE)) === ENTERED;
     }
 
+    // Older journeys with no voyage keep the original signal scene.
+    function renSkipped(raw) {
+      return (normalize(raw).wake & (DONE | ANSWERED)) === DONE;
+    }
+
     function ren(raw, result) {
       const state = normalize(raw);
       const {answered, rescued} = result || {};
@@ -240,7 +245,7 @@
     }
 
     return Object.freeze({chapters, extend, normalize, finish, pending, choose, effects, decision, outcome,
-      world, renPending, ren});
+      world, renPending, renSkipped, ren});
   }
 
   globalThis.KazePaths = campaign(fleet, homecoming);

@@ -262,6 +262,7 @@
       this.index = index;
       this.score = scores[index] || scores[0];
       this.storyPage = -1;
+      this.storySignal = false;
       this.rings = 0;
       this.nova = false;
       this.step = 0;
@@ -302,9 +303,10 @@
       }
     }
 
-    story(page, offset = 0) {
+    story(page, offset = 0, outcome) {
       this.stage(page === 7 ? 0 : page);
       this.storyPage = page;
+      this.storySignal = page === 5 && outcome?.skippedRen !== true;
       this.storyOffset = offset;
       if (this.ctx) this._cueStory();
     }
@@ -317,7 +319,7 @@
       this.storyStart = this.ctx.currentTime - offset;
       this.step = Math.max(0, Math.ceil((offset - .13) / beat));
       this.next = this.storyStart + .13 + this.step * beat;
-      if (this.storyPage === 5) {
+      if (this.storySignal) {
         if (offset <= .7) this._hit('wood', this.storyStart + .7, .62, .225, 1, .19);
         if (offset <= 1.05) this._hit('wood', this.storyStart + 1.05, .78, .195, 1, .16);
       }
@@ -598,7 +600,7 @@
 
     _interlude(at, step, beat) {
       const page = this.storyPage, n = step % 48, bar = Math.floor(n / 6), i = n % 6;
-      const signal = page === 5 || page === 7;
+      const signal = this.storySignal || page === 7;
       const bright = page === 6 || page === 7;
 
       if (!i) {

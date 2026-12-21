@@ -11,19 +11,28 @@
   const VERSION = 3, LEFT = 32768, HIDE = 1023, GROUND = 1024, DASH = 2048;
   const WALL = GROUND | DASH, READY = 4096, SLASH = 8192, SPEED = 3 << 14;
 
-  function load(key, best, maxX) {
+  // Takeoff to rejoin on the palace roofs and Bellwater, then the first
+  // tall vent on Furnace Peak. Other stretches share the same geometry.
+  const branches = {3: [3370, 5160], 4: [3050, 4380], 5: [2160, 2500]};
+
+  function load(key, best, stage, route) {
     if (!(best > 0 && best <= LIMIT + 1e-7)) return null;
+    const maxX = stage >= 4 && stage <= 6 ? 32000 : 20000;
     try {
       const raw = localStorage.getItem(key);
       if (!raw || raw.length > 32100) return null;
-      const {v, time, path} = JSON.parse(raw);
+      const {v, time, path, route: recorded} = JSON.parse(raw);
       if (v !== VERSION || time !== best || typeof path !== 'string') return null;
       const binary = atob(path);
       if (binary.length !== countAt(time) * 4) return null;
       const frames = new Uint16Array(Uint8Array.from(binary, ch => ch.charCodeAt(0)).buffer);
+      // Older v3 records have no route. Mask only the uncertain poses in
+      // this playback, keeping the original record for future journeys.
+      const hide = route && route === recorded ? null : branches[stage];
       for (let i = 0; i < frames.length; i += 2) {
-        const y = frames[i + 1] & 1023;
-        if ((frames[i] & 32767) > maxX || (y > 820 && y !== HIDE)) return null;
+        const x = frames[i] & 32767, y = frames[i + 1] & 1023;
+        if (x > maxX || (y > 820 && y !== HIDE)) return null;
+        if (hide && x >= hide[0] && x <= hide[1]) frames[i + 1] = HIDE;
       }
       return frames;
     } catch {
@@ -77,10 +86,11 @@
   }
 
   class KazeGhost {
-    constructor(stage, previousBest) {
+    constructor(stage, previousBest, route) {
       this.key = 'kaze.ghost.' + stage;
       this.best = previousBest;
-      this.replay = load(this.key, previousBest, stage >= 4 && stage <= 6 ? 32000 : 20000);
+      this.route = route;
+      this.replay = load(this.key, previousBest, stage, route);
       this.track = new Uint16Array(countAt(LIMIT) * 2);
       this.count = this.time = 0;
       this.pose = {};
@@ -110,7 +120,7 @@
       try {
         const bytes = new Uint8Array(this.track.buffer, 0, this.count * 4);
         const path = btoa(String.fromCharCode(...bytes));
-        localStorage.setItem(this.key, JSON.stringify({v: VERSION, time: this.time, path}));
+        localStorage.setItem(this.key, JSON.stringify({v: VERSION, time: this.time, path, route: this.route}));
         this.replay = this.track.subarray(0, this.count * 2);
         this.best = this.time;
         return true;

@@ -2,13 +2,17 @@
 // Diagnostic comparison at a fixed resolution. Drive the same route with each
 // treatment under requestAnimationFrame. This is a browser timing sample.
 const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
 const {inputs}=require('./route.cjs');
 const {inputs:tides}=require('./tides.cjs');
+const {inputs:sail}=require('./ren.cjs');
 const url=require('node:url').pathToFileURL(require('node:path').resolve(process.argv[2]||'index.html')).href;
 async function main(){
  const browser=await chromium.launch({channel:'chrome',headless:true});
  try{
   const page=await browser.newPage({viewport:{width:1280,height:720}});
+  const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
   await page.context().setOffline(true);
   await page.goto(url+'#test');
   await page.waitForFunction(()=>window.qa?.mode==='title');
@@ -47,18 +51,35 @@ async function main(){
        over25:dt.filter(ms=>ms>25).length,frames:dt.length,
        meanSubmitMs:+(cost/(dt.length+1)).toFixed(3),deaths:qa.game.deaths};
     },{enhanced,route:route.slice(0,960)});
+    assert.equal(result.deaths,0);
+    assert.deepEqual(await page.evaluate(()=>[qa.mode,qa.game.stage,Math.round(qa.game.time*120)]),['play',stage,960]);
     console.log(JSON.stringify({stage:stage+1,...result}));
     if(n===0){
       await page.keyboard.press('Escape');
       await page.click('[data-action=restart]');
     }else{
-      await page.evaluate(f=>qa.advance(f),route.slice(960));
+      assert.deepEqual(await page.evaluate(f=>{
+        const g=qa.game;
+        qa.advance(f);
+        return [g.done,g.deaths];
+      },route.slice(960)),[true,0]);
+      if(stage===4){
+        // Ren plays between V and its choice, outside either timed segment.
+        // Sail past the boat so VI keeps the original full set of vents.
+        const world=await page.evaluate(()=>qa.ren.world);
+        assert.deepEqual(await page.evaluate(f=>{
+          const ren=qa.ren;
+          qa.advance(f);
+          return [qa.mode,ren.answered,ren.rescued,ren.deaths];
+        },sail(world,false)),['choice',true,false,0]);
+      }
       if([0,2,4].includes(stage))await page.click('[data-choice='+(stage===2?'gale':'beacon')+']');
     }
    }
   }
   await page.click('[data-action=skip]');
   await page.locator('#frame[data-mode=win]').waitFor();
+  assert.deepEqual(errors,[]);
  }finally{await browser.close()}
 }
 main().catch(e=>{console.error(e);process.exitCode=1});

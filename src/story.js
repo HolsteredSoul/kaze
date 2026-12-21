@@ -156,7 +156,24 @@
     glow(c,x+w*.294,y+w*.233,62+6*sin(t*3),calm?'#44deff':'#ff9221');
     if(!calm)glow(c,x+w*.22,y+w*.363,138+55*sin(t*2.25),'#ff901c');
   }
-  function shot(c,a,i,t,later,u,reduced){
+  // Only an explicit skip replaces the signal. Older journeys have no
+  // crossing result and keep the original bell, dialogue and two knocks.
+  const byCrane=(i,outcome)=>i===5&&outcome?.skippedRen===true;
+  function message(c,a,t,later,u){
+    // The same letter as in the opening comes in from sea, then leads
+    // Kaze up toward the forge. Both shots can be scrubbed independently.
+    const x=later?215+800*u:1150-830*u;
+    const y=(later?430-240*u:327+60*cos(2*PI*u))+18*sin(t*3);
+    const span=later?390-220*u:156+235*ease(u);
+    if(!later){
+      c.save();c.globalAlpha=.63;
+      c.drawImage(a.cloud,715-880*u,124,995,340);c.restore();
+    }
+    glow(c,x,y,span*.84,later?'#ffad43':'#8de7fa');
+    KazePaper.draw(c,{time:t,x,y,span,yaw:(later?0:PI)-.42*cos(t*1.2),
+      pitch:later?.2:.06*cos(t*1.6),roll:.26*sin(2*t),flap:.8*sin(t*7.4)});
+  }
+  function shot(c,a,i,t,later,u,reduced,outcome){
     switch(i){
       case 1:
         cover(c,later?a.dusk:a.fleet,1.05+.045*u,.78-u*.46,.67);
@@ -184,6 +201,10 @@
         break;
       case 5:
         cover(c,later?a.forge:a.tide,1.14,.24+.34*u,.6);
+        if(byCrane(i,outcome)){
+          message(c,a,t,later,u);
+          break;
+        }
         c.save();c.translate(later?929:803+18*u,301);
         if(later)c.scale(.91,.91);
         KazeBell.draw(c,t,reduced);
@@ -221,7 +242,7 @@
     else{
       const t=reduced?(later?8:3.35):time;
       const u=index===3?t/11:later?(t-5.3)/5.7:t/5.3;
-      shot(c,art,index,t,later,u,reduced);
+      shot(c,art,index,t,later,u,reduced,outcome);
       if(!reduced){
         const wipe=1-clamp(Math.abs(time-5.3)*3.9);
         const alpha=max(1-clamp(time*3.1),clamp((time-10.58)*2.38),index===3?0:wipe);
@@ -232,9 +253,13 @@
   }
 
   // Only the six chapter transitions contain dialogue.
-  function caption(i,t){
+  function dialogue(i,outcome){
+    return byCrane(i,outcome)?KazeLines[i].slice(1):KazeLines[i];
+  }
+  function caption(i,t,outcome){
+    if(byCrane(i,outcome)&&t<5.3)return 'A paper crane carried Ren’s words through the fog.';
     if(i===5&&t<1.35)return '[Two knocks]';
-    const cues=KazeLines[i];
+    const cues=dialogue(i,outcome);
     for(let j=0;j<cues.length;j++){
       const [id,at,speaker,text]=cues[j];
       const end=min(cues[j+1]?.[1]??duration(i),at+max(3.05,(KazeVoices[id]?.duration??4)+.65));
@@ -243,7 +268,7 @@
     return '';
   }
   function mouth(i,t,speaker,o){
-    for(const [id,at,name] of KazeLines[i]){
+    for(const [id,at,name] of dialogue(i,o)){
       if(name!==speaker||t<at)continue;
       const lip=KazeVoices[id]?.mouth,frame=(t-at)*24;
       const k=Math.floor(frame);
@@ -337,7 +362,7 @@
   }
   function sync(ctx,master,i,t,outcome){
     if(!ctx||!master||t>=duration(i))return stop();
-    const key=i,zero=ctx.currentTime-t;
+    const key=byCrane(i,outcome)?'letter':i,zero=ctx.currentTime-t;
     if(playing && playing.ctx===ctx && playing.key===key &&
        Math.abs(playing.zero-zero)<.16)return playing.ready;
     stop();
@@ -368,7 +393,7 @@
       session.ready=recording(ctx,i,KazeScore[i]).then(buffer=>play(buffer,0,1));
       return session.ready;
     }
-    session.ready=Promise.all(KazeLines[i].map(async ([id,at])=>{
+    session.ready=Promise.all(dialogue(i,outcome).map(async ([id,at])=>{
       const clip=KazeVoices[id];
       if(clip && at+clip.duration>t)play(await recording(ctx,id,clip.data),at,.84);
     }));

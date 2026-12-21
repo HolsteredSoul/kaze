@@ -2,8 +2,13 @@
 
 const assert = require('node:assert/strict');
 const { inputs } = require('./route.cjs');
+const crossings = require('./crossing.cjs');
+const tides = require('./tides.cjs');
+require('../src/escort.js');
 require('../src/ghost.js');
-const { KazeGame, KazeGhost } = globalThis;
+const { KazeGame, KazeGhost, KazeEscort } = globalThis;
+
+const variant = game => game.crossing?.route ?? (game.stage === 5 ? (game.escort ? 'sealed' : 'open') : undefined);
 
 // Keep this process isolated from any browser or Node profile.
 const records = new Map();
@@ -31,8 +36,8 @@ function draw(ghost, time, player = {x: 700, y: 400}) {
 
 for (let stage = 0; stage < 7; stage++) {
   const route = stage < 3 ? inputs(stage) :
-    stage === 3 ? require('./counter.cjs').inputs() : require('./tides.cjs').inputs(stage);
-  const game = new KazeGame(stage), ghost = new KazeGhost(stage, null);
+    stage === 3 ? require('./counter.cjs').inputs() : tides.inputs(stage);
+  const game = new KazeGame(stage), ghost = new KazeGhost(stage, null, variant(game));
   assert.equal(ghost.available, false);
   let time = 0;
   const samples = [];
@@ -53,7 +58,7 @@ for (let stage = 0; stage < 7; stage++) {
   assert.equal(data.v, 3);
   assert.equal(data.time, time);
   assert.equal(atob(data.path).length, samples.length * 4);
-  const replay = new KazeGhost(stage, time);
+  const replay = new KazeGhost(stage, time, variant(game));
   assert.ok(replay.available);
 
   // Compare every 20 Hz sample against the live run, independent of the
@@ -83,6 +88,44 @@ for (let stage = 0; stage < 7; stage++) {
   console.log('Stage', stage + 1, samples.length, 'ghost poses in', record.length, 'characters');
 }
 assert.deepEqual([...records.keys()], Array.from({length: 7}, (_, i) => 'kaze.ghost.' + i));
+
+// A new journey can remove the very deck that supported the best run.
+// Sample the real crossing and its two shared approaches on either side.
+for (const [stage, world, route, other, before, during, after] of [
+  [3, {sash:'gale', aid:'gale'}, 'shutters', 'stairs', 8.5, 10.35, 13.2],
+  [4, {aid:'gale', helped:true}, 'mist', 'buoys', 6.5, 8.55, 10.2],
+  [4, {}, 'buoys', 'ferry', 6.5, 8.55, 10.3],
+  [5, {rescued:true}, 'sealed', 'open', 4.7, 5.25, 5.9]
+]) {
+  const game = new KazeGame(stage, undefined, {world});
+  KazeEscort.prepare(game, world);
+  assert.equal(variant(game), route);
+  const ghost = new KazeGhost(stage, null, route);
+  for (const cmd of stage === 5 ? tides.inputs(stage) : crossings.inputs(stage, world)) {
+    game.step(1 / 120, cmd);
+    ghost.tick(game.player, game.time, game.dead);
+  }
+  assert.ok(game.done && ghost.save());
+  const saved = records.get(ghost.key);
+  const player = {x:stage === 5 ? 1800 : 4150, y:500};
+  const pose = draw(new KazeGhost(stage, game.time, route), during, player);
+  assert.ok(pose?.grounded, route + ' needs its original landing');
+  if (route === 'mist') assert.equal(pose.y, 218);
+  function checkMasked(current) {
+    const replay = new KazeGhost(stage, game.time, current);
+    assert.ok(replay.available && draw(replay, before, player));
+    assert.equal(draw(replay, during, player), null);
+    assert.ok(draw(replay, after, player));
+  }
+  checkMasked(other);
+  assert.equal(records.get(ghost.key), saved);
+  assert.deepEqual(draw(new KazeGhost(stage, game.time, route), during, player), pose);
+  const legacy = JSON.parse(saved);
+  delete legacy.route;
+  records.set(ghost.key, JSON.stringify(legacy));
+  checkMasked(route);
+}
+console.log('Matching routes, changed crossings, rescued crew and untagged v3 ghosts passed.');
 
 // The three extended courses use the spare X range in the 15-bit field.
 // Reject stale out-of-bounds poses without relaxing limits in the original four.
@@ -138,11 +181,11 @@ for (const v of [1, 2]) {
   assert.equal(new KazeGhost(3, legacy.time).available, false);
 }
 
-const long = new KazeGhost(0, null);
+const long = new KazeGhost(3, null, 'shutters');
 for (let tick = 0; tick <= 36000; tick++) long.tick(p, tick / 120, false);
 assert.ok(long.save());
-assert.ok(records.get('kaze.ghost.0').length < 32100);
-assert.ok(new KazeGhost(0, 300).available);
+assert.ok(records.get(long.key).length < 32100);
+assert.ok(new KazeGhost(3, 300, 'shutters').available);
 const overtime = new KazeGhost(0, null);
 overtime.tick(p, .05, false);
 overtime.tick(p, 301, false);

@@ -27,9 +27,50 @@
   const pendingRen=()=>KazePaths.renPending(prefs.paths);
   function store(){try{localStorage.setItem('kaze.v1',JSON.stringify(prefs))}catch{}}
   let mode='title',game,scene,fromGuide='title',lastTime=0,acc=0,raf=0;
-  let touch=matchMedia('(pointer:coarse)').matches,notifyUntil=0,lastHint='',lastSeals=-1;
+  let touch=matchMedia('(pointer:coarse)').matches,notifyUntil=0,gateNotice=false,lastHint='',lastSeals=-1;
   let gamepad={},padOld={},previous={},ready=false,queued=null,hasPad=false;
-  const canFullscreen=!!document.documentElement.requestFullscreen&&document.fullscreenEnabled!==false;
+  const root=document.documentElement,rotation=$('rotate');
+  const phone=touch&&Math.min(innerWidth,innerHeight)<=600;
+  const standardFull=root.requestFullscreen&&document.exitFullscreen&&document.fullscreenEnabled!==false;
+  const canFullscreen=standardFull||!!(root.webkitRequestFullscreen&&document.webkitExitFullscreen&&document.webkitFullscreenEnabled!==false);
+  const fullscreen=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+  let triedFull=false,allowPortrait=false;
+  async function toggleFull(){
+    triedFull=true;
+    if(!canFullscreen)return;
+    try{
+      if(fullscreen())await (standardFull?document.exitFullscreen():document.webkitExitFullscreen());
+      else if(standardFull)await root.requestFullscreen({navigationUI:'hide'});
+      else await root.webkitRequestFullscreen();
+    }catch{
+      // Embedded browsers may deny fullscreen even when the method exists.
+      // Keep the game playable in the available viewport.
+      $('rotateFull').hidden=true;
+    }
+  }
+  function orientation(){
+    if(!phone)return;
+    const portrait=innerWidth<innerHeight;
+    if(!portrait)allowPortrait=false;
+    const show=portrait&&!allowPortrait;
+    if(show===!rotation.hidden)return;
+    rotation.hidden=!show;
+    frame.inert=show;
+    clearInput();
+    if(show&&active())pause();
+    if(movie)syncMovie();
+  }
+  if(phone){
+    const backdrop=$('painting').cloneNode();
+    backdrop.id='rotateArt';
+    rotation.prepend(backdrop);
+    $('rotateFull').addEventListener('click',toggleFull);
+    $('portraitPlay').addEventListener('click',()=>{allowPortrait=true;orientation()});
+    // A real tap supplies browser activation. Respect a later manual exit.
+    document.addEventListener('click',e=>{
+      if(e.isTrusted&&!triedFull&&canFullscreen&&!fullscreen()&&!e.target.closest('#rotateFull,#full'))toggleFull();
+    },true);
+  }
   // Keep overlays at display resolution. Only the scene buffer scales under load.
   let ceiling=1.5,windowStart=0,frames=0,late=0,good=0;
   function budget(now,dt){
@@ -60,8 +101,10 @@
     frames=late=windowStart=0;
   }
   function resize(){
+    orientation();
     const box=frame.getBoundingClientRect();
     $('ui').style.transform='scale('+box.width/1280+')';
+    frame.style.setProperty('--tap',Math.min(128,44*1280/box.width)+'px');
     // Cap the back buffer to 1080p even on a 4K or high-DPI display.
     const factor=Math.max(.625,Math.min(ceiling,Math.round(box.width*devicePixelRatio/16)/80));
     const w=Math.round(1280*factor);
@@ -71,6 +114,7 @@
     }
   }
   resize();window.addEventListener('resize',()=>{ceiling=1.5;resize()});
+  if(phone&&window.ResizeObserver)new ResizeObserver(resize).observe(frame);
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
     frame.addEventListener('pointermove',e=>{
       if(mode!=='title'||e.pointerType!=='mouse')return;
@@ -88,12 +132,16 @@
     $('sound').innerHTML=icon(prefs.mute?'quiet':'sound');
     $('sound').title=(prefs.mute?'Unmute':'Mute')+' (M)';
     $('sound').setAttribute('aria-label',prefs.mute?'Unmute':'Mute');
-    $('full').hidden=!canFullscreen;$('full').innerHTML=icon(document.fullscreenElement?'shrink':'full');
-    $('full').setAttribute('aria-label',document.fullscreenElement?'Exit full screen':'Full screen');
+    $('full').hidden=!canFullscreen;$('full').innerHTML=icon(fullscreen()?'shrink':'full');
+    $('full').setAttribute('aria-label',fullscreen()?'Exit full screen':'Full screen');
+    $('rotateFull').hidden=!canFullscreen||fullscreen();
     $('timer').hidden=!prefs.clock;
     audio.mute(prefs.mute);
   }
-  settings();document.addEventListener('fullscreenchange',()=>{resize();settings()});
+  settings();
+  for(const name of ['fullscreenchange','webkitfullscreenchange']){
+    document.addEventListener(name,()=>{resize();settings()});
+  }
   function clearInput(){
     pressed.clear();taps.clear();fingers.clear();gamepad={};
     for(const el of document.querySelectorAll('#touch .down'))el.classList.remove('down');
@@ -118,6 +166,8 @@
     audio.pause(document.hidden||next==='pause'||(next==='guide'&&fromGuide==='pause'));
     if(veil.hidden)paper.replaceChildren();
     if(hasPad&&!['play','ren','story','choice'].includes(next))menuMove(1);
+    // A queued chapter can finish loading after the phone has turned.
+    if(active()&&!rotation.hidden)pause();
   }
   function dialog(type,tag,title,inside){
     paper.innerHTML='<div class="eyebrow">'+tag+'</div><h2 id="heading">'+title+'</h2>'+inside;
@@ -197,7 +247,7 @@
       button('rehearse','Try another path',wake?'link':'brush')+button('chapters','Chapters'));
   }
   const sceneOpen=i=>i===epilogue?!!prefs.bests[finalStage]:!locked(i);
-  function gallery(){
+  function gallery(showEnding=false){
     const shots=[...KazePaths.chapters.map(c=>c.sceneArt),'home'];
     const cards=KazeStory.pages.map(([name],i)=>{
       const open=sceneOpen(i);
@@ -205,23 +255,33 @@
       return '<button class="stage" '+(open?'':'disabled')+' data-action="scene-'+i+'"><img alt="" src="'+thumbnail.src+'"><b>'+
         (open?name:'Unrevealed')+'</b><small>'+(open?'▶ &nbsp; '+(i===epilogue?'Epilogue':'Chapter '+numeral[i]):icon('lock')+' Clear chapter '+numeral[i-1])+'</small></button>';
     });
-    dialog('gallery','The Lost Fleet','Story scenes','<div class="chapterGrid">'+cards.join('')+'</div>'+button('chapters',icon('back')+' Chapters','back'));
+    // The film remains unlocked after New Journey. Only the current voyage
+    // can supply a written ending, including choices made after a shortcut.
+    const ending=showEnding&&(prefs.clears & (1<<finalStage))?KazePaths.outcome(prefs.paths):null;
+    dialog('gallery','The Lost Fleet','Story scenes','<div class="chapterGrid">'+cards.join('')+'</div>'+
+      (ending?'<div class="homecoming"><b></b><p></p></div>':'')+button('chapters',icon('back')+' Chapters','back'));
+    if(ending){
+      text(paper.querySelector('.homecoming b'),ending.title);
+      text(paper.querySelector('.homecoming p'),ending.summary);
+    }
   }
   function story(i,after){
     if(!sceneOpen(i))return;
     movie={i,after,t:0,duration:KazeStory.duration(i),outcome:KazePaths.outcome(prefs.paths),
       paused:false,blurred:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches};
+    // A player can open the gallery before returning to the helm.
+    if(i===5&&(pendingRen()||KazePaths.renSkipped(prefs.paths)))movie.outcome.skippedRen=true;
     text($('sceneNumber'),i===epilogue?'Epilogue':'Chapter '+numeral[i]);
     text($('sceneName'),KazeStory.pages[i][0]);
     $('storySeek').max=movie.duration;
     setMode('story');syncMovie();
   }
-  const heldMovie=()=>document.hidden||movie.paused||movie.blurred;
+  const heldMovie=()=>document.hidden||!rotation.hidden||movie.paused||movie.blurred;
   function syncMovie(){
     lastTime=0;
     const hold=heldMovie();
     if(hold||prefs.mute)KazeStory.stop();
-    if(!hold)audio.story(movie.i,movie.t);
+    if(!hold)audio.story(movie.i,movie.t,movie.outcome);
     audio.pause(hold);
     if(!hold)requestFrame();
     $('filmPause').innerHTML=icon(movie.paused?'play':'pause');
@@ -242,7 +302,7 @@
     if(!movie)return;
     const {i,after}=movie;
     KazeStory.stop();movie=null;
-    if(after==='gallery'){audio.stage(0);gallery()}
+    if(after==='gallery'){audio.stage(0);gallery(i===epilogue)}
     else if(after==='ending'){audio.stage(finalStage);audio.sfx('win');results()}
     else if(cancel)doAction('title');
     else start(i);
@@ -261,10 +321,13 @@
       const steer=hasPad?'Stick or D-pad':touch?'Arrows':'A / D or ← →';
       const key=hasPad?labels.jump:touch?'Sail':'Space';
       const rescue=touch?'Hold Line beside the boat to tow it.':'Hold it beside the boat to throw a line.';
+      const sent=ren.answered&&!trial&&!freeSail;
+      const help=sent?(ren.rescued?'Two knocks sent. The little boat is safe.':'Two knocks sent.'):
+        steer+' to steer. Hold '+key+' to lower the sail in squalls. Release to catch the wind. '+rescue+' At the rail, tap '+(touch?'Knock':key)+' twice.';
       dialog('pause',disconnected?'Controller disconnected':freeSail?'Ren · Free play':'The answering bell','At the helm',
-        '<p class="helmHelp">'+steer+' to steer. Hold '+key+' to lower the sail in squalls. Release to catch the wind. '+rescue+' At the rail, tap '+(touch?'Knock':key)+' twice.</p>'+
-        button('resume','Resume','brush')+button('restart','Restart crossing')+
-        button('ren-skip',freeSail?'Back to Chapters':'Skip crossing')+button('title','Title Screen')+
+        '<p class="helmHelp">'+help+'</p>'+button('resume','Resume','brush')+
+        (sent?'':button('restart','Restart crossing')+button('ren-skip',freeSail?'Back to Chapters':'Skip crossing'))+
+        button('title','Title Screen')+
         '<div class="options"><button data-action="slow" aria-pressed="'+prefs.slow+'">Pace '+(prefs.slow?'75%':'100%')+'</button>'+
         '<button data-action="sound" aria-pressed="'+!prefs.mute+'">Sound '+(prefs.mute?'off':'on')+'</button></div>');
     }else dialog('pause',disconnected?'Controller disconnected':'Chapter '+numeral[game.stage]+' · '+names[game.stage],'Paused',
@@ -283,7 +346,9 @@
       return;
     }
     if(!old||time<old.time)game.ghost?.save();
+    const unfinished=!journeyComplete();
     prefs=KazeJourneys.finish(prefs,i,{motes,seals,deaths,bestStreak,time,path:game.path,world:game.crossing});
+    game.completedJourney=unfinished&&journeyComplete();
     earned=totalSeals();
     store();
     if(i===finalStage)story(epilogue,'ending');
@@ -300,8 +365,11 @@
     if(mode!=='choice')return;
     prefs=KazeJourneys.choose(prefs,fork,id);
     store();
-    if(game)results();
-    else if(journeyComplete())doAction('title');
+    if(game){
+      if(journeyComplete())game.completedJourney=true;
+      results();
+    }
+    else if(journeyComplete()&&!pendingRen()&&KazePaths.pending(prefs.paths)===null)gallery(true);
     else doAction('begin');
   }
   function renew(){
@@ -312,18 +380,21 @@
   function results(){
     const {stage:i,seals,motes,deaths,path}=game;
     const last=i===finalStage,outcome=KazePaths.outcome(prefs.paths);
+    const unresolved=journeyComplete()&&(pendingRen()||KazePaths.pending(prefs.paths)!==null);
+    const ending=last||(game.completedJourney&&!unresolved);
+    const toTitle=ending||unresolved;
     const list=[['Time',stamp(game.clock)],['Motes',motes+'/'+game.level.motes],[i===dragon?'Bindings':'Seals',seals+'/3'],['Retries',deaths]];
     if(path)list.push([path.route==='beacon'?'Cranes rescued':'Gates cut',path.count+'/'+path.total]);
-    const tag=last&&journeyComplete()?'Journey complete':'Chapter '+numeral[i]+' complete';
+    const tag=ending&&journeyComplete()&&!unresolved?'Journey complete · '+names[i]:'Chapter '+numeral[i]+' complete';
     const next=KazePaths.effects(prefs.paths,Math.min(i+1,finalStage));
     const onward=next.route==='neutral'?'':(next.route==='beacon'?'Beacon':'Gale')+' '+numeral[next.strength-1];
-    dialog(last?'win':'clear',tag,last?outcome.title:i===dragon?'The Dragon Is Free':names[i],
-      (last?'<p class="epilogue"></p>':'')+'<p class="echo" hidden></p>'+
+    dialog(last?'win':'clear',tag,ending?outcome.title:i===dragon?'The Dragon Is Free':names[i],
+      (ending?'<p class="epilogue"></p>':'')+'<p class="echo" hidden></p>'+
       '<div class="results">'+list.map(([label,n])=>'<div><small>'+label+'</small>'+n+'</div>').join('')+'</div>'+
       '<p class="instructions">'+(game.bestStreak===game.level.motes?'Perfect trail':'Mote streak '+game.bestStreak+' · Best '+prefs.bests[i].streak)+
       ' · '+KazeEquipment.rank(earned)+' · '+earned+' / 21 seals</p>'+KazeEquipment.summary(earned)+
-      button(last?'title':'next',last?'Title Screen':'Next Chapter'+(onward?' · '+onward:''),'brush')+button('restart','Replay Chapter')+button('chapters','Chapters'));
-    if(last)text(paper.querySelector('.epilogue'),outcome.summary);
+      button(toTitle?'title':'next',toTitle?'Title Screen':'Next Chapter'+(onward?' · '+onward:''),'brush')+button('restart','Replay Chapter')+button('chapters','Chapters'));
+    if(ending)text(paper.querySelector('.epilogue'),outcome.summary);
     const world=KazePaths.world(prefs.paths,7);
     const line=last?KazeBeats.ending(world):KazeBeats.result(i,{...world,...game.crossing});
     if(line){
@@ -331,7 +402,11 @@
       text(echo,line);echo.hidden=false;
     }
   }
-  function notice(msg,duration=1.35){
+  function notice(msg,duration=1.35,gate=false){
+    // The refill and flock cues have their own visual indicators. Leave
+    // each sky gate legible even if a crystal fires on the following tick.
+    if(gateNotice&&!gate&&game.time<notifyUntil)return;
+    gateNotice=gate;
     text($('notice'),msg);notifyUntil=game.time+duration;
   }
   function event(type,x,y,v){
@@ -347,8 +422,8 @@
     if(type==='counter')notice('Counter  ·  Double damage',1.2);
     if(type==='flock')notice('Paper cranes  ·  '+v+' in a row',1.35);
     if(type==='bell')notice('Ride the bell',.76);
-    if(type==='ring')notice('Sky gate  ·  '+v+' / 3',1);
-    if(type==='nova')notice('The fleet is free',2);
+    if(type==='ring')notice('Sky gate  ·  '+v+' / 3',1,true);
+    if(type==='nova')notice('The fleet is free',2,true);
     if(type==='respawn'){notifyUntil=0;lastHint=''}
   }
   function start(i){
@@ -358,7 +433,9 @@
     KazeEscort.prepare(game,world);
     game.clock=0;game.goldPaper=earned>=12;
     previous={};
-    game.ghost=new KazeGhost(i,prefs.bests[i]?.time||null);game.ghostOn=!trial&&prefs.ghost&&game.ghost.available;
+    const variant=game.crossing?.route ?? (i===5?(game.escort?'sealed':'open'):undefined);
+    game.ghost=new KazeGhost(i,prefs.bests[i]?.time||null,variant);
+    game.ghostOn=!trial&&prefs.ghost&&game.ghost.available;
     scene=new KazeWorld(canvas,images,game);
     lastHint='';lastSeals=-1;notifyUntil=0;
     $('attack').hidden=$('bindings').hidden=i!==dragon;
@@ -370,6 +447,7 @@
   // The voyage sits between V and its decision. A saved voyage restarts
   // at the helm. Only a live clear has a Kaze run to show in Results.
   function startRen(practice){
+    if(ren?.answered&&!freeSail&&!trial)return;
     if(ren)audio.ren(false);
     freeSail=practice;
     if(practice)scene=game=null;
@@ -377,7 +455,15 @@
     $('attack').hidden=true;
     const world=KazePaths.world(trial?.paths||prefs.paths,5);
     audio.stage(4);audio.ren(true);
-    ren=new KazeRen(world,(type,x,y,value)=>audio.sfx(type,value));
+    ren=new KazeRen(world,(type,x,y,value)=>{
+      // The two-second musical reply is presentation. The rescue already
+      // belongs to the player at the instant the second knock lands.
+      if(type==='renKnock'&&value===2&&!freeSail&&!trial){
+        prefs.paths=KazePaths.ren(prefs.paths,{answered:true,rescued:ren.rescued});
+        store();
+      }
+      audio.sfx(type,value);
+    });
     setMode('ren');drawRen();
   }
   function leaveRen(){
@@ -400,8 +486,10 @@
       trial.paths=KazePaths.ren(trial.paths,result);
       trialResult();return;
     }
-    prefs.paths=KazePaths.ren(prefs.paths,result);
-    store();
+    if(!answered){
+      prefs.paths=KazePaths.ren(prefs.paths,result);
+      store();
+    }
     if(KazePaths.decision(prefs.paths,4))askChoice(4);
     else if(game)results();
     else if(journeyComplete())doAction('title');
@@ -474,7 +562,7 @@
         if(mode==='pause')pause();
         else document.activeElement?.blur();break;
       case 'full':
-        if(canFullscreen)(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{});
+        toggleFull();
         document.activeElement?.blur();break;
     }
   }
@@ -612,7 +700,7 @@
     else if(mode!=='title')doAction('title');
   }
   window.addEventListener('keydown',e=>{
-    if(e.metaKey||e.ctrlKey||e.altKey)return;
+    if(!rotation.hidden||e.metaKey||e.ctrlKey||e.altKey)return;
     const code=e.code;
     if(!e.repeat){audio.unlock();controllerUI(false);if(touch&&code in keys){touch=false;$('touch').hidden=true}}
     if(['Tab','F5','F11','F12'].includes(code))return;
@@ -634,16 +722,39 @@
     }
   });
   window.addEventListener('keyup',e=>pressed.delete(e.code));
+  function holdFinger(id,action){
+    const old=fingers.get(id);
+    if(old===action)return;
+    fingers.delete(id);
+    const heldByAnother=new Set(fingers.values());
+    if(old&&!heldByAnother.has(old))$('touch').querySelector('[data-press="'+old+'"]').classList.remove('down');
+    if(action){
+      fingers.set(id,action);
+      if(!heldByAnother.has(action)){
+        tap(action);
+        $('touch').querySelector('[data-press="'+action+'"]').classList.add('down');
+      }
+    }
+  }
   document.addEventListener('pointerdown',e=>{
     audio.unlock();
     if(e.pointerType==='touch'){touch=true;controllerUI(false);$('touch').hidden=!active()}
     const el=e.target.closest('[data-press]');
     if(!el||!active())return;
     e.preventDefault();el.setPointerCapture(e.pointerId);
-    fingers.set(e.pointerId,el.dataset.press);tap(el.dataset.press);el.classList.add('down');
+    holdFinger(e.pointerId,el.dataset.press);
   });
-  function fingerUp(e){fingers.delete(e.pointerId);e.target.closest('[data-press]')?.classList.remove('down')}
+  // Pointer capture keeps the original target. Hit-test the thumb so a
+  // player can reverse direction without releasing the other hand's jump.
+  $('touch').addEventListener('pointermove',e=>{
+    const from=e.target.closest('[data-press]')?.dataset.press;
+    if(!active()||!e.buttons||(from!=='left'&&from!=='right'))return;
+    const to=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-press]')?.dataset.press;
+    holdFinger(e.pointerId,to==='left'||to==='right'?to:null);
+  });
+  function fingerUp(e){holdFinger(e.pointerId,null)}
   document.addEventListener('pointerup',fingerUp);document.addEventListener('pointercancel',fingerUp);
+  document.addEventListener('lostpointercapture',fingerUp);
   document.addEventListener('click',e=>{
     const el=e.target.closest('[data-action]');
     if(el&&!el.disabled)doAction(el.dataset.action);
@@ -724,6 +835,7 @@
       up:b(12)||y<-(padOld.up ? .34 : .58),down:b(13)||y>(padOld.down ? .34 : .58),
       jump:b(0),attack:b(2),dash:b(5),undo:b(1),retry:b(3),start:b(9),move};
     const fresh=k=>s[k]&&!padOld[k];
+    if(!rotation.hidden){padOld=s;return}
     if(fresh('jump')||fresh('attack')||fresh('dash')||fresh('undo')||fresh('retry')||fresh('start')||
        fresh('left')||fresh('right')||fresh('up')||fresh('down')||fresh('move')){
       audio.unlock();controllerUI(true);
@@ -742,7 +854,8 @@
       }
     }else{
       if(fresh('start')&&movie)doAction('filmPause');
-      else if(fresh('start')||fresh('jump'))enter();
+      else if(fresh('start')&&mode==='pause')doAction('resume');
+      else if(fresh('jump')||(fresh('start')&&mode==='title'))enter();
       else if(fresh('undo'))back();
       else if(fresh('up')||fresh('left'))menuMove(-1,fresh('up'));
       else if(fresh('down')||fresh('right'))menuMove(1,fresh('down'));

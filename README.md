@@ -14,6 +14,12 @@ Open **Chapters** for an instant start on any available stage. **Story scenes** 
 
 Press P or the controller Menu button to pause a scene. Scrub along the bottom edge or use left and right to move five seconds at a time. Skip with Space, Enter, A on a controller or the on-screen button. The run timer starts after the scene.
 
+## Playing on a phone
+
+Turn the phone sideways for a wider view or tap **Continue in portrait**. On supported phones the game requests full screen on your first tap. You can exit with the corner button. If the browser declines, keep playing in the tab.
+
+Slide your left thumb between the arrows to change direction. With your right thumb, hold the up arrow to jump higher, lift and tap again to dash, or tap the blade to attack in Dragon’s Wake. Turning upright pauses a run or voyage. Dismiss the rotation prompt and tap **Resume**. A scene continues automatically unless you paused it yourself.
+
 ## The answering bell
 
 Choose **Chapters → Try a path** to start at Dragon’s Wake with any combination of the first two decisions. Play through Bellwater and take the helm as Ren. **Chapters → Play as Ren** takes you straight to his ship. Both free-play options leave journey choices, unlocks, records and ghosts alone.
@@ -27,10 +33,12 @@ The families bring skiffs to the first Bellwater crossing. The dragon reveals a 
 | Steer | Use A and D, the arrow keys, the stick, the D-pad or the two touch arrows. Keep between the gold lamps. |
 | Ride the wind | Release the sail button in the bright current for a burst of speed. |
 | Weather the squall | Hold Space, controller A or **Sail** on the touch screen to lower the sail before the wave hits. |
-| Rescue the boat | Pull alongside and hold the same button until the line catches. The rescued crew holds a steam vent shut in Furnace Peak. |
-| Answer Kaze | At the rail, release the button and tap twice. Take your time. |
+| Rescue the boat | Pull alongside and hold the same button (**Line** on touch) until the rope catches. The rescued crew holds a steam vent shut in Furnace Peak. |
+| Answer Kaze | At the rail, release the button and tap twice (**Knock** on touch). Take your time. |
 
-Ren’s turn comes once per journey after clearing Bellwater, before the harbor decision. Leaving mid-voyage makes **Continue as Ren** available from the title. The crossing restarts at the helm. **Pause → Skip crossing** moves on without a rescue. An earlier save stays on its existing course. Replaying Bellwater can start the voyage if it has never been played or skipped on this journey.
+Ren’s turn comes once per journey after clearing Bellwater, before the harbor decision. **The second knock saves Ren’s answer and any rescue immediately.** If you leave before then, **Continue as Ren** restarts the crossing at the helm.
+
+**Pause → Skip crossing** forfeits the rescue, even if the boat is in tow. In **The signal**, a paper crane then carries Ren’s request for coal through the fog. Saves from before Ren became playable keep the original scene. Replaying Bellwater can start the voyage if it has never been played or skipped on this journey.
 
 ## The red sash
 
@@ -41,7 +49,7 @@ At the end of Jade Ascent, Kaze must decide how to use her brother’s festival 
 | Beacon | Touch a stranded paper crane and carry it safely to its lantern. | Each rescue protects your streak against one missed mote, then two or three as Beacon grows. You can hold three protections at once. |
 | Gale | Dash right through the center of a jade gate. Use crystals to chain dashes. | Pull in nearby motes for four, five or six seconds, depending on how often you chose Gale. |
 
-Your decisions shape the reunion. All eight full paths bring Ren home, with different details reflecting what you did along the way. Your final choice changes what appears above the harbor.
+All eight full paths bring Ren home. Your final choice changes what appears above the harbor. If you finished Starfall via a shortcut, completing the earlier chapters and decisions reveals your updated ending. Replay **Chapters → Story scenes → Home waters** to read it again.
 
 If you leave a decision unanswered, **Choose Your Path** on the title screen brings it back. Replaying a chapter keeps earlier answers. **Chapters → New Journey** lets you start over and choose again after confirmation. You keep your records, gear, ghosts and unlocked chapters and scenes. Older saves and shortcuts leave skipped decisions open. Replay the relevant chapter to make one.
 
@@ -54,11 +62,11 @@ If you leave a decision unanswered, **Choose Your Path** on the title screen bri
 | Wind dash | Release and press jump again in midair | Press A again in the air, or RB on the ground or in the air |
 | Cast a wind blade in chapter IV | Tap X or J | Tap X |
 | Retry from a lantern | R | Y |
-| Pause | Esc or P | Menu |
+| Pause or resume | Esc or P | Menu |
 | Choose / go back in menus | Enter / Esc | A / B |
 | Mute and full screen | M and F | Use the corner buttons |
 
-With the game in focus, press a controller button to wake the Xbox prompts. A standard stick gives you fine movement at partial tilt. On a touch display, use the on-screen arrows, the jump button and the blade button. Landscape gives you the most room.
+With the game in focus, press a controller button to wake the Xbox prompts. A standard stick gives you fine movement at partial tilt.
 
 Follow the gold motes. For wide gaps, keep running, jump just before the edge and press jump again near the peak. The second press sends you 192 pixels horizontally over 0.15 seconds. Land or touch a blue crystal to recharge. A blue updraft launches you automatically. A failed attempt leaves an outline of each collected mote so you can follow the same path again.
 
@@ -78,7 +86,7 @@ After the last binding breaks, race the dragon across the sunrise. Chain four da
 | --- | --- |
 | V · The Bellwater | Time jumps with the tide. The red bells rise when you land on them. Wait for the top before jumping. |
 | VI · Furnace Peak | Jump short jets. Stand clear of the warning bars until tall plumes die down. Watch the rhythm of paired vents. |
-| VII · Starfall | Dash through each golden ring to light its bridge. Touch a blue crystal to refill your dash. The bridges stay lit after a retry. |
+| VII · Starfall | Dash through each golden ring to light its bridge. Blue crystals refill your dash. Watch for **The fleet is free** after the third ring. The bridges stay lit after a retry. |
 
 ## Challenges and saves
 
@@ -95,9 +103,9 @@ Every chapter has three seals, including the three required bindings in Dragon�
 
 The rewards preserve the jump, dash and timing of every course. Direct play can unlock a later route while keeping **Continue** on the first unfinished chapter.
 
-Turn on the timer in the pause menu for a speed run, or set the pace to 75% for practice. The run clock counts time spent at the slower pace. A translucent ghost can replay your fastest clear of five minutes or less. Toggle it from the pause menu after setting a record.
+Turn on the timer in the pause menu for a speed run, or set the pace to 75% for practice. The run clock counts time spent at the slower pace. A translucent ghost can replay your fastest clear of five minutes or less. Toggle it from the pause menu after setting a record. If the recorded route differs or is unknown, the ghost disappears through the affected stretch of chapters IV–VI and returns where the routes rejoin.
 
-Use the same browser, profile and file location for consistent progress. The game carries forward chapter progress, settings and bests from earlier releases. Previous ghost paths used different movement and will be replaced when you set new personal bests. Lanterns save your place during the current attempt. If browser storage is blocked, the game is still playable for the session.
+Use the same browser, profile and file location for consistent progress. The game carries forward chapter progress, settings and bests from earlier releases. New personal bests replace recordings made with older movement rules. Lanterns save your place during the current attempt. If browser storage is blocked, the game is still playable for the session.
 
 ## Build and test
 
@@ -110,6 +118,7 @@ node tests/route.cjs
 node tests/dragon.cjs
 node tests/counter.cjs
 node tests/tides.cjs
+node tests/ghost.cjs
 node tests/paths-graph.cjs
 node tests/paths-world.cjs
 node tests/journeys.cjs
@@ -119,7 +128,7 @@ node tests/ren.cjs
 node tests/ren-rescue.cjs
 ```
 
-With Playwright and Chrome installed, check input, story playback and the branching voyage in the portable build.
+With Playwright and Chrome installed, check touch controls, rotation, story playback and the branching voyage in the portable build.
 
 ```sh
 node tests/browser.cjs outputs/KAZE.html
@@ -130,6 +139,8 @@ node tests/choices.cjs outputs/KAZE.html
 node tests/viii.cjs outputs/KAZE.html
 node tests/viii-controls.cjs outputs/KAZE.html
 node tests/rehearsal.cjs outputs/KAZE.html
+node tests/phase9.cjs outputs/KAZE.html
+node tests/phone.cjs outputs/KAZE.html
 ```
 
 ## Artwork and sound

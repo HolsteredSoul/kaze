@@ -32,6 +32,7 @@ const fog = save(P.choose(tide, 4, 'gale'));
 assert.equal(P.pending(tide), 4);
 assert.equal(P.pending(fog), null);
 assert.equal(P.renPending(fog), true, 'A delayed Ren answer is independent of the fog choice');
+assert.equal(P.renSkipped(fog), false);
 assert.deepEqual(P.ren(wake, rescue), wake);
 assert.deepEqual(P.world(wake, 7), {...neutral, sash:'gale', aid:'beacon', helped:true});
 assert.deepEqual(P.world(fog, 5), {...P.world(wake, 7), signal:true});
@@ -40,6 +41,7 @@ for (const result of [skip, answer, rescue]) {
   const done = save(P.ren(fog, result));
   assert.deepEqual(P.choose(P.ren(tide, result), 4, 'gale'), done);
   assert.equal(P.renPending(done), false);
+  assert.equal(P.renSkipped(done), result === skip);
   for (const replay of [skip, answer, rescue]) assert.deepEqual(P.ren(done, replay), done);
   for (const stage of [3, 4]) assert.deepEqual(P.finish(done, stage), done);
   for (let stage = 0; stage <= 7; stage++) {
@@ -98,6 +100,7 @@ for (const choice of [null, 'beacon']) {
   const legacy = J.load({paths, bests:Array(7).fill({...stats, streak:20}), clears:127, unlocked:6});
   assert.deepEqual(legacy.paths, paths);
   assert.equal(P.renPending(legacy.paths), false);
+  assert.equal(P.renSkipped(legacy.paths), false);
   assert.equal(P.pending(legacy.paths), choice ? null : 4);
   assert.deepEqual(P.ren(legacy.paths, rescue), paths);
   const pending = reload(J.finish(legacy, 4, {...stats, ...feats}));
