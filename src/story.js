@@ -44,7 +44,7 @@
   ]
 ];
   const {PI,cos,sin,min,max}=Math, tau=PI*2;
-  const clamp=x=>max(0,min(1,x)), ease=x=>{x=clamp(x);return x*x*(3-2*x)};
+  const clamp=x=>max(0,min(1,x));
   function poly(c,fill,...xy){
     c.beginPath();c.moveTo(xy[0],xy[1]);
     for(let j=2;j<xy.length;j+=2)c.lineTo(xy[j],xy[j+1]);
@@ -74,54 +74,12 @@
     c.fillStyle='#be261c';c.beginPath();c.arc(3,10,4.8,0,tau);c.fill();
     c.restore();
   }
-  function bird(c,t,x,y,s,gold=false,turn=0){
-    c.save();c.translate(x,y);c.rotate(turn);
-    glow(c,0,0,s*120,gold?'#ff9725':'#64edff');crane(c,t,s,gold);c.restore();
-  }
+
   function cover(c,img,z,u,v){
     const s=max(1280/img.width,720/img.height)*z,w=img.width*s,h=img.height*s;
     c.drawImage(img,(1280-w)*u,(720-h)*v,w,h);
   }
-  function chains(c,t,reveal){
-    for(let j=0;j<3;j++){
-      c.save();c.translate(645,303);c.rotate([-2.73,-.49,1.46][j]+.033*sin(t*2+j));
-      const n=Math.ceil(17*reveal);
-      for(let k=n;k>0;k--){
-        const x=k*48-8,y=sin(k*.36+t*1.5)*7;
-        c.save();c.translate(x,y);c.rotate(.04*cos(k*.36+t*1.5));
-        c.beginPath();c.ellipse(0,0,32,k%2===0?13:4,0,0,tau);
-        c.lineWidth=14;c.strokeStyle='#231222';c.stroke();
-        c.lineWidth=10;c.strokeStyle='#b55229';c.stroke();
-        c.lineWidth=4;c.strokeStyle='#ffce68';c.stroke();
-        c.restore();
-      }
-      c.restore();
-    }
-  }
-  function hoops(c,t,x,y,r){
-    c.save();c.translate(x,y);c.rotate(t*.45);
-    c.strokeStyle='#f6b649';c.lineWidth=5;c.beginPath();c.arc(0,0,r,0,tau);c.stroke();
-    c.strokeStyle='#ffffce';c.lineWidth=1.7;c.stroke();
-    c.beginPath();c.arc(0,0,r*.89,0,tau);c.stroke();
-    for(let k=0;k<16;k++){
-      c.rotate(tau/16);poly(c,k%4?'#fbd962':'#ff692a',r-8,0,r,-5,r+(k%4?7:22),0,r,5);
-    }
-    c.restore();
-  }
-  function lanterns(c,t){
-    for(let j=0;j<22;j++){
-      const x=10+(j*173)%1290+42*sin(j+t*.87),y=800-((j*175+t*55)%980);
-      const scale=.15+(j%6)*.14;
-      c.save();c.translate(x,y);c.scale(scale,scale);c.rotate(.13*sin(t+j*2));
-      glow(c,0,0,109,'#ff9b24');
-      c.fillStyle='#5c1917';c.fillRect(-16,-32,32,66);
-      c.fillStyle='#ff6328';c.beginPath();c.roundRect(-24,-28,48,56,12);c.fill();
-      c.fillStyle='#ffdd6b';c.beginPath();c.roundRect(-18,-28,36,56,11);c.fill();
-      c.fillStyle='#ffeeb4';c.fillRect(-9,-27,18,54);
-      c.fillStyle='#9639256b';for(let i=-20;i<=20;i+=8)c.fillRect(-23,i,46,1.6);
-      c.restore();
-    }
-  }
+
   function dust(c,t,warm,leaves){
     c.save();
     for(let j=0;j<54;j++){
@@ -139,90 +97,14 @@
     }
     c.restore();
   }
-  function onHand(c,a,t,u){
-    const w=962+30*u,x=1280-w,y=21+10*u;
-    c.drawImage(a.courier,x,y,w,.75*w);
-    const p=ease(u*1.18-.15);
-    const bx=x+w*.153-548*p,by=y+w*.395-186*p+sin(u*PI*2)*p*72;
-    c.save();c.translate(bx,by);c.scale(-1,1);
-    bird(c,.85*t,0,0,.93+p*.51,true,-.23*p);
-    c.restore();
-  }
-  function dragon(c,a,t,u,calm){
-    const img=calm?a.guardian:a.dragon;
-    const w=(calm?1000:1080)+85*sin(u*PI*.7);
-    const x=(calm?411:259)-140*u, y=4+17*cos(t*1.4)-(calm?45:0);
-    c.drawImage(img,x,y,w,w*.588);
-    glow(c,x+w*.294,y+w*.233,62+6*sin(t*3),calm?'#44deff':'#ff9221');
-    if(!calm)glow(c,x+w*.22,y+w*.363,138+55*sin(t*2.25),'#ff901c');
-  }
-  // Only an explicit skip replaces the signal. Older journeys have no
-  // crossing result and keep the original bell, dialogue and two knocks.
+  // Earlier journeys with no playable voyage keep the original bell.
   const byCrane=(i,outcome)=>i===5&&outcome?.skippedRen===true;
-  function message(c,a,t,later,u){
-    // The same letter as in the opening comes in from sea, then leads
-    // Kaze up toward the forge. Both shots can be scrubbed independently.
-    const x=later?215+800*u:1150-830*u;
-    const y=(later?430-240*u:327+60*cos(2*PI*u))+18*sin(t*3);
-    const span=later?390-220*u:156+235*ease(u);
-    if(!later){
-      c.save();c.globalAlpha=.63;
-      c.drawImage(a.cloud,715-880*u,124,995,340);c.restore();
-    }
-    glow(c,x,y,span*.84,later?'#ffad43':'#8de7fa');
-    KazePaper.draw(c,{time:t,x,y,span,yaw:(later?0:PI)-.42*cos(t*1.2),
-      pitch:later?.2:.06*cos(t*1.6),roll:.26*sin(2*t),flap:.8*sin(t*7.4)});
-  }
+  const fx={cover,glow};
   function shot(c,a,i,t,later,u,reduced,outcome){
-    switch(i){
-      case 1:
-        cover(c,later?a.dusk:a.fleet,1.05+.045*u,.78-u*.46,.67);
-        if(later)bird(c,t,45+1170*u,335+91*cos(u*5),.79+.36*sin(PI*u),true,.22*sin(t));
-        break;
-      case 2:
-        cover(c,later?a.storm:a.moon,1.06,.5,.5);
-        chains(c,t,ease(t/3));glow(c,645,303,228,'#f57828');
-        {
-          const k=Math.floor(t*24)%24;
-          c.drawImage(a.ward,k%6*256,Math.floor(k/6)*256,256,256,482,140,326,326);
-        }
-        break;
-      case 3:
-        cover(c,a.storm,1.12,.8-u*.6,.4);
-        dragon(c,a,t,u,false);
-        if(later){
-          for(let k=0;k<12;k++)glow(c,311+cos(t*4+k)*128,360+sin(t*4+k)*64,20,'#ff4f14');
-        }
-        break;
-      case 4:
-        cover(c,a.tide,1.08,.12+.58*u,.6);
-        if(!later)dragon(c,a,t,u,true);
-        else {lanterns(c,t);bird(c,t,90+1050*u,276+126*cos(4.5*u),.83,false,-.09)}
-        break;
-      case 5:
-        cover(c,later?a.forge:a.tide,1.14,.24+.34*u,.6);
-        if(byCrane(i,outcome)){
-          message(c,a,t,later,u);
-          break;
-        }
-        c.save();c.translate(later?929:803+18*u,301);
-        if(later)c.scale(.91,.91);
-        KazeBell.draw(c,t,reduced);
-        c.restore();
-        if(later)bird(c,t,105+568*u,390-197*u,.85,true,-.1);
-        break;
-      case 6:
-        cover(c,later?a.fleet:a.stars,1.07,.14+.6*u,.37);
-        if(!later)onHand(c,a,t,u);
-        else{
-          for(let k=2;k>=0;k--){
-            const r=112-25*k,x=156+k*206,y=375-k*67;
-            glow(c,x,y,r*1.48,'#ffa024');hoops(c,t+k,x,y,r);
-          }
-          bird(c,t,30+742*u,427-258*u,1.23-.78*u,true,-.32);
-        }
-        break;
-    }
+    const film=i<3?KazeAscentFilm:i<5?KazeGuardianFilm:KazeSignalFilm;
+    c.save();
+    film(c,a,i,t,later,u,reduced,outcome,fx);
+    c.restore();
     dust(c,t,i!==1&&i!==4,i===3);
   }
   // A partial rescue takes priority over the route. Shortcuts can have no route.

@@ -12,6 +12,8 @@ Play with a keyboard, controller or touch screen. For offline play, download the
 
 Open **Chapters** for an instant start on any available stage. **Story scenes** replays unlocked scenes, including the epilogue after you return the fleet. The 44-second opening and homecoming tell their stories through movement, music and ambient sound. In the six 11-second interludes, Kaze, Ren and the dragon speak with [synthetic voices rendered locally using Kokoro-82M](#voices) and synchronized captions.
 
+A gold spark lifts from Ren’s letter. Look for the same red sail emblem on lanterns and torn letters in Ember Citadel. On Moonlit Summit, families wait on smoky rooftops below the chained dragon. Watch what happens when the chains pull tight, then ride with Kaze to the bells and follow a crane carrying a glowing coal toward three frozen rings.
+
 Press P or the controller Menu button to pause a scene. Scrub along the bottom edge or use left and right to move five seconds at a time. Skip with Space, Enter, A on a controller or the on-screen button. The run timer starts after the scene.
 
 ## Playing on a phone
@@ -26,7 +28,7 @@ Choose **Chapters → Try a path** to start at Dragon’s Wake with any combinat
 
 In the campaign, take the high path just after the first binding. With the families, use the lamps or the pennant and bells to guide them down. With the dragon, follow the smoking wick through the vents or dash through the gates to open the shutters. If you miss the high path you can still complete the chapter.
 
-The families bring skiffs to the first Bellwater crossing. The dragon reveals a high route through the mist. If you arrive alone, look for the bell buoys. Land on both marked decks to send a signal that gives Ren more room to throw a line.
+The families bring skiffs to the first Bellwater crossing. The dragon reveals a high route through the mist. If you arrive alone, look for the bell buoys. On any route, land on both decks marked by **twin blue ribbons**. At the second bell, a distant ship raises a blue pennant in the fog. Your signal gives Ren more room to throw a line.
 
 | At the helm | Action |
 | --- | --- |
@@ -38,11 +40,11 @@ The families bring skiffs to the first Bellwater crossing. The dragon reveals a 
 
 Ren’s turn comes once per journey after clearing Bellwater, before the harbor decision. **The second knock saves Ren’s answer and any rescue immediately.** If you leave before then, **Continue as Ren** restarts the crossing at the helm.
 
-**Pause → Skip crossing** forfeits the rescue, even if the boat is in tow. In **The signal**, a paper crane then carries Ren’s request for coal through the fog. Saves from before Ren became playable keep the original scene. Replaying Bellwater can start the voyage if it has never been played or skipped on this journey.
+**Pause → Skip crossing** forfeits the rescue, even if the boat is in tow. In **The signal**, a paper crane then carries Ren’s request for coal through the fog. You’ll also see the crane in the gallery while the crossing is unfinished. Answer at the rail to hear two knocks in the scene. Saves from before Ren became playable keep those knocks. Replaying Bellwater can start the voyage if it has never been played or skipped on this journey.
 
 ## The red sash
 
-At the end of Jade Ascent, Kaze must decide how to use her brother’s festival sash. The choice opens a new challenge on the next stretch of the journey. After Moonlit Summit and The Bellwater you can switch paths or strengthen one you’ve followed before.
+At the end of Jade Ascent, Kaze remembers Ren tying his festival sash around her wrist. Decide whether to cut it for lamp wicks or fly it as a pennant. The choice opens a new challenge on the next stretch of the journey. After Moonlit Summit and The Bellwater you can switch paths or strengthen one you’ve followed before.
 
 | Path | How to play | What you gain |
 | --- | --- | --- |
@@ -128,12 +130,13 @@ node tests/ren.cjs
 node tests/ren-rescue.cjs
 ```
 
-With Playwright and Chrome installed, check touch controls, rotation, story playback and the branching voyage in the portable build.
+With Playwright and Chrome installed, check touch controls, rotation, story playback and the branching voyage in the portable build. The storyboard test compares all six interludes and both versions of **The signal** after seeking and with reduced motion. It also runs directly against `index.html`.
 
 ```sh
 node tests/browser.cjs outputs/KAZE.html
 node tests/input.cjs outputs/KAZE.html
 node tests/story.cjs outputs/KAZE.html
+node tests/storyboard.cjs outputs/KAZE.html
 node tests/playback.cjs outputs/KAZE.html
 node tests/choices.cjs outputs/KAZE.html
 node tests/viii.cjs outputs/KAZE.html

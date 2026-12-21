@@ -73,6 +73,7 @@ async function journey(page) {
     const fork = paths.decision(state, i);
     assert.equal(await page.locator('#choiceTitle').textContent(), fork.title);
     assert.equal(await page.locator('#choicePrompt').textContent(), fork.prompt);
+    assert.equal(await page.locator('.memory canvas').isVisible(), i === 0);
     assert.deepEqual(await page.locator('[data-choice] b').allTextContents(), fork.options.map(o => o.label));
     assert.deepEqual(await page.locator('[data-choice] span').allTextContents(), fork.options.map(o => o.detail));
     await inside('#choices');
@@ -95,6 +96,8 @@ async function journey(page) {
   await tap('begin');
   await mode('choice');
   assert.equal(paths.pending((await save()).paths), 0);
+  await inside('.memory canvas');
+  assert.ok(await page.locator('.memory canvas').isVisible());
   const focused = () => page.evaluate(() => document.activeElement.dataset.choice);
   assert.equal(await focused(), 'beacon');
   await press('ArrowRight');

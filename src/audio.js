@@ -777,6 +777,7 @@
       switch (type) {
         case 'chime':
           this._chime(t, 8, .103, 2, .54);
+          if (this.index === 4) this._hit('bronze', t, .89, .121, 0, .82);
           break;
         case 'allies':
           this._sing('reed', t, 5, .66, .062, 0);
@@ -785,6 +786,8 @@
         case 'signal':
           this._hit('bronze', t, 1, .161, 1, 1.64);
           this._chime(t + .15, 8, .132, 2, .84);
+          // The answering pennant crests as a distant reed takes the note.
+          this._sing('reed', t + .52, 10, .81, .074, 2);
           break;
         case 'renReef':
           this._rush(t, 1640, 380, .58, .115, side, .11);

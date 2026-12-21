@@ -359,7 +359,7 @@
   function askChoice(i){
     fork=i;
     setMode('choice');
-    choices.show(KazePaths.decision(prefs.paths,i));
+    choices.show(KazePaths.decision(prefs.paths,i),i===0?images:null);
   }
   function choose(id){
     if(mode!=='choice')return;

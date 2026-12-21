@@ -67,16 +67,7 @@
       c.transform(1,0,-.58,1,0,0);
       c.drawImage(beam,659-cam*.019+sin(t*.21)*28,-12,412,581);
       c.restore();
-    }else if(index===1){
-      for(let i=0;i<12;i++){
-        const x=wrap(i*247.5+sin(i+t*.48)*21-cam*.337,1490)-95;
-        const y=wrap(125*i+282-t*(14+i%4*2.8),905)-88;
-        const s=.28+i%4*.09;
-        c.save();c.translate(x,y);c.rotate(.12*sin(i+t*1.45));
-        c.globalAlpha=.74+.15*sin(t*4.55+i);
-        c.drawImage(lamp,-64*s,-64*s,128*s,154*s);c.restore();
-      }
-    }else{
+    }else if(index===2){
       for(let i=0;i<26;i++){
         const x=wrap(i*823-cam*.093,1360)-35,y=37+wrap(i*135,216);
         const s=max(0,cos(t*1.68+i)*.84);
@@ -131,7 +122,11 @@
     c.restore();
   }
   const floatColors={stone:'#e8b76f',moving:'#90f9ff',falling:'#ff6843'};
-  const tints=['#e6ab3e','#e4562c','#d6faff'];
+  // Filling the rotating leaf path at phone scale can lose the accelerated
+  // canvas on Iris Xe. Keep the shape and tint on the same CPU cache as motes.
+  const leaves=['#a51d13','#e33b14','#e6ab3e','#d6faff'].map(color=>texture(32,32,c=>{
+    c.translate(16,16);c.fillStyle=color;c.fill(leaf);
+  }));
   function platform(c,p,t,art,stage,num){
     let {x,y,w,kind,shake}=p;
     if(stage===3){
@@ -388,13 +383,41 @@
       line(c,ink,7,x,-57,x,30);
       line(c,'#bd4329',4,x,-57,x,30);
       line(c,brass,3,x-5,26,x+5,26);
+      // A matched pair of blue ribbons, unlike the red rising lifts.
+      c.save();c.translate(x,-57);c.scale(side,1);
+      c.rotate(-.12-.09*sin(t*4+side)-(lit?.56:0));
+      poly(c,ink,-7,1,7,1,11,54,3,47,-4,57);
+      poly(c,'#1373ca',-5,2,5,2,9,49,3,44,-2,52);
+      line(c,'#9ffffc',2,3,3,6,37);
+      poly(c,silk,0,14,5,21,1,28,-3,21);
+      c.restore();
     }
     c.save();c.translate(0,-59);
     c.rotate(.04*sin(t*3)+.37*sin(19*age)*max(0,1-age/.7));
-    c.translate(0,54);c.scale(.117,.117);KazeBell.draw(c,0,true);c.restore();
+    const size=deck ? .148 : .117;
+    c.translate(0,54);c.scale(size,size);KazeBell.draw(c,0,true);c.restore();
     poly(c,ink,-46,-68,0,-62,46,-68,35,-54,-35,-54);
     line(c,brass,2,-43,-65,0,-60,43,-65);line(c,'#c8371a',3,-35,-56,35,-56);
     if(lit)c.drawImage(gold,-44,-32,88,74);
+  }
+  // The second signal reaches the distant ship. The pennant answers
+  // without granting Ren's rescue or sounding his later two knocks.
+  const pennant=['#103d91','#167dde','#64eaff'];
+  function distantSail(c,art,g,reduced){
+    const age=g.time-g.crossing.at;
+    if(age>=4.1)return;
+    const rise=reduced?1:clamp((age-.12)/.66,0,1);
+    const t=reduced?1:g.time;
+    c.save();c.globalAlpha=rise*clamp((4.1-age)*1.45,0,1);
+    c.translate(reduced?798:942-68*age,312+4*sin(2*t));c.scale(.78,.78);
+    c.drawImage(fog,-262,-28,495,155);
+    c.drawImage(art.ship,-131,-174,255,255);
+    const mast=-71-88*rise;
+    c.drawImage(ice,-78,mast-72,158,146);
+    KazeSea.silk(c,3,mast,t,144,15,.12,pennant);
+    c.drawImage(gold,-21,mast-24,49,49);
+    c.drawImage(fog,-190,5,414,95);
+    c.restore();
   }
   function stairway(c,state,t,age){
     // A family on the far side of the broken roof waits for the last light.
@@ -630,21 +653,25 @@
         c.drawImage(this.art.sunrise,-max(0,cam-level.arenas[2].x)*.068,-6,w,733);
         c.globalAlpha=1;
       }
-      if(this.realm)return this.realm.sky(c,t,cam,this.enhance,offset,w);
+      if(this.realm){
+        this.realm.sky(c,t,cam,this.enhance,offset,w);
+        if(stage===4&&this.g.crossing?.signal)distantSail(c,this.art,this.g,this.reduced);
+        return;
+      }
       if(this.dragon){
         this.dragon.sky(c,this.g,cam,offset,this.enhance);
         return;
       }
       // No second full-screen color pass. Each landscape already carries its own palette.
-      // Narrow ribbons of wind in the middle distance.
-      for(let k=0;k<(this.enhance?8:4);k++){
+      // The ropes and letters in the citadel hang in dead air.
+      if(stage!==1)for(let k=0;k<(this.enhance?8:4);k++){
         const x=wrap(671*k-cam*.25-t*(40+3*k),1950)-470,y=wrap(k*193,440)+120;
         c.globalAlpha=.4;c.drawImage(fog,x,y,420,56);
         line(c,'#fff8e5',1.2,x+140,y+36,x+329,y+35,x+387,y+33);
       }
       c.globalAlpha=1;
       if(this.enhance)atmosphere(c,t,cam,stage);
-      if(stage!==2)for(let i=0;i<7;i++){
+      if(stage===0)for(let i=0;i<7;i++){
         const x=wrap(355+t*38+i*35-cam*.106,1640)-145,y=186+sin(i*13)*32+sin(i*17+t*.82)*16;
         const d=sin(t*4+i)*7;
         poly(c,'#211e27ba',x-10,y-d,x-4,y-d*.6-1,x,y,x+4,y-d*.6-1,x+11,y-d-2,x+6,y-d*.4,x,y+3,x-3,y-d*.3);
@@ -658,9 +685,12 @@
         c.globalAlpha=.74;c.drawImage(fog,x-160,y+8,870,280);
       }
       c.globalAlpha=1;
+      const time=this.reduced?0:t;
+      if(stage===1)KazeTraces.citadel(c,cam,time,.775*w-offset,gold);
+      if(stage===2)KazeTraces.summit(c,cam,time,.585*w-offset,this.art,red);
     }
     wind(c,t,cam,front){
-      if(this.dragon)return;
+      if(this.dragon||this.g.stage===1)return;
       if(this.realm){
         if(front)this.realm.near(c,t,cam,this.enhance);
         return;
@@ -677,7 +707,7 @@
           c.fillStyle='#edffffc4';c.beginPath();c.arc(0,0,3*scale,0,TAU);c.fill();
         }else{
           c.rotate(k*56+t*(1+scale));c.scale(scale,scale*(.2+.8*sin(9*k+t*2.6)));
-          c.fillStyle=i%3?i%2?'#e33b14':'#a51d13':tints[stage];c.fill(leaf);
+          c.drawImage(leaves[i%3?i%2:night?3:2],-16,-16);
         }
         c.restore();
       }

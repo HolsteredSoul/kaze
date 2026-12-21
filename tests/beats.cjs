@@ -56,7 +56,10 @@ for (const [stage, sash, aid, helped, entry, follow] of [
     assert.ok(preview > 1.5);
     assert.match(lines, follow);
     assert.match(lines, aid === 'gale' ? /dragon can see/ : /families are safe/);
-  } else assert.match(lines, /bells carry/);
+  } else {
+    assert.match(lines, /One bell.*blue ribbons/);
+    assert.match(lines, /bells carry/);
+  }
 }
 
 // A retry keeps the first chime but puts Kaze back before the fork.

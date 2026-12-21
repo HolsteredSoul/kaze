@@ -62,10 +62,12 @@
 
   function bellwater(g, c) {
     if (c.signal) {
-      if (g.time - c.at < 1.7) return ['', 'The bells carry out to sea'];
+      if (g.time - c.at < 2.1) return ['', 'The bells carry out to sea'];
       return;
     }
     const x = g.player.x, first = c.targets[0].deck;
+    if (c.progress === 1 && x >= first.x && x < c.targets[1].deck.x + c.targets[1].deck.w)
+      return ['One bell', 'Land by the next blue ribbons'];
     // Clear the lift before asking the player to walk off the pier.
     if (x < 2700 || x > first.x + first.w || (c.progress && x >= first.x)) return;
     if (c.route === 'mist') return ['Dragon’s mist', 'Jump and dash high'];

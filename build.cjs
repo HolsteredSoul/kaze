@@ -63,7 +63,7 @@ const html = text('index.html')
 
 assert(styles > 0 && scripts.has('src/main.js'), 'Missing stylesheet or main script');
 for (const name of ['film-voices','film-score','film-art','film-crane','film-run','film-sea','film-embrace','film-intro','film-home',
-  'story','paths','journeys','choices','routefx','routefx-art','escort','beats',
+  'film-ascent','film-guardian','film-signal','story','paths','journeys','choices','routefx','routefx-art','escort','beats','traces',
   'ren-physics','ren','ren-art-sea','ren-art-rail','ren-art']) {
   assert(scripts.has('src/'+name+'.js'), 'Missing runtime script ' + name);
 }

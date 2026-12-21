@@ -77,7 +77,19 @@ async function play(page, {sash, aid, wake, water, helped, signal, rescued, relo
     const result = await page.evaluate(commands => {
       const g = qa.game, c = g.crossing;
       const start = [c.route, c.helped, c.signal];
-      for (let i = 0; i < commands.length; i += 240) qa.advance(commands.slice(i, i + 240));
+      const silk = KazeSea.silk;
+      let answered = false;
+      if (g.stage === 4) KazeSea.silk = function (...args) {
+        if (qa.mode === 'play') {
+          if (!c.signal || c.progress !== 2) throw Error('Fleet answered before both bells');
+          answered = true;
+        }
+        return silk(...args);
+      };
+      try {
+        for (let i = 0; i < commands.length; i += 240) qa.advance(commands.slice(i, i + 240));
+      } finally { KazeSea.silk = silk; }
+      if (answered !== c.signal) throw Error('Blue pennant did not match the crossing');
       return {start, done:g.done, deaths:g.deaths, motes:g.motes, seals:g.seals, helped:c.helped, signal:c.signal};
     }, frames);
     assert.deepEqual(result, {start:[route, stage === 4 && helped, false],

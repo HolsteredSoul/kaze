@@ -7,8 +7,8 @@
     {name:'Jade Ascent', numeral:'I', art:'day', sceneArt:'title', decision:{
       title:'Ren’s red sash', beacon:'Cut wicks for the lamps', gale:'Fly the sash as a pennant',
       prompt({flock}) {
-        return (flock ? 'Her flock circled the dark cliff road. ' : 'The cliff road lay in darkness. ') +
-          'Kaze felt the knot her brother Ren had tied a year ago. She could cut his festival sash for lamp wicks or fly it whole to find the wind.';
+        return 'Before he sailed, Ren tied his festival sash around Kaze’s wrist. A year later, her brother’s knot still held. ' +
+          (flock ? 'Her flock circled the dark road.' : 'The cliff road lay in darkness.');
       }
     }},
     {name:'Ember Citadel', numeral:'II', art:'dusk', sceneArt:'fleet'},
