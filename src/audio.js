@@ -52,8 +52,50 @@
       ],
       strings: ['  3 05  3 02', ' 03  1  4 03', '  4 20  4 02', ' 02  3  0 22'],
       drum: ['X x .xX  x x', 'X .xx X .xtx', 'X  x xX . tx', 'X xx .Xt xxX']
+    },
+    { // The Bellwater • a boat song in six, answered by the temple
+      key: 57, scale: [0, 2, 5, 7, 9], bpm: 82, beats: 6,
+      bass: '0230401302432010', upper: '3513235353155353',
+      lead: [
+        '  3-45', '7-- 5-', '4-3- 1', '0---  ',
+        '  4-56', '8- 7-5', '6-5-31', '3---  ',
+        '  3-45', '7-- 89', '8-7 5-', '4----3',
+        '2-0 23', '5- 432', '1-2-31', '0---- '
+      ],
+      strings: ['  35 3', '  25 0', '  14 3', '  035 ']
+    },
+    { // Furnace Peak • two, two, three. The hammer shifts across the beat.
+      key: 59, scale: [0, 3, 5, 7, 10], bpm: 123, beats: 7,
+      bass: '0042014200201420', upper: '3325362533536253',
+      lead: [
+        '0 305-3', '4-21 02', '3--32-1', '0---  3',
+        '5 358-7', '6--5365', '2-4-5-7', '4----  ',
+        '0 325-3', '4-21 02', '5--75-4', '3---  3',
+        '6-5-365', '4--21-4', '5-3-212', '0----  '
+      ],
+      drum: ['X H xxt', 'x X H x', 'Xtx X H', 'X Hxx t']
+    },
+    { // Starfall • a suspended string line grows into a full ensemble
+      key: 64, scale: [0, 2, 4, 7, 9], bpm: 91, beats: 8,
+      bass: '0342031040324300', upper: '3655365363556533',
+      lead: [
+        '5--- 3-4', '6---- 5-', '4-2---32', '0-----  ',
+        '3-45-7--', '8--- 6-5', '4-231--3', '5----  3',
+        '7--65-43', '5--- 3-2', '6-83--46', '7-----  ',
+        '3-457--6', '8--76-53', '7-6-5-43', '5------ '
+      ],
+      strings: ['  2 3 52', '  1 3 61', '  2 4 52', '  3 2 05']
     }
   ];
+
+  // A two-bar call for each page, followed by a shared six-bar answer.
+  // Six eighths at 72 bpm give each interlude a twenty-second arc.
+  const calls = [
+    '3---45' + '7-- 5-', '0---13' + '5---43', '5--- 3' + '2-0---',
+    '3--- 0' + '3-4-5-', '0--- 3' + '5-- 7-', '0-----' + '3-1-0-',
+    '5--- 3' + '6-5-3-', '0-----' + '3-4-5-'
+  ];
+  const answer = '4--- 3' + '2-3-5-' + '7---65' + '3---  ' + '2-1-3-' + '0-----';
 
   // The opening three notes of the journey return as a soaring major
   // fanfare. The tune lifts on its own, even if the first crystal is missed.
@@ -63,6 +105,23 @@
     lead: ['3-45-7', '8--7-6', '5-42-3', '5---- ', '3-45-7', '6-83-6', '7-65-4', '5---  '],
     strings: ['  2353', ' 1  31', ' 204 2', '  3 2 '],
     drum: ['X  x  ', 'X  x.x', 'X  xx ', 'X   t ']
+  };
+
+  // The answering bell • the Bellwater's rocking six, now in A minor.
+  // Twenty-four bars carry a fair crossing. The bell ends it on the water,
+  // independently of the tempo, even if the sail is reefed the whole way.
+  const voyage = {
+    key: 57, scale: [0, 3, 5, 7, 10], bpm: 114, beats: 6,
+    bass: '004320130243102424312030',
+    lead: [
+      '0-- 03', '5--4-3', '2-0- 4', '3---  ',
+      '2-- 23', '5-- 67', '6-5 43', '3---- ',
+      '  3-45', '7-5-23', '4-- 45', '3--2-0',
+      '1--- 2', '3-- 35', '7--6-5', '4-3-  ',
+      '2-3 57', '9--8-7', '8-7-53', '6--- 5',
+      '7-- 32', '5--4-3', '2-0 23', '0---- '
+    ],
+    strings: ['  3  0', '  2 0 ', '  3 24', ' 3 0 2']
   };
 
   const hz = note => 440 * 2 ** ((note - 69) / 12);
@@ -128,6 +187,22 @@
   const samples = {
     dragon,
     noise: () => instrument(3),
+    // The rail from Home Waters. The dry upper modes die away in a few
+    // milliseconds while the plank and the hollow hull keep flexing.
+    rail: () => instrument(.46, [
+      [89, .13, .087], [133, .24, .076], [173, .14, .047],
+      [224, -.38, .047], [347, -.41, .042], [446, -.28, .034],
+      [583, .51, .025], [644, .22, .022], [807, .24, .022],
+      [1079, -.28, .016], [1317, -.17, .014], [1843, -.13, .009],
+      [2161, .094, .007], [2945, .061, .005]
+    ], .48),
+    // Two nearly coincident rims give the bronze bell a slow beating.
+    // Re-pitch a short piece of its attack for the foundry hammers.
+    bronze: () => instrument(2.15, [
+      [220, .38, .83], [221.9, .29, .65], [321, .21, .49],
+      [486, .19, .39], [628.3, .09, .61], [898, .08, .32],
+      [1187, .077, .18], [1626, .049, .1]
+    ], .055),
     // The bridge emphasizes the third and fifth partials at the attack.
     koto: () => instrument(1.95, [
       [330, .49, .45], [331.5, .115, .55], [660.8, .23, .24],
@@ -186,15 +261,66 @@
     stage(index) {
       this.index = index;
       this.score = scores[index] || scores[0];
+      this.storyPage = -1;
+      this.rings = 0;
+      this.nova = false;
       this.step = 0;
       this.chain = 0;
       this.strikes = 0;
       this.free = false;
+      this.inTow = false;
       this.recent = Object.create(null);
       this.finished = false;
       if (!this.ctx) return;
       this._hush(true);
+      this.bus.gain.value = 1;
       this.next = this.ctx.currentTime + .13;
+    }
+
+    ren(on) {
+      if (on) this.score = voyage;
+      else if (this.score === voyage) {
+        this.stage(this.index);
+        this.finished = true;
+      }
+    }
+
+    // Keep only the soft wind at the rail. Dampen the long reflections so
+    // that the player's first strike can't sound like two separate knocks.
+    _rail() {
+      this.finished = true;
+      if (!this.ctx) return;
+      this._hush();
+      const t = this.ctx.currentTime;
+      for (const echo of this.echoes) {
+        echo.cancelScheduledValues(t);
+        echo.setTargetAtTime(.026, t, .04);
+      }
+      for (const {gain} of this.air) {
+        gain.gain.cancelScheduledValues(t);
+        gain.gain.setTargetAtTime(.017, t, .22);
+      }
+    }
+
+    story(page, offset = 0) {
+      this.stage(page === 7 ? 0 : page);
+      this.storyPage = page;
+      this.storyOffset = offset;
+      if (this.ctx) this._cueStory();
+    }
+
+    // Re-enter on the next eighth note after a seek or unmute. Never
+    // replay the signal if the player has already passed the knocks.
+    _cueStory() {
+      const beat = 30 / 72, offset = this.storyOffset;
+      this.bus.gain.value = this.storyPage === 0 || this.storyPage === 7 ? 0 : .6;
+      this.storyStart = this.ctx.currentTime - offset;
+      this.step = Math.max(0, Math.ceil((offset - .13) / beat));
+      this.next = this.storyStart + .13 + this.step * beat;
+      if (this.storyPage === 5) {
+        if (offset <= .7) this._hit('wood', this.storyStart + .7, .62, .225, 1, .19);
+        if (offset <= 1.05) this._hit('wood', this.storyStart + 1.05, .78, .195, 1, .16);
+      }
     }
 
     _sync() {
@@ -234,11 +360,12 @@
       this.sounds.reed = wave([0, 1, .218, .092, .042, .036, .016, .007]);
       this.sounds.silk = wave([0, 1, .42, .24, .12, .068, .034, .021, .014]);
       this.sounds.bow = wave([0, 1, .49, .37, .33, .19, .17, .14, .1, .11, .076, .068, .043, .03]);
+      this.sounds.violin = wave([0, .88, .53, .52, .39, .22, .29, .18, .12, .14, .11, .064, .033, .025]);
       const master = this.master = c.createGain();
       master.gain.value = 0;
       master.connect(c.destination);
 
-      const bus = c.createGain();
+      const bus = this.bus = c.createGain();
       bus.connect(master);
       this.positions = [-.47, 0, .47].map(pan => {
         const p = c.createStereoPanner();
@@ -276,6 +403,8 @@
         return { filter, gain };
       });
       this.next = c.currentTime + .1;
+      if (this.storyPage >= 0) this._cueStory();
+      if (this.score === voyage && this.finished) this._rail();
     }
 
     _hush(reset = false) {
@@ -361,8 +490,10 @@
     }
 
     _tick() {
-      if (this.finished) return;
-      const tempo = this.score.bpm + (this.free ? 0 : this.strikes * 7);
+      // The two longer films carry a mastered stereo score on the story clock.
+      if (this.finished || this.storyPage === 0 || this.storyPage === 7) return;
+      const tempo = this.storyPage >= 0 ? 72 :
+        this.score.bpm + (this.free ? 0 : this.strikes * 7) + this.rings * 5;
       const now = this.ctx.currentTime, beat = 30 / tempo;
       if (this.next < now) this.next = now + .01;
       while (this.next < now + .16) {
@@ -374,6 +505,9 @@
     }
 
     _beat(at, step, beat) {
+      if (this.storyPage >= 0) return this._interlude(at, step, beat);
+      if (this.score === voyage) return this._voyage(at, step, beat);
+      if (this.index >= 4) return this._journey(at, step, beat);
       const s = this.score, bar = Math.floor(step / s.beats), i = step % s.beats;
       const phrase = bar % s.lead.length, variation = bar % 4, cycle = Math.floor(bar / s.lead.length);
       const bass = Number(s.bass[phrase]), upper = Number(s.upper[phrase]);
@@ -449,8 +583,151 @@
       }
     }
 
+    // Bow and breath have different attack, vibrato and release times.
+    _sing(name, at, degree, length, volume, side) {
+      const f = this._note(degree), bowed = name === 'violin';
+      const voice = this._tone(name, at, f, f * .998, length, volume, side,
+        bowed ? .12 : .057, bowed ? .29 : .15);
+      voice.detune.setValueAtTime(bowed ? -31 : -47, at);
+      voice.detune.linearRampToValueAtTime(1, at + .09);
+      const halfCycle = bowed ? .089 : .103, depth = bowed ? 16 : 8;
+      for (let t = .21, i = 0; t < length; t += halfCycle, i++) {
+        voice.detune.linearRampToValueAtTime(i % 2 ? depth : -depth, at + t);
+      }
+    }
+
+    _interlude(at, step, beat) {
+      const page = this.storyPage, n = step % 48, bar = Math.floor(n / 6), i = n % 6;
+      const signal = page === 5 || page === 7;
+      const bright = page === 6 || page === 7;
+
+      if (!i) {
+        const bass = Number('02430210'[bar]), f = this._note(bass - 10);
+        if (!bar) for (const {filter, gain} of this.air) {
+          gain.gain.setTargetAtTime(.018, at, .45);
+          filter.frequency.setTargetAtTime(350, at, .73);
+        }
+        this._tone('silk', at, f, f * 1.003, 6 * beat + .47, .043, 1, .51, .84);
+        if (bar || !signal) this._pluck(at, bass - 5, .108, 0, 1.65);
+        if (page === 4 && bar % 4 === 0) this._hit('bronze', at, .5, .116, 1, 2.9);
+      }
+      const line = n < 12 ? calls[page] : answer, k = n < 12 ? n : n - 12;
+      if ((bar || !signal) && (i === 2 || i === 4)) {
+        const d = Number((i === 2 ? '30210353' : '55343525')[bar]);
+        this._pluck(at + .023, d, .081, 0, 1.05);
+      }
+      if (line[k] === '-' || line[k] === ' ') return;
+      let count = 1;
+      while (line[k + count] === '-') count++;
+      const d = Number(line[k]);
+      if (!bar && signal) this._chime(at, d, .099, 2, 1.86);
+      else if (count === 1) this._pluck(at, d, .116, 2, .68);
+      else {
+        this._sing(bright ? 'violin' : 'reed', at, d, beat * count, bright ? .068 : .049, 2);
+        if (bar >= 2 || bright) this._sing('silk', at + .02, d - 5, beat * count, .039, 0);
+        if (count >= 4) this._chime(at + .04, d + 5, .052, 1, 1.14);
+      }
+    }
+
+    _voyage(at, step, beat) {
+      const s = voyage, k = Math.floor(step / s.beats) % s.lead.length, i = step % s.beats;
+      const swell = k >= 4 && k < 20, side = k % 2 ? 0 : 2;
+      if (!i) {
+        const bar = beat * s.beats, root = Number(s.bass[k]), f = this._note(root - 10);
+        for (const {filter,gain} of this.air) {
+          gain.gain.setTargetAtTime(.043 + .011 * random(), at, .42);
+          filter.frequency.setTargetAtTime(610 + 280 * random(), at, .55);
+        }
+        this._rush(at, 1750, 180, bar * 1.16, .076, side, bar * .31);
+        this._tone('bow', at, f * .997, f * 1.004, bar + .21, .066, 1, .11, .45);
+        this._pluck(at, root - 5, .129, 0, .83);
+        this._hit('taiko', at, .84, swell ? .185 : .119, 1, .64, 1.35);
+      }
+      if (swell && i === 3) this._hit('taiko', at, 1.32, .092, 0, .36, 1.17);
+      const pick = s.strings[k % 4][i];
+      if (pick !== ' ') this._pluck(at + .012, Number(pick), .091, 0, .54);
+      const line = s.lead[k], d = line[i];
+      if (d === ' ' || d === '-') return;
+      let count = 1;
+      while (line[i + count] === '-') count++;
+      const span = count * beat, note = Number(d);
+      if (count === 1) this._pluck(at, note, .126, 2, .53);
+      else {
+        this._sing(k < 8 || k >= 20 ? 'reed' : 'violin', at, note, span, .067, 2);
+        // A second boat brings a second voice through the last squalls.
+        if (this.inTow) this._sing('silk', at + .052, note - 5, span, .054, 0);
+      }
+    }
+
+    _journey(at, step, beat) {
+      const s = this.score, bar = Math.floor(step / s.beats), i = step % s.beats;
+      const k = bar % s.lead.length, line = s.lead[k], d = line[i];
+      const sea = this.index === 4, forge = this.index === 5;
+      const root = Number(s.bass[k]), upper = Number(s.upper[k]);
+      if (!i) {
+        const length = beat * s.beats;
+        for (const {filter,gain} of this.air) {
+          gain.gain.setTargetAtTime((sea ? .032 : forge ? .026 : .019) + .005 * random(), at, .63);
+          filter.frequency.setTargetAtTime((sea ? 730 : forge ? 350 : 535) + 130 * random(), at, .58);
+        }
+        const f = this._note(root - 10), b = this._note(upper - 5);
+        this._tone(forge ? 'bow' : 'silk', at, f, f * 1.005, length + .19, forge ? .071 : .055, 1, forge ? .052 : .38, .42);
+        if (!forge) this._tone('silk', at, b, b * .996, length + .34, .033, 0, .52, .69);
+        if (sea) {
+          // The receding surf and a distant bell mark alternating downbeats.
+          this._rush(at, 1330, 217, length, .037, k % 2 ? 2 : 0, length * .37);
+          if (!(k % 2)) this._hit('bronze', at, this._note(root - 5) / 220, .13, 2, 2.35);
+        }
+        if (forge || this.rings) this._pluck(at, root - 5, .153, 0, .93);
+      }
+
+      if (forge) {
+        const mark = s.drum[k % 4][i];
+        if (mark === 'H') {
+          this._hit('bronze', at, this._note(upper) / 220 * 1.4, .113, k % 2 ? 0 : 2, .31, 1.18);
+          this._hit('wood', at, .69, .117, 1, .114);
+        } else if (mark === 'X' || mark === 'x') {
+          const down = mark === 'X';
+          this._hit('taiko', at, down ? .91 : 1.33, down ? .256 : .127, 1, .54, 1.64);
+        } else if (mark === 't') {
+          this._rush(at, 2770, 824, .144, .042, 0, .009);
+        }
+        if (i === 1 || i === 4) this._pluck(at + .008, (i === 1 ? upper : root) - 5, .138, 0, .41);
+      } else {
+        const pluck = s.strings[k % 4][i];
+        if (pluck !== ' ' && (sea || this.rings || i === 4)) {
+          this._pluck(at + .009, Number(pluck), sea ? .107 : .096, 0, .69);
+        }
+        if (!sea && this.rings >= 2 && (i === 0 || i === 4 || (this.nova && i === 7))) {
+          this._hit('taiko', at, i ? 1.26 : .9, i ? .103 : .186, 1, .52, 1.46);
+        }
+      }
+      if (d === ' ' || d === '-') return;
+      let count = 1;
+      while (line[i + count] === '-') count++;
+      const degree = Number(d), span = beat * count;
+      if (sea) {
+        this._sing(k < 8 ? 'reed' : 'silk', at, degree, span, .061, 2);
+        if (count > 1) this._chime(at + .04, degree + 5, .087, 0, .85);
+      } else if (forge) {
+        this._pluck(at, degree, .168, 2, .62);
+        if (count > 1) this._sing('bow', at + .014, degree - 5, span, .063, 0);
+      } else {
+        const lead = this.nova || k % 4 === 3 ? 'reed' : 'violin';
+        this._sing(lead, at, degree, span, this.nova ? .079 : .067, 2);
+        if (this.rings && count > 1) {
+          this._sing(lead === 'reed' ? 'violin' : 'reed', at + .014, degree - 5, span, .059, 0);
+        }
+        if (count >= 3) this._chime(at, degree + 5, .066, 1, .98);
+      }
+    }
+
     sfx(type, value) {
       // Story beats still change the score when sound is muted.
+      if (this.score === voyage) {
+        if (type === 'renRescue') this.inTow = true;
+        if (type === 'renBell') this._rail();
+      }
       if (this.index === 3 && type === 'strike') {
         this.strikes = Math.min(3, Math.max(this.strikes, Number(value) || this.strikes + 1));
       }
@@ -464,6 +741,21 @@
           this.next = this.ctx.currentTime + .34;
         }
       }
+      if (this.index === 6 && type === 'ring') {
+        this.rings = Math.min(3, Math.max(this.rings, Number(value) || this.rings + 1));
+      }
+      if (this.index === 6 && type === 'nova') {
+        if (this.nova) return;
+        this.nova = true;
+        this.rings = 3;
+        // Reprise the crest of the melody as the last bridge lights up.
+        this.step = 12 * this.score.beats;
+        if (this.ctx) {
+          this._hush();
+          // Align the downbeat with the high chime and let old strings release.
+          this.next = this.ctx.currentTime + .25;
+        }
+      }
       if (!this.ctx || this.muted || this.paused) {
         if (type === 'goal' || type === 'win') {
           this.finished = true;
@@ -471,18 +763,80 @@
         }
         return;
       }
-      const t = this.ctx.currentTime + .005;
+      let t = this.ctx.currentTime + .005;
       const prev = this.recent[type] ?? -10;
-      if (t - prev < (type === 'mote' ? .04 : .072)) return;
+      // If two input edges arrive in one frame, preserve both attacks.
+      if (type === 'renKnock') t = Math.max(t, prev + .045);
+      else if (t - prev < (type === 'mote' ? .04 : .072)) return;
       this.recent[type] = t;
       const side = random() > 0 ? 0 : 2;
       const vary = 1 + .045 * random();
+      const flying = this.free || this.nova;
       switch (type) {
+        case 'chime':
+          this._chime(t, 8, .103, 2, .54);
+          break;
+        case 'allies':
+          this._sing('reed', t, 5, .66, .062, 0);
+          this._chime(t + .095, 8, .134, 2, .67);
+          break;
+        case 'signal':
+          this._hit('bronze', t, 1, .161, 1, 1.64);
+          this._chime(t + .15, 8, .132, 2, .84);
+          break;
+        case 'renReef':
+          this._rush(t, 1640, 380, .58, .115, side, .11);
+          this._pluck(t, 5, .153, 1, .61);
+          break;
+        case 'renWave':
+          this._rush(t, 530, 4310, .52, .119, side, .11);
+          this._rush(t + .21, 2500, 190, 1.08, .139, 2 - side, .08);
+          this._chime(t + .26, 8, .124, 1, .68);
+          break;
+        case 'renHit':
+          this._hit('taiko', t, .72, .255, 1, .81, 2.13);
+          this._rush(t, 4200, 165, .95, .191, side, .012);
+          this._tone('bow', t + .026, 204, 73, .51, .084, 2 - side, .031, .35);
+          break;
+        case 'renWind':
+          this._rush(t, 194, 2820, .57, .113, side, .22);
+          this._rush(t + .18, 2170, 254, .97, .131, 2 - side, .12);
+          this._sing('reed', t, 5, .31, .074, 0);
+          this._chime(t + .137, 10, .131, 2, .84);
+          break;
+        case 'renRescue':
+          this._hit('wood', t, .73, .132);
+          this._rush(t, 1710, 266, .52, .105, side, .02);
+          [3, 5, 7, 8].forEach((d, i) => this._chime(t + .117 * i, d, .115, i % 3, .89));
+          break;
+        case 'renMiss':
+          this._sing('reed', t, 3, .34, .058, side);
+          this._sing('reed', t + .33, 0, .79, .051, side);
+          break;
+        case 'renBell':
+          this._hit('bronze', t, 1, .182, 1, 2.14);
+          this._rush(t, 1100, 210, 1.65, .046, side, .16);
+          break;
+        case 'renKnock':
+          // Two fresh presses, at the player's pace. The second contact
+          // lands nearer the frame and flexes a shorter length of timber.
+          this._hit('rail', t, value === 2 ? 1.098 : .965, value === 2 ? .344 : .392);
+          if (value === 2) {
+            this._pluck(t + .327, 3, .128, 0, 1.42);
+            this._sing('silk', t + .38, 0, 1.56, .066, 1);
+            this._sing('reed', t + .55, 5, 1.39, .059, 2);
+          }
+          break;
         case 'ui':
           this._hit('wood', t, 1.29, .075);
           this._pluck(t + .008, 5, .092, 1, .28);
           break;
         case 'start':
+          if (this.index === 6) {
+            this._rush(t, 315, 1740, .93, .055, 2, .36);
+            this._chime(t + .045, 3, .125);
+            break;
+          }
           this._rush(t, 360, 2650, .62, .086, 2, .17);
           this._hit('taiko', t, 1, .162, 1, .82, 1.38);
           [0, 3, 5].forEach((d, i) => this._pluck(t + .089 * i, d, .158));
@@ -491,6 +845,28 @@
           this._hit('wood', t, .73 * vary, .104);
           this._rush(t, 670, 2170, .176, .076);
           this._tone('reed', t, 185 * vary, 452 * vary, .168, .054, 1, .012, .095);
+          break;
+        case 'bell':
+          this._hit('bronze', t, .74, .247, 1, 2.04, 1.024);
+          this._rush(t, 277, 2580, .49, .104, 2, .115);
+          this._chime(t + .122, 3, .129, 0, .63);
+          break;
+        case 'vent':
+          this._hit('taiko', t, 1.12, .184, 1, .41, 1.91);
+          this._rush(t, 437, 4550, .258, .135, 1, .053);
+          this._rush(t + .103, 2610, 341, .55, .116, side, .014);
+          break;
+        case 'ring': {
+          const degree = [0, 3, 5, 8][this.rings];
+          this._hit('bronze', t, this._note(degree - 5) / 220, .184, 1, .73);
+          this._chime(t + .046, degree, .161, 0, .81);
+          this._chime(t + .127, degree + 5, .122, 2, .68);
+          break;
+        }
+        case 'nova':
+          this._rush(t, 355, 2640, .645, .089, 1, .123);
+          this._tone('silk', t, 161, 165, 1.22, .068, 1, .17, .57);
+          this._chime(t + .245, 10, .165, 1, .94);
           break;
         case 'dash': {
           // The leading snap and the lower trailing gust cross the stereo field.
@@ -580,7 +956,7 @@
           this._rush(t, 1270, 507, .099, .062 * weight, 1, .008);
           break;
         }
-        case 'foxfire': {
+        case 'flock': {
           // Answer the triggering pickup with a short, rising koto and bell
           // figure. Each new tail lifts the same call to a higher register.
           const root = value >= 30 ? 5 : value >= 15 ? 3 : 0;
@@ -589,16 +965,30 @@
           this._chime(t + .176, root + 5, .164, 1, .52);
           break;
         }
+        case 'escort':
+          this._pluck(t, 7, .117, 0, .32);
+          break;
+        case 'rescue':
+          this._chime(t, 10, .123, 1, .64);
+          this._chime(t + .124, 13, .117, 2, .72);
+          break;
+        case 'ward':
+          this._pluck(t, 3, .108, side, .31);
+          break;
+        case 'gale':
+          this._rush(t, 520, 4930, .43, .104, side, .08);
+          this._chime(t + .083, 12, .104, 1, .39);
+          break;
         case 'mote':
           this.chain = t - prev < .57 ? (this.chain + 1) % 5 : 0;
-          this._chime(t, [5, 7, 8, 10, 12][this.chain], .138, 1, this.index === 3 ? .44 : .68);
-          if (!this.free) this._hit('wood', t, 1.78 * vary, .041, side, .082);
+          this._chime(t, [5, 7, 8, 10, 12][this.chain], .138, 1, this.index === 3 || this.nova ? .44 : .68);
+          if (!flying) this._hit('wood', t, 1.78 * vary, .041, side, .082);
           break;
         case 'crystal':
           // In flight each refill lands on top of a dash and a mote run.
-          if (!this.free) this._rush(t, 5700, 1473, .214, .068, side, .009);
-          this._chime(t, 8, .157, 1, this.free ? .38 : .86);
-          this._chime(t + .07, 13, .109, side, this.free ? .33 : .81);
+          if (!flying) this._rush(t, 5700, 1473, .214, .068, side, .009);
+          this._chime(t, 8, .157, 1, flying ? .38 : .86);
+          this._chime(t + .07, 13, .109, side, flying ? .33 : .81);
           break;
         case 'seal':
           this._rush(t, 290, 3380, .54, .053, 1, .19);
@@ -638,6 +1028,16 @@
           if (this.finished) return;
           this.finished = true;
           this._hush();
+          if (this.index === 6) {
+            // A final answer in unison, then let the violin finish alone.
+            this._hit('taiko', t, .85, .205, 1, .76, 1.49);
+            this._hit('bronze', t, this._note(-5) / 220, .142, 1, 2.28);
+            [3, 4, 5, 7, 8].forEach((d, i) => this._chime(t + .144 * i, d, .159, i % 3));
+            this._sing('reed', t + .553, 3, .76, .065, 2);
+            this._sing('violin', t + 1.02, 5, 1.65, .083, 0);
+            this._tone('silk', t + .216, 82, 82.4, 2.21, .081, 1, .239, .813);
+            break;
+          }
           if (this.index === 3) {
             // Final gate. A fanfare spanning three octaves answers the
             // opening call of the storm in its now-unclouded major key.

@@ -1,0 +1,22 @@
+.equipment{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:680px;max-width:100%;container-type:inline-size;margin:0 auto;padding:0;list-style:none;text-align:center;color:#715339}
+.equipment li{position:relative;display:grid;justify-items:center;grid-template-rows:24px 22px 18px}
+.equipment li+li:before{content:"";position:absolute;top:11px;left:calc(-50% + 48px);right:calc(50% + 48px);height:2px;background:#ae834e70}
+.equipment span{display:flex;align-items:center;justify-content:center;gap:4px;width:min(86px,100%);border:1px solid #ad885b;border-radius:50px;font:bold min(15px,3cqi) var(--sans)}
+.equipment svg{width:15px;height:15px;stroke-width:2}
+.equipment b{font:bold min(17px,3cqi)/22px Georgia,serif}
+.equipment small{font:min(14px,2.6cqi)/17px var(--sans)}
+.equipment .earned{color:var(--ink)}
+.equipment .earned span,.equipment li.earned:before{border-color:var(--red);background:var(--red);color:var(--cream)}
+.equipment .earned svg{color:var(--gold)}
+
+/* Leave the progress pins above and the notice row below unobstructed. */
+#compass{position:absolute;left:50%;top:58px;transform:translateX(-50%);height:34px;padding:0 26px;pointer-events:none;white-space:pre;font:bold 18px var(--sans);color:var(--gold)}
+#compass.warning{gap:8px;color:var(--cream)}
+#compass.warning:before{background:linear-gradient(5deg,#6e1514fa,#b52a14fa)}
+#compass.warning:after{content:"!";order:-1;color:var(--gold);font:bold 22px Georgia,serif}
+#frame:not([data-mode=play]) #compass{display:none}
+@media(max-width:980px),(max-height:550px){
+  .equipment b{font-size:min(19px,3cqi)}
+  .equipment small{font-size:min(16px,2.6cqi)}
+  #compass{font-size:21px}
+}

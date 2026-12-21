@@ -269,15 +269,32 @@
   const approach = (v, to, amount) => v < to ? Math.min(v + amount, to) : Math.max(v - amount, to);
 
   class KazeGame {
-    constructor(stage = 0, onEvent = () => {}) {
+    constructor(stage = 0, onEvent = () => {}, effects = null) {
       this.stage = stage;
       this.onEvent = onEvent;
-      this.level = stage === 3 ? KazeEncounter.makeLevel() : makeLevel(stage);
+      this.level = stage < 3 ? makeLevel(stage) :
+        stage === 3 ? KazeEncounter.makeLevel() : KazeTides.makeLevel(stage);
       this.time = this.deaths = this.motes = this.seals = 0;
       this.streak = this.bestStreak = 0;
       this.done = this.dead = this.lastJump = this.lastDash = false;
       this.player = {};
       this.checkpoint = this.level.start;
+      // Independent of the save. A replay always starts with a fresh course.
+      this.path = effects && globalThis.KazeRouteFX ? KazeRouteFX.create(this, effects) : null;
+      this.surfaces = this.level.platforms;
+      if (stage === 3 || stage === 4) {
+        // Course order still describes the original route. The optional decks
+        // participate in exactly the same landing and input-buffer checks.
+        const world = effects?.world;
+        this.crossing = {
+          sash: world?.sash ?? 'neutral', aid: world?.aid ?? 'neutral',
+          helped: stage === 4 && !!world?.helped, signal: false,
+          targets: [], progress: 0, at: -10
+        };
+        if (stage === 3) KazeEncounter.crossing(this);
+        else KazeTides.crossing(this);
+        this.surfaces = this.surfaces.concat(this.crossing.platforms);
+      }
       this.place();
     }
 
@@ -289,12 +306,14 @@
         grounded: true, canDash: true, dashing: false });
       this.coyote = this.jumpBuffer = this.dashBuffer = this.dashLeft = this.lift = 0;
       this.cutting = false;
-      for (const p of this.level.platforms) {
+      for (const p of this.surfaces) {
         p.active = true;
         p.shake = p.cooldown = 0;
       }
       for (const c of this.level.pickups) if (c.kind === 'crystal') c.active = true;
       if (this.stage === 3) KazeEncounter.respawn(this);
+      if (this.stage >= 4) KazeTides.reset(this);
+      if (this.path) KazeRouteFX.reset(this);
     }
 
     die() {
@@ -312,7 +331,7 @@
     }
 
     movePlatforms(dt) {
-      for (const s of this.level.platforms) {
+      for (const s of this.surfaces) {
         s.prevY = s.y;
         if (s.kind === 'moving') {
           const wave = Math.sin(this.time * 2.25 + s.baseX * 0.01);
@@ -323,6 +342,8 @@
           }
           s.x = nx;
           s.y = ny;
+        } else if (s.kind === 'tide' || s.kind === 'lift') {
+          KazeTides.move(this, s, dt);
         } else if (s.kind === 'falling' || s.kind === 'roof') {
           if (!s.active) {
             s.cooldown -= dt;
@@ -388,6 +409,7 @@
         }
       }
 
+      const wasDashing = p.dashing;
       if (p.dashing) {
         p.x += p.vx * dt;
         this.dashLeft -= dt;
@@ -410,7 +432,7 @@
       // One-way platforms. Relative crossing handles a deck rising into the
       // player's feet. Allow a small edge catch to forgive a near miss.
       let landing = null;
-      for (const s of this.level.platforms) {
+      for (const s of this.surfaces) {
         if (!s.active || p.x < s.x - 11 || p.x > s.x + s.w + 11) continue;
         const margin = oldX < s.x - 11 || oldX > s.x + s.w + 11 ? 9 : 0;
         if (oldY <= s.prevY + margin && p.y >= s.y && p.vy >= 0 &&
@@ -442,11 +464,16 @@
         if (p.x > s.x - 2 && p.x < s.x + s.w + 2 &&
             p.y > s.y - s.h + 7 && p.y < s.y + 46) return this.die();
       }
-      this.collect();
-      if (this.stage === 3) {
-        KazeEncounter.step(this, dt, input, oldX, oldY);
+      if (this.stage >= 4) {
+        KazeTides.step(this);
         if (this.dead) return;
       }
+      this.collect();
+      if (this.stage === 3) {
+        KazeEncounter.step(this, dt, input, oldX, oldY, wasDashing);
+        if (this.dead) return;
+      }
+      if (this.path) KazeRouteFX.step(this, oldX, oldY, wasDashing);
 
       for (const c of this.level.checkpoints) {
         if (c.active || p.x < c.x - 15 || p.y > c.y + 9) continue;
@@ -456,7 +483,8 @@
       }
       const goal = this.level.goal;
       if (p.x >= goal.x - 10 && p.y <= goal.y + 9 &&
-          (this.stage !== 3 || KazeEncounter.goalReady(this))) {
+          (this.stage !== 3 || KazeEncounter.goalReady(this)) &&
+          (this.stage !== 6 || this.stars === this.level.rings.length)) {
         this.done = true;
         this.onEvent('goal', goal.x, goal.y, this.time);
       }
@@ -464,15 +492,32 @@
 
     aboutToLand(p) {
       if (p.vy <= 0) return false;
-      for (const s of this.level.platforms) {
+      for (const s of this.surfaces) {
         if (s.active && p.x >= s.x - 11 && p.x <= s.x + s.w + 11 &&
             s.y >= p.y && s.y - p.y <= p.vy * .085) return true;
       }
       return false;
     }
 
+    takeMote(c) {
+      c.active = false;
+      this.onEvent('mote', c.x, c.y, ++this.motes);
+      this.bestStreak = Math.max(this.bestStreak, ++this.streak);
+      if (this.streak === 5 || this.streak === 15 || this.streak === 30)
+        this.onEvent('flock', this.player.x, this.player.y, this.streak);
+    }
+
+    missMote(c) {
+      c.passed = true;
+      if (this.path?.wards) {
+        this.onEvent('ward', c.x, c.y, --this.path.wards);
+        this.takeMote(c);
+      } else this.streak = 0;
+    }
+
     collect() {
       const p = this.player;
+      const reach = this.path && this.time < this.path.until ? 90 : 34;
       let skipped;
       for (const c of this.level.pickups) {
         if (!c.active) {
@@ -481,12 +526,12 @@
         }
         // Count each miss once, even if a retry takes the runner back
         // past it. Seals and crystals never interrupt a gold trail.
-        if (c.kind === 'mote' && !c.passed && p.x > c.x + 34) {
-          c.passed = true;
-          this.streak = 0;
+        if (c.kind === 'mote' && !c.passed && p.x > c.x + reach) {
+          this.missMote(c);
+          continue;
         }
         const dx = Math.abs(c.x - p.x);
-        if (dx > 45) continue;
+        if (dx > (c.kind === 'mote' ? reach : 45)) continue;
         const dy = Math.abs(c.y - (p.y - 32));
         if (c.kind === 'crystal') {
           if (p.canDash || dy > 65) continue;
@@ -498,26 +543,23 @@
           c.active = false;
           this.onEvent('crystal', c.x, c.y);
         } else {
-          const radius = c.kind === 'mote' ? 34 : 38;
+          const radius = c.kind === 'mote' ? reach : 38;
           const excess = Math.max(0, dy - 17);
           if (dx * dx + excess * excess > radius * radius) {
             if (c.kind === 'mote' && !c.passed && p.x > c.x) skipped = c;
             continue;
           }
-          c.active = false;
-          const count = c.kind === 'mote' ? ++this.motes : ++this.seals;
-          this.onEvent(c.kind, c.x, c.y, count);
           if (c.kind === 'mote') {
             // Adjacent pickup radii overlap. If the next one is caught,
             // count it as the first mote after the miss.
             if (skipped && skipped.x < c.x) {
-              skipped.passed = true;
+              this.missMote(skipped);
               skipped = undefined;
-              this.streak = 0;
             }
-            this.bestStreak = Math.max(this.bestStreak, ++this.streak);
-            if (this.streak === 5 || this.streak === 15 || this.streak === 30)
-              this.onEvent('foxfire', p.x, p.y, this.streak);
+            this.takeMote(c);
+          } else {
+            c.active = false;
+            this.onEvent(c.kind, c.x, c.y, ++this.seals);
           }
         }
       }

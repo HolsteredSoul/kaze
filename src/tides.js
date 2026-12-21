@@ -1,0 +1,340 @@
+// Chapters V–VII. Distances are world pixels. A span starts the next
+// landing a fixed distance beyond the lip of the previous one.
+(() => {
+  'use strict';
+
+  function makeLevel(stage) {
+    const platforms = [], checkpoints = [], pickups = [], springs = [], spikes = [];
+    const hints = [], vents = [], rings = [];
+    const start = {x: 250, y: 524};
+    let end = -180, floor, goal;
+
+    function platform(x, y, w, kind, dx = 0, dy = 0) {
+      const p = {x, y, w, kind, dx, dy, baseX: x, baseY: y,
+        active: true, shake: 0, rise: 0};
+      platforms.push(p);
+      return p;
+    }
+    function span(gap, y, w, kind = 'deck', dx, dy) {
+      floor = platform(end + gap, y, w, kind, dx, dy);
+      end = floor.x + w;
+    }
+    const tide = (gap, y, w, dy) => span(gap, y, w, 'tide', 0, dy);
+    const lift = (gap, y, dy) => span(gap, y, 340, 'lift', 0, dy);
+    const slide = (gap, y, w, dx, dy) => span(gap, y, w, 'moving', dx, dy);
+    const crack = (gap, y, w) => span(gap, y, w, 'falling');
+    const save = (offset = 112) => checkpoints.push({x: floor.x + offset, y: floor.y, active: false});
+    const hint = (kind, x = end - 540) => hints.push({x, kind});
+    const light = (offset, y, kind = 'mote') => pickups.push({kind, x: end + offset, y, active: true});
+    const height = () => floor.kind === 'lift' ? floor.y - floor.dy : floor.y;
+    function arc() {
+      const y = height();
+      light(45, y - 160);
+      light(99, y - 181);
+      light(153, y - 161);
+    }
+    function wind(n = 0) {
+      const y = height() - 177;
+      if (!n) {
+        for (let i = 0; i < 5; i++) light(102 + 54 * i, y);
+        return;
+      }
+      for (let i = 0; i <= n; i++) {
+        const step = i * 250, row = y - 35 * i;
+        light(step + 125, row);
+        light(step + 185, row);
+        if (i < n) light(step + 290, row + 20, 'crystal');
+      }
+    }
+    // A small extra roof above the main route. One more jump on top
+    // reaches the seal. The pier underneath catches a missed landing.
+    function split() {
+      const y = floor.y;
+      platform(end + 153, y - 110, 174, 'falling');
+      light(415, y - 286, 'seal');
+      span(139, y + 24, 620);
+    }
+    function reachSeal() {
+      light(333, floor.y - 174, 'seal');
+      span(190, floor.y + 48, 488);
+    }
+    function spring(seal = false) {
+      const y = floor.y;
+      springs.push({x: end - 55, y, w: 88});
+      light(-7, y - 244);
+      light(37, y - 309);
+      light(81, y - 344);
+      if (seal) light(307, y - 339, 'seal');
+    }
+    function vent(offset, tall = false, phase = 0) {
+      const x = floor.x + offset, y = floor.y;
+      vents.push({x, y, w: 74, h: tall ? 208 : 91, height: 0, warn: 0, phase});
+      if (!tall) {
+        for (const side of [-1, 0, 1]) light(x - end + side * 54, y - 181 + side * side * 20);
+      }
+    }
+    function bridge(n, gap, y) {
+      const r = {x: end + 210, y: floor.y - 170, r: 58, lit: false, at: -1};
+      rings.push(r);
+      wind(n);
+      span(gap, y, 460, 'bridge');
+      floor.ring = r;
+      floor.active = false;
+    }
+    function finish(gap, y) {
+      span(gap, y, 1100);
+      goal = {x: floor.x + 360, y};
+    }
+
+    span(0, start.y, 720);
+    if (stage === 4) {
+      // The Bellwater. The wave train leads into the first rising bell.
+      hint('tide', 250);
+      arc(); tide(162, 482, 260, 47);
+      span(150, 467, 360);
+      wind(); span(361, 529, 335);
+      hint('lift', end - 288);
+      lift(179, 560, 160);
+      arc(); span(149, 328, 340); save();
+
+      tide(188, 423, 244, 53);
+      tide(130, 461, 260, 55);
+      span(155, 495, 352); split();
+      arc(); span(167, 449, 320);
+      wind(); span(368, 523, 382); save();
+
+      // Short notes alternate with two long flights over the water.
+      arc(); crack(156, 443, 216);
+      tide(146, 481, 234, 55);
+      lift(148, 552, 165);
+      wind(); span(369, 373, 348);
+      span(174, 445, 320); reachSeal();
+      tide(170, 495, 255, 70);
+      span(142, 540, 396); save();
+
+      // A crystal arc, a floating staircase and a broken jetty.
+      hint('chain', end - 382);
+      wind(1); span(571, 490, 315);
+      tide(161, 439, 247, 50);
+      crack(157, 461, 231);
+      lift(164, 543, 166);
+      arc(); span(171, 310, 286);
+      tide(190, 398, 245, 54);
+      span(158, 488, 335);
+      arc(); span(154, 555, 392); save();
+
+      spring(true); span(181, 357, 383);
+      tide(179, 454, 252, 62);
+      tide(138, 486, 248, 51);
+      span(166, 518, 413);
+      wind(1); span(592, 470, 316);
+      tide(166, 500, 255, 60);
+      span(146, 556, 392); save();
+
+      // One last cascade of rising bells.
+      lift(163, 570, 154);
+      arc(); span(154, 334, 302);
+      crack(189, 414, 213);
+      tide(154, 480, 245, 65);
+      lift(152, 546, 171);
+      wind(); finish(374, 365);
+    } else if (stage === 5) {
+      // Furnace Peak. Low vents can be jumped even at full pressure.
+      hint('vent', 250);
+      arc(); span(181, 464, 695); vent(305);
+      arc(); crack(164, 386, 225);
+      span(175, 469, 750); vent(354, true, .4);
+      span(171, 520, 413); save();
+
+      slide(145, 453, 242, 48, 0);
+      span(163, 413, 752); vent(321, false, .68);
+      reachSeal();
+      wind(); span(368, 486, 820); vent(334, true, .22);
+      crack(165, 406, 197);
+      span(182, 504, 440); save();
+
+      // Two piston decks and a pair of alternating furnaces.
+      arc(); slide(156, 442, 240, 0, 52);
+      slide(138, 478, 254, 48, 0);
+      span(143, 520, 833); vent(286); vent(619, true, 1.5);
+      spring(); span(206, 318, 294);
+      crack(190, 415, 242);
+      span(175, 492, 469); save();
+      split();
+
+      arc(); span(173, 449, 800); vent(330, true);
+      wind(); span(372, 427, 735); vent(305, false, 1.42);
+      slide(145, 469, 253, 51, 0);
+      span(158, 550, 389); save();
+      spring(true); span(176, 331, 406);
+
+      // The narrow hot pass.
+      wind(); span(368, 406, 704); vent(316);
+      crack(186, 488, 224);
+      span(159, 545, 829); vent(304, true, .4); vent(580, true, 2.06);
+      slide(147, 480, 241, 0, 48);
+      span(151, 495, 405); save();
+
+      wind(1); span(581, 472, 782); vent(335);
+      crack(159, 391, 214);
+      crack(169, 463, 222);
+      span(178, 529, 780); vent(340, true, .2);
+      spring(); span(202, 316, 295);
+      wind(); finish(390, 362);
+    } else {
+      // Starfall. Traverse a succession of longer lines of suspended stars.
+      hint('chain', 250);
+      wind(1); span(575, 465, 398);
+      arc(); slide(153, 402, 234, 0, 49);
+      span(152, 460, 413); reachSeal();
+      wind(); span(386, 542, 420); save();
+
+      wind(2); span(804, 482, 387);
+      arc(); crack(155, 412, 220);
+      span(186, 488, 311);
+      slide(170, 509, 227, 47, 0);
+      span(149, 569, 393); save();
+      spring(true); span(196, 364, 393);
+      wind(); span(371, 425, 295);
+      arc(); span(176, 512, 433); save();
+
+      // Rapid alternation between long air lines and short landings.
+      wind(1); crack(596, 461, 235);
+      crack(183, 516, 223);
+      span(172, 556, 438);
+      wind(2); span(839, 536, 437); save();
+      arc(); span(164, 466, 374);
+      split();
+      wind(1); span(597, 431, 353);
+      slide(158, 475, 257, 0, 56);
+      span(168, 557, 412); save();
+
+      // The long comet, with a safe stop before and after.
+      wind(3); span(1077, 432, 403);
+      arc(); crack(172, 366, 188);
+      span(177, 451, 334);
+      wind(); span(401, 535, 429); save();
+
+      // Each ring ignites the bridge ahead and remains lit across retries.
+      hint('ring', end - 500);
+      bridge(0, 375, 493);
+      bridge(1, 583, 454);
+      bridge(2, 817, 403);
+      arc(); finish(157, 327);
+    }
+
+    return {start, platforms, checkpoints, pickups, hints, spikes, springs, vents, rings,
+      goal, width: goal.x + 630, motes: pickups.filter(c => c.kind === 'mote').length};
+  }
+
+  // Below the first tide train, the families can pull two skiffs together.
+  // Without them the courier has to jump between two narrow bell buoys.
+  // The dragon instead leaves a path above the train, out of reach of an
+  // ordinary jump from the first lantern. All three rejoin before the seal.
+  function crossing(g) {
+    const c = g.crossing;
+    c.platforms = [];
+    function bell(x, y, w, marker = x + w / 2) {
+      const deck = {x, y, w, baseX: x, baseY: y, kind: 'crossing', active: true};
+      c.platforms.push(deck);
+      c.targets.push({x: marker, y: y - 32, kind: 'bell', action: 'land', deck});
+    }
+    if (c.helped && c.aid === 'gale') {
+      c.route = 'mist';
+      bell(3530, 286, 190);
+      bell(3790, 218, 195);
+    } else if (c.helped) {
+      c.route = 'ferry';
+      bell(3176, 608, 449, 3390);
+      bell(3625, 608, 390, 3695);
+    } else {
+      c.route = 'buoys';
+      bell(3176, 636, 324, 3390);
+      bell(3625, 598, 360, 3740);
+    }
+  }
+
+  function raiseFerry(c, rise) {
+    const deck = c.platforms[1];
+    deck.rise = rise;
+    deck.y = deck.baseY + 120 * (1 - rise) ** 2;
+    deck.active = rise === 1;
+  }
+
+  function soundBells(g) {
+    const c = g.crossing;
+    const target = c.targets[c.progress];
+    if (c.route === 'ferry' && c.progress === 1 && !target.deck.active) {
+      // A dash off the first skiff can beat the winch. Finish the haul
+      // before the runner leaves the first deck, even on a late landing.
+      const close = g.player.x >= target.deck.x - 18;
+      raiseFerry(c, close ? 1 : Math.min(1, (g.time - c.at) / .34));
+    }
+    if (!target || g.standing !== target.deck) return;
+    c.at = g.time;
+    c.progress++;
+    c.signal = c.progress === c.targets.length;
+    g.onEvent(c.signal ? 'signal' : 'chime', target.x, target.y);
+  }
+
+  function reset(g) {
+    // An earned chime and its raised skiff survive a miss at the exit.
+    if (g.crossing?.route === 'ferry') raiseFerry(g.crossing, g.crossing.progress ? 1 : 0);
+    g.stars = g.stars || 0;
+    g.novaAt = g.novaAt ?? -1;
+    for (const s of g.level.platforms) {
+      if (s.ring) s.active = s.ring.lit;
+      if (s.kind === 'lift') {
+        s.rise = 0;
+        s.y = s.baseY;
+      }
+    }
+  }
+
+  function move(g, s, dt) {
+    if (s.kind === 'tide') {
+      s.y = s.baseY + s.dy * Math.sin(1.92 * g.time - s.baseX * .004);
+    } else {
+      // The buoy holds its crest for a rider. It sinks slowly once released.
+      if (s === g.standing) {
+        if (s.rise === 0) g.onEvent('bell', s.x + s.w / 2, s.y);
+        s.rise = Math.min(1, s.rise + dt / .38);
+      } else s.rise = Math.max(0, s.rise - dt / 1.15);
+      s.y = s.baseY - s.dy * s.rise * s.rise * (3 - 2 * s.rise);
+    }
+    if (s === g.standing) g.player.y += s.y - s.prevY;
+  }
+
+  function step(g) {
+    const p = g.player;
+    if (g.crossing) soundBells(g);
+    for (const v of g.level.vents) {
+      // Each pulse has a visible warning, a rise and a cooling interval.
+      // Rendering and collision both use the same live flame height.
+      const t = (g.time + v.phase) % 2.8;
+      v.warn = t < .72 ? t / .72 : 0;
+      const height = v.h * Math.max(0, Math.min(1, (t - .72) / .12, (1.64 - t) / .24));
+      const dx = Math.abs(v.x - p.x);
+      if (!v.height && height > 0 && dx < 560) g.onEvent('vent', v.x, v.y);
+      v.height = height;
+      if (height > 8 && dx < v.w / 2 + 3 && p.y > v.y - height + 6 && p.y < v.y + 36) {
+        g.die();
+        return;
+      }
+    }
+
+    const ring = g.level.rings[g.stars];
+    if (!ring || !p.dashing || p.facing !== 1) return;
+    if (Math.abs(p.x - ring.x) > ring.r + 24 || Math.abs(p.y - 32 - ring.y) > ring.r + 26) return;
+    ring.lit = true;
+    ring.at = g.time;
+    for (const s of g.level.platforms) if (s.ring === ring) s.active = true;
+    g.onEvent('ring', ring.x, ring.y, ++g.stars);
+    if (g.stars === g.level.rings.length) {
+      g.novaAt = g.time;
+      g.onEvent('nova', ring.x, ring.y);
+    }
+  }
+
+  globalThis.KazeTides = {makeLevel, crossing, reset, move, step};
+})();

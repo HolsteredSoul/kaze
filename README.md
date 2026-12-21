@@ -1,12 +1,49 @@
-# KAZE • Path of the Fox
+# KAZE • The Lost Fleet
 
 [**Play in your browser**](https://holsteredsoul.github.io/kaze/)
 
-Run across the mountains, master the wind dash and free a dragon from three rooftop bindings. Play all four chapters with a keyboard, controller or touch screen.
+Run the mountain passes as Kaze, free the dragon and take the helm as Ren to guide the lost fleet home. Choose **Chapters → Try a path** to jump into the four routes from Dragon’s Wake to Ren’s ship.
 
 ![KAZE title artwork](art/title.webp)
 
-Open `index.html` locally in Chrome or Edge or use the hosted version above. Press **Enter** to start the journey, or choose **Dragon’s Wake** on the title screen to play the fourth chapter immediately. You can also reach it by clearing Moonlit Summit.
+Play with a keyboard, controller or touch screen. For offline play, download the project, extract it and open `index.html` in Chrome or Edge. The hosted game and local file keep progress separately.
+
+**Begin Journey** follows a courier and a message from a ship that disappeared a year ago. **Dragon’s Wake** starts the fourth chapter immediately. **Act II · The Bellwater** starts the expansion directly. All seven chapters and eight scenes work offline.
+
+Open **Chapters** for an instant start on any available stage. **Story scenes** replays unlocked scenes, including the epilogue after you return the fleet. The 44-second opening and homecoming tell their stories through movement, music and ambient sound. In the six 11-second interludes, Kaze, Ren and the dragon speak with [synthetic voices rendered locally using Kokoro-82M](#voices) and synchronized captions.
+
+Press P or the controller Menu button to pause a scene. Scrub along the bottom edge or use left and right to move five seconds at a time. Skip with Space, Enter, A on a controller or the on-screen button. The run timer starts after the scene.
+
+## The answering bell
+
+Choose **Chapters → Try a path** to start at Dragon’s Wake with any combination of the first two decisions. Play through Bellwater and take the helm as Ren. **Chapters → Play as Ren** takes you straight to his ship. Both free-play options leave journey choices, unlocks, records and ghosts alone.
+
+In the campaign, take the high path just after the first binding. With the families, use the lamps or the pennant and bells to guide them down. With the dragon, follow the smoking wick through the vents or dash through the gates to open the shutters. If you miss the high path you can still complete the chapter.
+
+The families bring skiffs to the first Bellwater crossing. The dragon reveals a high route through the mist. If you arrive alone, look for the bell buoys. Land on both marked decks to send a signal that gives Ren more room to throw a line.
+
+| At the helm | Action |
+| --- | --- |
+| Steer | Use A and D, the arrow keys, the stick, the D-pad or the two touch arrows. Keep between the gold lamps. |
+| Ride the wind | Release the sail button in the bright current for a burst of speed. |
+| Weather the squall | Hold Space, controller A or **Sail** on the touch screen to lower the sail before the wave hits. |
+| Rescue the boat | Pull alongside and hold the same button until the line catches. The rescued crew holds a steam vent shut in Furnace Peak. |
+| Answer Kaze | At the rail, release the button and tap twice. Take your time. |
+
+Ren’s turn comes once per journey after clearing Bellwater, before the harbor decision. Leaving mid-voyage makes **Continue as Ren** available from the title. The crossing restarts at the helm. **Pause → Skip crossing** moves on without a rescue. An earlier save stays on its existing course. Replaying Bellwater can start the voyage if it has never been played or skipped on this journey.
+
+## The red sash
+
+At the end of Jade Ascent, Kaze must decide how to use her brother’s festival sash. The choice opens a new challenge on the next stretch of the journey. After Moonlit Summit and The Bellwater you can switch paths or strengthen one you’ve followed before.
+
+| Path | How to play | What you gain |
+| --- | --- | --- |
+| Beacon | Touch a stranded paper crane and carry it safely to its lantern. | Each rescue protects your streak against one missed mote, then two or three as Beacon grows. You can hold three protections at once. |
+| Gale | Dash right through the center of a jade gate. Use crystals to chain dashes. | Pull in nearby motes for four, five or six seconds, depending on how often you chose Gale. |
+
+Your decisions shape the reunion. All eight full paths bring Ren home, with different details reflecting what you did along the way. Your final choice changes what appears above the harbor.
+
+If you leave a decision unanswered, **Choose Your Path** on the title screen brings it back. Replaying a chapter keeps earlier answers. **Chapters → New Journey** lets you start over and choose again after confirmation. You keep your records, gear, ghosts and unlocked chapters and scenes. Older saves and shortcuts leave skipped decisions open. Replay the relevant chapter to make one.
 
 ## Movement
 
@@ -35,37 +72,93 @@ For a faster finish, dash right into the oncoming fire just before impact. Stay 
 
 After the last binding breaks, race the dragon across the sunrise. Chain four dashes through three blue crystals for the high route. The lower balconies give you another way across.
 
+## Act II
+
+| Chapter | Technique |
+| --- | --- |
+| V · The Bellwater | Time jumps with the tide. The red bells rise when you land on them. Wait for the top before jumping. |
+| VI · Furnace Peak | Jump short jets. Stand clear of the warning bars until tall plumes die down. Watch the rhythm of paired vents. |
+| VII · Starfall | Dash through each golden ring to light its bridge. Touch a blue crystal to refill your dash. The bridges stay lit after a retry. |
+
 ## Challenges and saves
 
-Collect five consecutive gold motes to summon a fox spirit. At 15 and 30, the fox grows more tails. Pass a mote or die and the streak resets. Collect the whole trail in one streak to earn **Perfect trail**. The spirit never changes your physics.
+Collect 5 gold motes in a row to summon a paper crane. At 15 and 30 the flock grows to three and five. A death or an unprotected miss resets the streak. Earn **Perfect trail** by collecting the entire chapter in one streak.
 
-Chapters I–III have nine optional wind seals. Chapter IV has three required bindings. A direct victory in Dragon’s Wake saves your result and preserves your place in the first three chapters.
+Every chapter has three seals, including the three required bindings in Dragon’s Wake. Your best seal count per chapter adds to your rank. A replay can improve this record. Repeating an identical score earns no extra seals.
 
-Turn on the timer in the pause menu for a speed run, or set the pace to 75% for practice. The run clock counts time spent at the slower pace. A translucent fox can replay your fastest clear of five minutes or less. Toggle it from the pause menu after setting a record.
+| Seals | Reward |
+| ---: | --- |
+| 3 | The seal compass points toward a nearby uncollected seal. |
+| 6 | Lookout warns of spikes, fragile platforms and fire vents. |
+| 12 | Sun paper turns your cranes gold. |
+| 21 | Earn the Master courier title. |
+
+The rewards preserve the jump, dash and timing of every course. Direct play can unlock a later route while keeping **Continue** on the first unfinished chapter.
+
+Turn on the timer in the pause menu for a speed run, or set the pace to 75% for practice. The run clock counts time spent at the slower pace. A translucent ghost can replay your fastest clear of five minutes or less. Toggle it from the pause menu after setting a record.
 
 Use the same browser, profile and file location for consistent progress. The game carries forward chapter progress, settings and bests from earlier releases. Previous ghost paths used different movement and will be replaced when you set new personal bests. Lanterns save your place during the current attempt. If browser storage is blocked, the game is still playable for the session.
 
-## Project
+## Build and test
 
-Use `node build.cjs` to create a portable copy at `outputs/KAZE.html`. All twelve images, game code and audio synthesis are embedded. Only the HTML file is needed to play offline.
+The game runs directly from the root of the main branch on GitHub Pages. Run `node build.cjs` with Node.js 24 to make a portable copy at `outputs/KAZE.html`. It includes all 38 images, game code, music and voices. You can take that one file offline.
 
-The hosted game uses GitHub Pages from the root of the main branch. It runs as static HTML, JavaScript and Canvas 2D. Saves stay in the current browser. The online and offline versions have separate save slots.
-
-### Check the game
-
-Run the gameplay checks with Node.js 24 from the project root.
+Run these gameplay checks from the project root.
 
 ```sh
 node tests/route.cjs
 node tests/dragon.cjs
 node tests/counter.cjs
-node tests/ghost.cjs
-node build.cjs
+node tests/tides.cjs
+node tests/paths-graph.cjs
+node tests/paths-world.cjs
+node tests/journeys.cjs
+node tests/crossing.cjs
+node tests/escort.cjs
+node tests/ren.cjs
+node tests/ren-rescue.cjs
 ```
 
-With Playwright and Chrome installed, run the browser checks against the portable build.
+With Playwright and Chrome installed, check input, story playback and the branching voyage in the portable build.
 
 ```sh
 node tests/browser.cjs outputs/KAZE.html
 node tests/input.cjs outputs/KAZE.html
+node tests/story.cjs outputs/KAZE.html
+node tests/playback.cjs outputs/KAZE.html
+node tests/choices.cjs outputs/KAZE.html
+node tests/viii.cjs outputs/KAZE.html
+node tests/viii-controls.cjs outputs/KAZE.html
+node tests/rehearsal.cjs outputs/KAZE.html
 ```
+
+## Artwork and sound
+
+The scenery and painted sequences use ImageGen artwork. Blender rendered the guardian’s ward. Canvas 2D draws the action, and Web Audio plays the music and sound effects.
+
+## Voices
+
+The six interludes use synthetic voices for Kaze, Ren and the dragon.
+The opening and epilogue use only music and ambient sound. All lines were rendered
+locally from the game's script, using blends of the model's stock
+[English voice presets](https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md).
+No actor recorded these lines. No reference recording, custom clone or
+impersonation was used.
+
+| Role | Preset blend | Direction |
+| --- | --- | --- |
+| Kaze | 65% `af_heart`, 35% `af_bella` | Quiet observations and urgent calls |
+| Ren | 65% `am_puck`, 35% `am_michael` | A message from the missing fleet |
+| Dragon | 65% `bm_george`, 35% `bm_fable` | Lower register with a quiet second pitch and echoes |
+
+Hexgrad's [Kokoro-82M v1.0 model card](https://huggingface.co/hexgrad/Kokoro-82M)
+lists the model under [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0)
+and credits [Koniwa, TNC](https://github.com/koniwa/koniwa)
+([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)) and
+[SIWIS](https://datashare.ed.ac.uk/handle/10283/2353)
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) among its training sources.
+[Kokoro ONNX](https://github.com/thewh1teagle/kokoro-onnx) lists its inference
+wrapper under MIT. The renderer uses eSpeak NG for phonemes and FFmpeg for
+sound processing and MP3 encoding. Only the rendered speech and timing data
+ship in the game. The model, presets, synthesis software and training files
+are absent from the playable build.

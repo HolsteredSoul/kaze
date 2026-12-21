@@ -3,28 +3,28 @@
   'use strict';
   const $=id=>document.getElementById(id);
   const frame=$('frame'),canvas=$('world'),paper=$('paper'),veil=$('veil');
-  const names=['Jade Ascent','Ember Citadel','Moonlit Summit','Dragon’s Wake'];
-  const numeral=['I','II','III','IV'],finalStage=3,step=1/120,testing=location.hash==='#test';
+  const names=KazePaths.chapters.map(c=>c.name);
+  const landscapes=KazePaths.chapters.map(c=>c.art);
+  const numeral=KazePaths.chapters.map(c=>c.numeral);
+  const dragon=3,finalStage=names.length-1,epilogue=names.length,step=1/120,testing=location.hash==='#test';
   const audio=new KazeAudio(),images={},pressed=new Map(),taps=new Map(),fingers=new Map();
   const icon=(id,cls='')=>'<svg class="'+cls+'"><use href="#i-'+id+'"/></svg>';
   const text=(el,value)=>{if(el.textContent!==value)el.textContent=value};
   const button=(id,label,css='link')=>'<button class="'+css+'" data-action="'+id+'">'+label+'</button>';
   const stamp=t=>Math.floor(t/60)+':'+String(Math.floor(t)%60).padStart(2,'0')+'.'+String(Math.floor(t*100)%100).padStart(2,'0');
-  const prefs={unlocked:0,bests:names.map(()=>null),mute:false,clock:false,slow:false,ghost:true};
-  try{
-    const p=JSON.parse(localStorage.getItem('kaze.v1'));
-    if(p&&Array.isArray(p.bests)&&[3,4].includes(p.bests.length)&&[0,1,2,3].includes(p.unlocked)){
-      prefs.unlocked=p.unlocked;
-      p.bests.forEach((r,i)=>{
-        if(r&&Number.isFinite(r.time)&&Number.isInteger(r.motes)&&Number.isInteger(r.seals))prefs.bests[i]=r;
-      });
-      // Old saves capped progress at III, even after clearing the summit.
-      if(p.bests.length===3&&prefs.bests[2])prefs.unlocked=finalStage;
-      for(const k of ['mute','clock','slow','ghost'])prefs[k]=p[k]===true;
-    }
-  }catch{}
-  const journeyComplete=()=>prefs.unlocked===finalStage&&!!prefs.bests[finalStage];
-  const locked=i=>i!==finalStage&&i>prefs.unlocked;
+  let saved;
+  try{saved=JSON.parse(localStorage.getItem('kaze.v1'))}catch{}
+  let prefs=KazeJourneys.load(saved);
+  const journeyComplete=()=>KazeJourneys.next(prefs)===null;
+  const locked=i=>KazeJourneys.locked(prefs,i);
+  const choices=KazeChoices.create($('choices'),choose);
+  let fork=null,trial=null;
+  const totalSeals=()=>prefs.bests.reduce((n,r)=>n+(r?.seals||0),0);
+  let earned=totalSeals(),movie=null,ren=null,freeSail=false;
+  const active=()=>mode==='play'||mode==='ren';
+  const jumpKey=document.querySelector('#touch [data-press=jump]');
+  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+  const pendingRen=()=>KazePaths.renPending(prefs.paths);
   function store(){try{localStorage.setItem('kaze.v1',JSON.stringify(prefs))}catch{}}
   let mode='title',game,scene,fromGuide='title',lastTime=0,acc=0,raf=0;
   let touch=matchMedia('(pointer:coarse)').matches,notifyUntil=0,lastHint='',lastSeals=-1;
@@ -38,12 +38,21 @@
     frames++;
     if(now-windowStart<1950)return;
     const fps=(frames-1)*1000/(now-windowStart);
+    // A quiet approach between duels is a poor predictor of the next
+    // lightning column. Keep the lighter buffer until the last binding.
+    if(ren){
+      if(fps<46&&canvas.width>1024){ceiling=.8;resize()}
+      frames=late=windowStart=0;
+      return;
+    }
+    const fighting=game.boss?.free<0;
     if(fps<54||late>frames*.1){
       good=0;
       if(canvas.width>1280){ceiling=1;resize()}
+      else if(fighting&&canvas.width>1024){ceiling=.8;scene.enhance=false;resize()}
       else if(scene.enhance)scene.enhance=false;
       else if(fps<46&&canvas.width>1024){ceiling=.8;resize()}
-    }else if(fps>58&&late<frames*.04&&++good>=2){
+    }else if(!(fighting&&ceiling<1)&&fps>58&&late<frames*.04&&++good>=2){
       if(!scene.reduced)scene.enhance=true;
       if(ceiling<1){ceiling=1;resize()}
       good=0;
@@ -58,7 +67,7 @@
     const w=Math.round(1280*factor);
     if(canvas.width!==w){
       canvas.width=w;canvas.height=Math.round(720*factor);
-      if(scene)scene.draw();
+      if(movie)drawMovie();else if(ren)drawRen();else if(scene)drawCourse();
     }
   }
   resize();window.addEventListener('resize',()=>{ceiling=1.5;resize()});
@@ -92,17 +101,23 @@
   }
   function setMode(next){
     clearInput();mode=next;
-    const inLevel=!['title','chapters'].includes(next)&&(next!=='guide'||fromGuide==='pause');
-    frame.dataset.mode=next;frame.classList.toggle('playing',inLevel);
-    $('tools').style.paddingRight=inLevel&&next!=='play'?'52px':'';
-    $('hud').hidden=!inLevel;$('title').hidden=next!=='title';$('pause').hidden=next!=='play';
-    veil.hidden=next==='play'||next==='title';
-    $('touch').hidden=!touch||mode!=='play';
-    $('begin').textContent=journeyComplete()?'Play Again':prefs.unlocked?'Continue':'Begin Journey';
-    if(next==='play'){disconnected=false;lastTime=acc=frames=late=windowStart=0;requestFrame()}
+    const inLevel=!['title','chapters','gallery','paths','renew'].includes(next)&&
+      (next!=='choice'||!!game)&&(next!=='guide'||fromGuide==='pause');
+    frame.dataset.mode=next;frame.classList.toggle('sailing',!!ren);frame.classList.toggle('playing',inLevel);
+    $('tools').style.paddingRight=inLevel&&!active()?'52px':'';
+    $('cinema').hidden=$('filmPause').hidden=next!=='story';
+    if(next!=='choice')choices.hide();
+    $('hud').hidden=!inLevel||['story','choice','clear','win','trial'].includes(next);
+    $('title').hidden=next!=='title';$('pause').hidden=!active();
+    veil.hidden=['play','ren','story','title','choice'].includes(next);
+    $('touch').hidden=!touch||!active();
+    $('begin').textContent=pendingRen()?'Continue as Ren':KazePaths.pending(prefs.paths)!==null?'Choose Your Path':
+      journeyComplete()?'New Journey':KazeJourneys.next(prefs)?'Continue':'Begin Journey';
+    if(next==='story'){lastTime=0;requestFrame()}
+    if(active()){disconnected=false;lastTime=acc=frames=late=windowStart=0;requestFrame()}
     audio.pause(document.hidden||next==='pause'||(next==='guide'&&fromGuide==='pause'));
     if(veil.hidden)paper.replaceChildren();
-    if(hasPad&&next!=='play')menuMove(1);
+    if(hasPad&&!['play','ren','story','choice'].includes(next))menuMove(1);
   }
   function dialog(type,tag,title,inside){
     paper.innerHTML='<div class="eyebrow">'+tag+'</div><h2 id="heading">'+title+'</h2>'+inside;
@@ -116,7 +131,7 @@
     const attack=screen?icon('blade'):key(hasPad?labels.attack:'X or J');
     const run=screen?'← →':hasPad?key('Stick'):key('A')+key('D');
     dialog('guide',hasPad?controllerName+' controls':'Field guide','How to Play',
-      '<p class="instructions">Lanterns save your place. Collect five motes in a row to summon a fox. Keep the streak going for extra tails at 15 and 30.</p>'+
+      '<p class="instructions">Lanterns save your place. Collect 5, 15 or 30 motes in a row to grow your flock of paper cranes. Seals unlock permanent courier gear.</p>'+
       '<div class="guide">'+
       '<div><b>'+run+'</b>'+(hasPad?'Tilt to move or use the D-pad':'Run left or right'+(screen?'':' · or ← →'))+'</div>'+
       '<div><b>'+jump+'</b>Hold to jump higher</div>'+
@@ -130,50 +145,198 @@
       '<p class="counter"><strong>Risky counter</strong> '+(hasPad?'Dash right through fire just before impact for double damage. Tap '+key(labels.dash)+' or jump and tap '+jump+' again while low.':'Jump just before impact, then tap '+jump+' again while low. Dash right through fire for double damage.')+'</p></div>'+
       button('back',(hasPad?key(labels.back):icon('back'))+' Back','back'));
   }
-  function showChapters(){
+  function showChapters(sailed=''){
+    trial=null;
     const row=names.map((name,i)=>{
       const r=prefs.bests[i];
-      const status=locked(i)?icon('lock')+' Clear chapter '+numeral[i-1]:r?icon('seal')+r.seals+'/3 &nbsp; '+icon('star')+r.motes+' &nbsp; '+stamp(r.time):i===finalStage?icon('blade')+' Free the dragon':'Play chapter';
-      return '<button class="stage" '+(locked(i)?'disabled':'')+' data-action="stage-'+i+'"><img alt="" src="'+images[['day','dusk','moon','storm'][i]].src+'"><b>'+numeral[i]+' · '+name+'</b><small>'+status+'</small></button>'
+      const status=locked(i)?icon('lock')+' Clear chapter '+numeral[i-1]:r?icon('seal')+r.seals+'/3 &nbsp; '+icon('star')+r.motes+' &nbsp; '+stamp(r.time):
+        i===dragon?icon('blade')+' Free the dragon':i===4?'Start Act II':'Play chapter';
+      return '<button class="stage" '+(locked(i)?'disabled':'')+' data-action="stage-'+i+'"><img alt="" src="'+images[landscapes[i]].src+'"><b>'+numeral[i]+' · '+name+'</b><small>'+status+'</small></button>';
     }).join('');
-    dialog('chapters','Path of the Fox','Chapters','<div id="levels">'+row+'</div>'+button('title',icon('back')+' Back','back'));
+    dialog('chapters',KazeEquipment.rank(earned)+' · '+earned+' / 21 seals','Chapters','<div class="chapterGrid"><div id="levels">'+row+'</div>'+
+      button('gallery','<img alt="" src="'+images.fleet.src+'"><b>Story scenes</b><small>Watch the journey</small>','stage archive')+'</div>'+
+      button('rehearse','<img alt="" src="'+images.storm.src+'"><span>Try a path<small>Dragon’s Wake to Ren</small></span>','renLink tryLink')+
+      button('ren','<img alt="" src="'+images.send.src+'"><span>Play as Ren<small>'+(sailed||'At the helm · Free play')+'</small></span>','renLink')+
+      '<div class="chapterFoot">'+button('title',icon('back')+' Back','back')+KazeEquipment.summary(earned)+
+      (prefs.clears?button('renew','New Journey','back'):'')+'</div>');
   }
+  // Rehearsals use the real graph without committing decisions, bests or ghosts.
+  const rehearsals={
+    bb:['The lamp steps','Wicks · Families','Land on all three lamps above the fire.','dusk'],
+    gb:['The pennant','Sash · Families','Reach the red flag and dash through both bells.','tide'],
+    bg:['The rising smoke','Wicks · Dragon','Follow the smoke. Dash through both vents.','storm'],
+    gg:['The shutters','Sash · Dragon','String together three high wind gates.','stars']
+  };
+  function showPaths(){
+    trial=null;
+    const tiles=Object.entries(rehearsals).map(([id,[name,line,detail,key]])=>
+      button('try-'+id,'<img alt="" src="'+images[key].src+'"><span><small>'+line+'</small><b>'+name+'</b>'+detail+'</span>','tryRoute'));
+    dialog('paths','Free play · Progress stays separate','The answering bell',
+      '<p class="trail">Dragon’s Wake &nbsp; → &nbsp; Bellwater &nbsp; → &nbsp; Ren’s ship</p>'+
+      '<p class="pathTip">Take the high path just after the first binding. Who will you help?</p>'+
+      '<div class="pathGrid">'+tiles.join('')+'</div>'+button('chapters',icon('back')+' Chapters','back'));
+  }
+  function rehearse(id){
+    if(!rehearsals[id])return;
+    let paths=KazePaths.normalize(null);
+    for(const [s,i] of [[0,0],[2,1]]){
+      paths=KazePaths.choose(KazePaths.finish(paths,s),s,id[i]==='b'?'beacon':'gale');
+    }
+    trial={id,paths};
+    start(dragon);
+  }
+  function trialResult(){
+    const world=KazePaths.world(trial.paths,7);
+    const wake=game.stage===dragon;
+    const hint=world.helped?(world.aid==='gale'?'Jump and dash into the high mist.':'Run off the edge onto the family boats.'):'Land on the bell buoys to send a signal.';
+    const detail=wake?[KazeBeats.result(dragon,world),hint]:
+      [KazeBeats.result(dragon,world),KazeBeats.result(4,world),world.answered?KazeBeats.ending(world):'Ren’s crossing skipped.'];
+    dialog('trial','Free play · '+rehearsals[trial.id][0],wake?'The Dragon Is Free':world.answered?'Two knocks':'The answering bell',
+      '<div class="trailEcho">'+detail.filter(Boolean).map(s=>'<p>'+s+'</p>').join('')+'</div>'+
+      (wake?button('trial-next','Sail to Bellwater','brush')+button('restart','Retry Dragon’s Wake'):'')+
+      button('rehearse','Try another path',wake?'link':'brush')+button('chapters','Chapters'));
+  }
+  const sceneOpen=i=>i===epilogue?!!prefs.bests[finalStage]:!locked(i);
+  function gallery(){
+    const shots=[...KazePaths.chapters.map(c=>c.sceneArt),'home'];
+    const cards=KazeStory.pages.map(([name],i)=>{
+      const open=sceneOpen(i);
+      const thumbnail=!open?images.stars:shots[i]==='title'?$('painting'):images[shots[i]];
+      return '<button class="stage" '+(open?'':'disabled')+' data-action="scene-'+i+'"><img alt="" src="'+thumbnail.src+'"><b>'+
+        (open?name:'Unrevealed')+'</b><small>'+(open?'▶ &nbsp; '+(i===epilogue?'Epilogue':'Chapter '+numeral[i]):icon('lock')+' Clear chapter '+numeral[i-1])+'</small></button>';
+    });
+    dialog('gallery','The Lost Fleet','Story scenes','<div class="chapterGrid">'+cards.join('')+'</div>'+button('chapters',icon('back')+' Chapters','back'));
+  }
+  function story(i,after){
+    if(!sceneOpen(i))return;
+    movie={i,after,t:0,duration:KazeStory.duration(i),outcome:KazePaths.outcome(prefs.paths),
+      paused:false,blurred:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches};
+    text($('sceneNumber'),i===epilogue?'Epilogue':'Chapter '+numeral[i]);
+    text($('sceneName'),KazeStory.pages[i][0]);
+    $('storySeek').max=movie.duration;
+    setMode('story');syncMovie();
+  }
+  const heldMovie=()=>document.hidden||movie.paused||movie.blurred;
+  function syncMovie(){
+    lastTime=0;
+    const hold=heldMovie();
+    if(hold||prefs.mute)KazeStory.stop();
+    if(!hold)audio.story(movie.i,movie.t);
+    audio.pause(hold);
+    if(!hold)requestFrame();
+    $('filmPause').innerHTML=icon(movie.paused?'play':'pause');
+    $('filmPause').setAttribute('aria-label',movie.paused?'Resume scene':'Pause scene');
+    $('filmPause').title=movie.paused?'Resume scene (P)':'Pause scene (P)';
+    drawMovie();
+  }
+  function drawMovie(){
+    const {i,t,duration,reduced,outcome}=movie;
+    KazeStory.draw(canvas,images,i,t,reduced,outcome);
+    text($('caption'),KazeStory.caption(i,t,outcome));
+    text($('skipKey'),hasPad?labels.jump:touch?'Tap':'Space');
+    $('storySeek').value=t;
+    $('storySeek').style.setProperty('--played',t/duration*100+'%');
+    if(!heldMovie()&&!prefs.mute)KazeStory.sync(audio.ctx,audio.master,i,t,outcome);
+  }
+  function endMovie(cancel=false){
+    if(!movie)return;
+    const {i,after}=movie;
+    KazeStory.stop();movie=null;
+    if(after==='gallery'){audio.stage(0);gallery()}
+    else if(after==='ending'){audio.stage(finalStage);audio.sfx('win');results()}
+    else if(cancel)doAction('title');
+    else start(i);
+  }
+  function seekStory(seconds){
+    if(!movie)return;
+    KazeStory.stop();
+    movie.t=Math.max(0,seconds);
+    if(movie.t>=movie.duration)endMovie();
+    else syncMovie();
+  }
+  $('storySeek').addEventListener('input',e=>seekStory(e.target.valueAsNumber));
   function pause(){
     const restore=mode==='pause'&&hasPad&&document.activeElement?.dataset.action;
-    dialog('pause',disconnected?'Controller disconnected':'Chapter '+numeral[game.stage]+' · '+names[game.stage],'Paused',
+    if(ren){
+      const steer=hasPad?'Stick or D-pad':touch?'Arrows':'A / D or ← →';
+      const key=hasPad?labels.jump:touch?'Sail':'Space';
+      const rescue=touch?'Hold Line beside the boat to tow it.':'Hold it beside the boat to throw a line.';
+      dialog('pause',disconnected?'Controller disconnected':freeSail?'Ren · Free play':'The answering bell','At the helm',
+        '<p class="helmHelp">'+steer+' to steer. Hold '+key+' to lower the sail in squalls. Release to catch the wind. '+rescue+' At the rail, tap '+(touch?'Knock':key)+' twice.</p>'+
+        button('resume','Resume','brush')+button('restart','Restart crossing')+
+        button('ren-skip',freeSail?'Back to Chapters':'Skip crossing')+button('title','Title Screen')+
+        '<div class="options"><button data-action="slow" aria-pressed="'+prefs.slow+'">Pace '+(prefs.slow?'75%':'100%')+'</button>'+
+        '<button data-action="sound" aria-pressed="'+!prefs.mute+'">Sound '+(prefs.mute?'off':'on')+'</button></div>');
+    }else dialog('pause',disconnected?'Controller disconnected':'Chapter '+numeral[game.stage]+' · '+names[game.stage],'Paused',
       button('resume','Resume','brush')+button('restart','Restart Chapter')+button('guide','How to Play')+button('title','Title Screen')+
-      (game.ghost?.available?button('ghost','Best ghost '+(prefs.ghost?'on':'off'),'alt'):'')+
+      (!trial&&game.ghost?.available?button('ghost','Best ghost '+(prefs.ghost?'on':'off'),'alt'):'')+
       '<div class="options"><button data-action="clock" aria-pressed="'+prefs.clock+'">Timer '+(prefs.clock?'on':'off')+'</button>'+
       '<button data-action="slow" aria-pressed="'+prefs.slow+'">Pace '+(prefs.slow?'75%':'100%')+'</button>'+
       '<button data-action="sound" aria-pressed="'+!prefs.mute+'">Sound '+(prefs.mute?'off':'on')+'</button></div>');
     if(restore)paper.querySelector('[data-action="'+restore+'"]')?.focus();
   }
   function finish(){
-    const {stage:i,seals,motes,deaths}=game,old=prefs.bests[i];
-    const last=i===finalStage;
-    // Best times include the real play time spent in assisted pace.
-    const elapsed=game.clock;
-    if(!old||elapsed<old.time)game.ghost?.save();
-    const streak=Math.max(game.bestStreak,Number.isInteger(old?.streak)?old.streak:0);
-    prefs.bests[i]={seals:Math.max(seals,old?.seals||0),motes:Math.max(motes,old?.motes||0),time:Math.min(elapsed,old?.time||Infinity),streak};
-    // A standalone victory records the fight without skipping any story chapters.
-    if(!last)prefs.unlocked=Math.max(prefs.unlocked,i+1);
+    const {stage:i,seals,motes,deaths,bestStreak,clock:time}=game,old=prefs.bests[i];
+    if(trial){
+      trial.paths=KazePaths.finish(trial.paths,i,{world:game.crossing,path:game.path});
+      if(i===4)startRen(false);else trialResult();
+      return;
+    }
+    if(!old||time<old.time)game.ghost?.save();
+    prefs=KazeJourneys.finish(prefs,i,{motes,seals,deaths,bestStreak,time,path:game.path,world:game.crossing});
+    earned=totalSeals();
     store();
-    const sealsTotal=prefs.bests.reduce((n,r)=>n+(r?.seals||0),0);
-    const list=[['Time',stamp(elapsed)],['Motes',motes+'/'+game.level.motes],[last?'Bindings':'Seals',seals+'/3'],['Retries',deaths]];
+    if(i===finalStage)story(epilogue,'ending');
+    else if(i===4&&pendingRen())startRen(false);
+    else if(KazePaths.decision(prefs.paths,i))askChoice(i);
+    else results();
+  }
+  function askChoice(i){
+    fork=i;
+    setMode('choice');
+    choices.show(KazePaths.decision(prefs.paths,i));
+  }
+  function choose(id){
+    if(mode!=='choice')return;
+    prefs=KazeJourneys.choose(prefs,fork,id);
+    store();
+    if(game)results();
+    else if(journeyComplete())doAction('title');
+    else doAction('begin');
+  }
+  function renew(){
+    dialog('renew','The Lost Fleet','Start a new journey?',
+      '<p class="instructions">Return to Jade Ascent and choose a new path. This replaces your current choices. You keep all unlocked chapters, scenes, equipment, ghosts and records.</p>'+
+      button('reset','Start New Journey','brush')+button('title','Keep Current Journey'));
+  }
+  function results(){
+    const {stage:i,seals,motes,deaths,path}=game;
+    const last=i===finalStage,outcome=KazePaths.outcome(prefs.paths);
+    const list=[['Time',stamp(game.clock)],['Motes',motes+'/'+game.level.motes],[i===dragon?'Bindings':'Seals',seals+'/3'],['Retries',deaths]];
+    if(path)list.push([path.route==='beacon'?'Cranes rescued':'Gates cut',path.count+'/'+path.total]);
     const tag=last&&journeyComplete()?'Journey complete':'Chapter '+numeral[i]+' complete';
-    dialog(last?'win':'clear',tag,last?'The Dragon Is Free':names[i],
+    const next=KazePaths.effects(prefs.paths,Math.min(i+1,finalStage));
+    const onward=next.route==='neutral'?'':(next.route==='beacon'?'Beacon':'Gale')+' '+numeral[next.strength-1];
+    dialog(last?'win':'clear',tag,last?outcome.title:i===dragon?'The Dragon Is Free':names[i],
+      (last?'<p class="epilogue"></p>':'')+'<p class="echo" hidden></p>'+
       '<div class="results">'+list.map(([label,n])=>'<div><small>'+label+'</small>'+n+'</div>').join('')+'</div>'+
-      '<p class="instructions">'+(game.bestStreak===game.level.motes?'Perfect trail': 'Mote streak '+game.bestStreak+' · Best '+streak)+
-      (last?' · '+(sealsTotal===12?'All 12 seals restored.':sealsTotal+' of 12 seals restored.'):'')+'</p>'+
-      button(last?'title':'next',last?'Title Screen':'Next Chapter','brush')+button('restart','Replay Chapter')+button('chapters','Chapters'));
+      '<p class="instructions">'+(game.bestStreak===game.level.motes?'Perfect trail':'Mote streak '+game.bestStreak+' · Best '+prefs.bests[i].streak)+
+      ' · '+KazeEquipment.rank(earned)+' · '+earned+' / 21 seals</p>'+KazeEquipment.summary(earned)+
+      button(last?'title':'next',last?'Title Screen':'Next Chapter'+(onward?' · '+onward:''),'brush')+button('restart','Replay Chapter')+button('chapters','Chapters'));
+    if(last)text(paper.querySelector('.epilogue'),outcome.summary);
+    const world=KazePaths.world(prefs.paths,7);
+    const line=last?KazeBeats.ending(world):KazeBeats.result(i,{...world,...game.crossing});
+    if(line){
+      const echo=paper.querySelector('.echo');
+      text(echo,line);echo.hidden=false;
+    }
   }
   function notice(msg,duration=1.35){
     text($('notice'),msg);notifyUntil=game.time+duration;
   }
   function event(type,x,y,v){
     scene.event(type,x,y,v);
-    audio.sfx(type==='goal'&&game.stage===finalStage?'win':type,v);
+    if(type!=='goal'||game.stage!==finalStage)audio.sfx(type,v);
     if(type==='seal')notice('Wind seal  ·  '+v+' / 3');
     if(type==='block')notice('Wait for the seal to glow',.8);
     if(type==='chip')notice(v+(v===1?' cut':' cuts')+' left',.8);
@@ -182,21 +345,88 @@
     if(type==='checkpoint')notice('Lantern lit');
     if(type==='crystal')notice('Wind dash ready',.68);
     if(type==='counter')notice('Counter  ·  Double damage',1.2);
-    if(type==='foxfire')notice('Foxfire  ·  '+v+' in a row',1.35);
+    if(type==='flock')notice('Paper cranes  ·  '+v+' in a row',1.35);
+    if(type==='bell')notice('Ride the bell',.76);
+    if(type==='ring')notice('Sky gate  ·  '+v+' / 3',1);
+    if(type==='nova')notice('The fleet is free',2);
     if(type==='respawn'){notifyUntil=0;lastHint=''}
   }
   function start(i){
     if(locked(i))return;
-    game=new KazeGame(i,event);game.clock=0;
+    const paths=trial?.paths||prefs.paths,world=KazePaths.world(paths,i);
+    game=new KazeGame(i,event,{...KazePaths.effects(paths,i),world});
+    KazeEscort.prepare(game,world);
+    game.clock=0;game.goldPaper=earned>=12;
     previous={};
-    game.ghost=new KazeGhost(i,prefs.bests[i]?.time||null);game.ghostOn=prefs.ghost&&game.ghost.available;
+    game.ghost=new KazeGhost(i,prefs.bests[i]?.time||null);game.ghostOn=!trial&&prefs.ghost&&game.ghost.available;
     scene=new KazeWorld(canvas,images,game);
     lastHint='';lastSeals=-1;notifyUntil=0;
-    $('attack').hidden=$('bindings').hidden=i!==finalStage;
-    if(i===finalStage)notice('Free the dragon',3.5);
+    $('attack').hidden=$('bindings').hidden=i!==dragon;
+    if(i===dragon)notice('Free the dragon',3.5);
     $('chapter').textContent=numeral[i]+'  ·  '+names[i];
     $('pins').innerHTML=[game.level.start,...game.level.checkpoints,game.level.goal].map(p=>'<i style="left:'+progress(p.x)*100+'%"></i>').join('');
     audio.stage(i);setMode('play');audio.sfx('start');render();
+  }
+  // The voyage sits between V and its decision. A saved voyage restarts
+  // at the helm. Only a live clear has a Kaze run to show in Results.
+  function startRen(practice){
+    if(ren)audio.ren(false);
+    freeSail=practice;
+    if(practice)scene=game=null;
+    previous={};
+    $('attack').hidden=true;
+    const world=KazePaths.world(trial?.paths||prefs.paths,5);
+    audio.stage(4);audio.ren(true);
+    ren=new KazeRen(world,(type,x,y,value)=>audio.sfx(type,value));
+    setMode('ren');drawRen();
+  }
+  function leaveRen(){
+    audio.ren(false);
+    ren=null;freeSail=false;
+    jumpKey.setAttribute('aria-label','Jump');
+    jumpKey.innerHTML=icon('jump');
+  }
+  function endRen(){
+    if(!ren)return;
+    const {answered,rescued}=ren,practice=freeSail;
+    leaveRen();
+    if(practice){
+      audio.stage(0);
+      showChapters(answered?(rescued?'Boat rescued · Two knocks':'Two knocks sent'):'');
+      return;
+    }
+    const result={answered,rescued:answered&&rescued};
+    if(trial){
+      trial.paths=KazePaths.ren(trial.paths,result);
+      trialResult();return;
+    }
+    prefs.paths=KazePaths.ren(prefs.paths,result);
+    store();
+    if(KazePaths.decision(prefs.paths,4))askChoice(4);
+    else if(game)results();
+    else if(journeyComplete())doAction('title');
+    else doAction('begin');
+  }
+  function drawBeats(run,action='Jump'){
+    const ctx=canvas.getContext('2d');
+    ctx.save();
+    ctx.setTransform(canvas.width/1280,0,0,canvas.height/720,0,0);
+    const shown=KazeBeats.hud(ctx,run,{touch,pad:hasPad,action:hasPad?labels.jump:touch?action:'Space'});
+    ctx.restore();
+    return shown;
+  }
+  function drawRen(){
+    const ctx=canvas.getContext('2d',{alpha:false});
+    ctx.save();
+    ctx.setTransform(canvas.width/1280,0,0,canvas.height/720,0,0);
+    KazeRenArt.draw(ctx,images,ren,reducedMotion.matches);
+    ctx.restore();
+    const verb=ren.phase!=='sail'?'Knock':ren.next?.kind==='boat'&&ren.ahead<4?'Line':'Sail';
+    if(jumpKey.getAttribute('aria-label')!==verb){
+      jumpKey.setAttribute('aria-label',verb);
+      text(jumpKey,verb);
+    }
+    drawBeats(ren,verb);
   }
   function progress(x){
     const L=game.level;
@@ -204,21 +434,43 @@
   }
   function doAction(key){
     if(!ready&&key!=='sound'&&key!=='full'){queued=key;return}
-    if(key.startsWith('stage-')){start(Number(key.slice(-1)));return}
+    if(key.startsWith('try-')){rehearse(key.slice(4));return}
+    if(key.startsWith('scene-')){story(Number(key.slice(6)),'gallery');return}
+    if(key.startsWith('stage-')){start(Number(key.slice(6)));return}
     switch(key){
-      case 'begin':start(journeyComplete()?0:prefs.unlocked);break;
-      case 'restart':start(game.stage);break;
-      case 'next':start(game.stage+1);break;
-      case 'title':if(scene)audio.stage(0);scene=game=null;setMode('title');break;
+      case 'begin':{
+        if(pendingRen()){startRen(false);break}
+        const pending=KazePaths.pending(prefs.paths);
+        if(pending!==null)askChoice(pending);
+        else if(journeyComplete())renew();
+        else story(KazeJourneys.next(prefs),'start');
+        break;
+      }
+      case 'renew':renew();break;
+      case 'reset':prefs=KazeJourneys.reset(prefs);store();story(0,'start');break;
+      case 'filmPause':
+        movie.paused=!movie.paused;syncMovie();
+        document.activeElement?.blur();break;
+      case 'act2':story(4,'start');break;
+      case 'skip':endMovie();break;
+      case 'gallery':gallery();break;
+      case 'rehearse':showPaths();break;
+      case 'trial-next':start(4);break;
+      case 'ren':startRen(true);break;
+      case 'ren-skip':endRen();break;
+      case 'restart':if(ren)startRen(freeSail);else start(game.stage);break;
+      case 'next':story(game.stage+1,'start');break;
+      case 'title':if(ren)leaveRen();trial=null;audio.stage(0);scene=game=null;setMode('title');break;
       case 'chapters':showChapters();break;
       case 'back':if(fromGuide==='pause')pause();else setMode('title');break;
       case 'guide':showGuide();break;
       case 'pause':pause();break;
-      case 'resume':setMode('play');break;
+      case 'resume':setMode(ren?'ren':'play');break;
       case 'ghost':prefs.ghost=!prefs.ghost;game.ghostOn=prefs.ghost;store();pause();break;
       case 'slow':case 'clock':prefs[key]=!prefs[key];store();settings();pause();break;
       case 'sound':
         prefs.mute=!prefs.mute;store();settings();
+        if(movie)syncMovie();
         if(mode==='pause')pause();
         else document.activeElement?.blur();break;
       case 'full':
@@ -226,7 +478,7 @@
         document.activeElement?.blur();break;
     }
   }
-  function hint(){
+  function hint(objective){
     const {player:p,level:L}=game;
     let kind='';
     for(const h of L.hints){
@@ -234,6 +486,7 @@
       if(p.x>=h.x-8&&p.x<h.x+span)kind=h.kind;
     }
     if(game.boss?.hint)kind=game.boss.hint;
+    if(objective&&kind==='roof')kind='';
     if(!kind&&L.pickups.some(obj=>obj.kind==='crystal'&&obj.x>p.x-100&&obj.x<p.x+670))kind='chain';
     const id=kind+'/'+touch+hasPad;
     if(id===lastHint)return;
@@ -256,14 +509,28 @@
       wall:'Hold '+right+' to run up the wall',
       bolt:'Lightning <i></i> Move out of the marked column',
       fire:jump+' Jump over fire <i></i> '+(hasPad?'Counter · '+key('→')+key(labels.dash)+' just before impact':'Counter · tap '+jump+' again while low'),
+      tide:'Tidal stones rise and fall <i></i> Jump just before the edge',
+      lift:'Ride the red bell up <i></i> Jump from the top',
+      vent:'Watch the warning bars <i></i> Leap low flames or wait for a gap',
+      ring:'Dash through the gold rings to light the bridges',
       roof:'The rooftops crumble <i></i> Keep jumping'
     };
     $('hint').hidden=!prompts[kind];$('hint').innerHTML=prompts[kind]||'';
   }
-  function render(){
+  function drawCourse(){
     scene.draw();
+    return game.crossing&&drawBeats(game);
+  }
+  function render(){
+    if(ren){
+      drawRen();
+      if(mode==='ren'&&ren.done)endRen();
+      return;
+    }
+    const objective=drawCourse();
+    KazeEquipment.update(game,earned,$('compass'));
     const p=game.player;
-    hint();$('notice').hidden=game.time>=notifyUntil;
+    hint(objective);$('notice').hidden=game.time>=notifyUntil;
     text($('count'),String(game.motes));
     if(lastSeals!==game.seals){
       lastSeals=game.seals;
@@ -300,23 +567,46 @@
     const right=held('right'),left=held('left');
     const move=right||left?Number(right)-Number(left):gamepad.move||0;
     const cmd={move,jump:held('jump'),dash:held('dash')};
-    if(game.stage===finalStage)cmd.attack=held('attack');
+    if(!ren&&game.stage===dragon)cmd.attack=held('attack');
     previous=cmd;
     return cmd;
   }
-  function menuMove(offset){
+  function menuMove(offset,vertical=false){
+    if(mode==='story'){
+      if(!vertical)seekStory(movie.t+offset*5);
+      return;
+    }
+    if(mode==='choice')return choices.move(offset);
     const els=[...(veil.hidden?$('menu'):paper).querySelectorAll('button:not(:disabled)')];
     const i=els.indexOf(document.activeElement);
+    if(vertical&&mode==='paths'&&i>=0){
+      const target=i===4?2:Math.max(0,Math.min(4,i+2*offset));
+      els[target].focus();return;
+    }
+    if(vertical&&i>=0&&(mode==='gallery'||mode==='chapters')){
+      const tiles=[...paper.querySelectorAll('.stage')];
+      const n=tiles.indexOf(els[i]);
+      const other=n<0?(offset<0?4:0):n+offset*4;
+      if(other<0||other>=tiles.length){els.at(-1).focus();return}
+      const row=tiles.slice(other<4?0:4,other<4?4:8);
+      const target=row.findLast((el,j)=>j<=other%4&&!el.disabled)||row.find(el=>!el.disabled);
+      if(target){target.focus();return}
+    }
     if(els.length)els[i<0?(offset>0?0:els.length-1):(i+offset+els.length)%els.length].focus();
   }
   function enter(){
     const el=document.activeElement;
+    if(el?.matches('#tools button:not([hidden])')){el.click();return}
+    if(mode==='story'){endMovie();return}
+    if(mode==='choice')return choices.confirm();
     if(el?.tagName==='BUTTON'&&!el.hidden){el.click();return}
     const first=(veil.hidden?$('menu'):paper).querySelector('button:not(:disabled)');
     first?.click();
   }
   function back(){
-    if(mode==='play')pause();
+    if(mode==='story')endMovie(true);
+    else if(mode==='gallery'||mode==='paths'||mode==='trial')showChapters();
+    else if(active())pause();
     else if(mode==='pause')doAction('resume');
     else if(mode==='guide')doAction('back');
     else if(mode!=='title')doAction('title');
@@ -330,24 +620,25 @@
     if(e.repeat)return;
     if(code==='KeyM')return doAction('sound');
     if(code==='KeyF')return doAction('full');
+    if(code==='KeyP'&&movie)return doAction('filmPause');
     if(code==='Escape'||code==='KeyP')return back();
-    if(mode==='play'){
-      if(code==='KeyR'){game.respawn();render();return}
+    if(active()){
+      if(code==='KeyR'){if(ren)startRen(freeSail);else{game.respawn();render()}return}
       if(code==='Enter'&&document.activeElement.tagName==='BUTTON')document.activeElement.click();
       const k=keys[code];
       if(k){pressed.set(code,k);tap(k)}
     }else{
       if(code==='Enter'||code==='Space')enter();
-      if(code==='ArrowUp'||code==='ArrowLeft'||code==='KeyW'||code==='KeyA')menuMove(-1);
-      if(code==='ArrowDown'||code==='ArrowRight'||code==='KeyS'||code==='KeyD')menuMove(1);
+      if(code==='ArrowUp'||code==='ArrowLeft'||code==='KeyW'||code==='KeyA')menuMove(-1,code==='ArrowUp'||code==='KeyW');
+      if(code==='ArrowDown'||code==='ArrowRight'||code==='KeyS'||code==='KeyD')menuMove(1,code==='ArrowDown'||code==='KeyS');
     }
   });
   window.addEventListener('keyup',e=>pressed.delete(e.code));
   document.addEventListener('pointerdown',e=>{
     audio.unlock();
-    if(e.pointerType==='touch'){touch=true;controllerUI(false);$('touch').hidden=mode!=='play'}
+    if(e.pointerType==='touch'){touch=true;controllerUI(false);$('touch').hidden=!active()}
     const el=e.target.closest('[data-press]');
-    if(!el||mode!=='play')return;
+    if(!el||!active())return;
     e.preventDefault();el.setPointerCapture(e.pointerId);
     fingers.set(e.pointerId,el.dataset.press);tap(el.dataset.press);el.classList.add('down');
   });
@@ -357,9 +648,17 @@
     const el=e.target.closest('[data-action]');
     if(el&&!el.disabled)doAction(el.dataset.action);
   });
-  window.addEventListener('blur',()=>{clearInput();if(mode==='play'&&!testing)pause()});
+  window.addEventListener('blur',()=>{
+    clearInput();
+    if(movie){movie.blurred=true;syncMovie()}
+    if(active()&&!testing)pause();
+  });
+  window.addEventListener('focus',()=>{
+    if(movie){movie.blurred=false;syncMovie()}
+  });
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden&&mode==='play')pause();
+    if(movie)return syncMovie();
+    if(document.hidden&&active())pause();
     audio.pause(document.hidden||mode==='pause'||(mode==='guide'&&fromGuide==='pause'));
   });
   // Discover controllers already exposed at boot and ones that connect
@@ -373,7 +672,7 @@
     frame.classList.toggle('pad',active);
     if(active){
       touch=false;$('touch').hidden=true;
-      if(mode!=='play'&&!document.activeElement?.matches('#menu button,#paper button'))menuMove(1);
+      if(!['play','ren','story','choice'].includes(mode)&&!document.activeElement?.matches('#menu button,#paper button'))menuMove(1);
     }
     if(mode==='guide')showGuide();
   }
@@ -385,7 +684,7 @@
     padSlot=-1;gamepad={};padOld={};
     $('controller').hidden=true;
     controllerUI(false);
-    if(mode==='play'){disconnected=true;pause()}
+    if(active()){disconnected=true;pause()}
   }
   function discover(){
     const list=pads();
@@ -429,9 +728,9 @@
        fresh('left')||fresh('right')||fresh('up')||fresh('down')||fresh('move')){
       audio.unlock();controllerUI(true);
     }
-    if(mode==='play'){
+    if(active()){
       if(fresh('start'))pause();
-      else if(fresh('retry'))game.respawn();
+      else if(fresh('retry')){if(ren)startRen(freeSail);else game.respawn()}
       else{
         gamepad.move=move;
         // Latch only action buttons first pressed in gameplay. A menu
@@ -442,10 +741,11 @@
         }
       }
     }else{
-      if(fresh('start')||fresh('jump'))enter();
+      if(fresh('start')&&movie)doAction('filmPause');
+      else if(fresh('start')||fresh('jump'))enter();
       else if(fresh('undo'))back();
-      else if(fresh('up')||fresh('left'))menuMove(-1);
-      else if(fresh('down')||fresh('right'))menuMove(1);
+      else if(fresh('up')||fresh('left'))menuMove(-1,fresh('up'));
+      else if(fresh('down')||fresh('right'))menuMove(1,fresh('down'));
     }
     padOld=s;
   }
@@ -455,8 +755,13 @@
   });
   window.addEventListener('focus',discover);
   function tick(cmd){
+    if(ren){if(!ren.done)ren.step(step,cmd);return}
     if(game.done)return;
     game.step(step,cmd);scene.tick(step);
+    if(game.escort&&!game.escortSeen&&game.player.x>game.escort.x-510){
+      game.escortSeen=true;
+      notice('Ren’s crew sealed the vent',2);
+    }
     game.clock+=step/(prefs.slow?.75:1);
     game.ghost.tick(game.player,game.clock,game.dead,game.boss&&game.time-game.boss.cut<.32);
   }
@@ -464,22 +769,28 @@
   function update(now){
     raf=0;
     if(ready&&padSlot>=0)poll();
-    if(mode==='play'){
+    if(mode==='story'&&!heldMovie()){
+      if(lastTime)movie.t+=Math.max(0,(now-lastTime)/1000);
+      lastTime=now;
+      if(movie.t>=movie.duration)endMovie();
+      else drawMovie();
+    }else if(active()){
       const dt=lastTime?Math.min(.075,Math.max(0,(now-lastTime)/1000)):0;
       budget(now,dt);lastTime=now;acc+=dt*(prefs.slow?.75:1);
       while(acc>=step){tick(input());acc-=step}
       render();
     }
-    if(mode==='play'||padSlot>=0)requestFrame();
+    if(active()||(movie&&!heldMovie())||padSlot>=0)requestFrame();
   }
-  Promise.all(['day','dusk','moon','cliff','tree','storm','dragon','ward','sunrise','guardian'].map(async key=>{
+  Promise.all(['day','dusk','moon','cliff','tree','storm','dragon','ward','sunrise','guardian','tide','forge','stars','courier','fleet','home',...KazeFilm.assets].map(async key=>{
     const img=new Image();
-    img.src=window.KAZE_ART?.[key]||'art/'+key+'.webp';
+    const file=KazeFilm.assets.includes(key)?'film-'+key:key;
+    img.src=window.KAZE_ART?.[file]||'art/'+file+'.webp';
     await img.decode();images[key]=img;
   })).then(()=>{
     ready=true;setMode('title');discover();
-    if(testing)window.qa={get game(){return game},get mode(){return mode},advance(batch){
-      if(mode!=='play')return;
+    if(testing)window.qa={seekStory,get movie(){return movie},get game(){return game},get ren(){return ren},get mode(){return mode},advance(batch){
+      if(!active())return;
       for(const cmd of batch)tick(cmd);
       render();
     }};

@@ -1,0 +1,42 @@
+/* Both the chapter panorama and the title painting can sit under a decision. */
+#choices{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  color:var(--cream);text-align:center;background:linear-gradient(#060c1bef,#0a1424cb 60%,#070e1bee);
+  animation:reveal .18s ease
+}
+#frame[data-mode=choice] #tools{top:25px;bottom:auto;right:26px;padding-right:0!important}
+#choices .eyebrow{color:var(--gold);font-size:16px}
+#choiceTitle{font-size:56px;margin:5px 0 10px}
+#choicePrompt{margin:0;width:925px;text-wrap:balance;font:26px/1.28 Georgia,serif;color:#fffaf0}
+.choiceRoutes{display:grid;grid-template-columns:1fr 1fr;gap:32px;width:1080px;margin-top:33px}
+.choiceRoutes button{
+  display:flex;flex-direction:column;align-items:stretch;padding:6px 6px 22px;min-width:0;
+  background:radial-gradient(ellipse at 45% 65%,#fff6df,#ffeac4 72%,#eec78d);color:var(--ink);
+  border:1px solid #d7ae78;box-shadow:0 10px 24px #04071466
+}
+.choiceRoutes button:before{content:"";position:absolute;inset:4px;border:1px solid #86552895;pointer-events:none}
+.choiceRoutes svg{width:100%;height:132px;stroke:none}
+[data-choice=beacon] svg{background:linear-gradient(#bb3932,#ff9c4d 50%,#ffde88)}
+[data-choice=gale] svg{background:linear-gradient(#0f455c,#26a09e 52%,#c0f8db)}
+.choiceRoutes b{color:#962a17;font:bold 29px/1.14 Georgia,serif;margin:18px 10px 9px;text-wrap:balance}
+[data-choice=gale] b{color:#085664}
+.choiceRoutes span{padding:0 23px;text-wrap:pretty;font:21px/1.32 var(--sans)}
+#choices button.marked,#choices button:focus-visible{outline:3px solid var(--gold);outline-offset:5px}
+.choiceRoutes button.marked:after{
+  content:"";position:absolute;top:-16px;left:calc(50% - 10px);width:14px;height:14px;
+  background:var(--gold);border:3px solid #3b2520;transform:rotate(45deg)
+}
+#choices .back{margin-top:26px;padding:10px 15px;color:#ffe4b4;font-size:20px}
+@media(hover:hover){
+  #choices button:hover{transform:translateY(-4px);filter:brightness(1.06)}
+  #choices .back:hover{color:white}
+}
+@media(max-width:980px),(max-height:550px){
+  #choices .eyebrow{font-size:20px}
+  #choicePrompt{width:1040px;font-size:30px}
+  .choiceRoutes{width:1140px;gap:30px;margin-top:28px}
+  .choiceRoutes svg{height:110px}
+  .choiceRoutes b{font-size:32px;margin:13px 8px 7px}
+  .choiceRoutes span{padding:0 18px;font-size:26px;line-height:1.2}
+  #choices .back{margin-top:22px;height:64px;font-size:26px}
+}

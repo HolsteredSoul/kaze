@@ -11,7 +11,7 @@
   const VERSION = 3, LEFT = 32768, HIDE = 1023, GROUND = 1024, DASH = 2048;
   const WALL = GROUND | DASH, READY = 4096, SLASH = 8192, SPEED = 3 << 14;
 
-  function load(key, best) {
+  function load(key, best, maxX) {
     if (!(best > 0 && best <= LIMIT + 1e-7)) return null;
     try {
       const raw = localStorage.getItem(key);
@@ -23,7 +23,7 @@
       const frames = new Uint16Array(Uint8Array.from(binary, ch => ch.charCodeAt(0)).buffer);
       for (let i = 0; i < frames.length; i += 2) {
         const y = frames[i + 1] & 1023;
-        if ((frames[i] & 32767) > 20000 || (y > 820 && y !== HIDE)) return null;
+        if ((frames[i] & 32767) > maxX || (y > 820 && y !== HIDE)) return null;
       }
       return frames;
     } catch {
@@ -80,7 +80,7 @@
     constructor(stage, previousBest) {
       this.key = 'kaze.ghost.' + stage;
       this.best = previousBest;
-      this.replay = load(this.key, previousBest);
+      this.replay = load(this.key, previousBest, stage >= 4 && stage <= 6 ? 32000 : 20000);
       this.track = new Uint16Array(countAt(LIMIT) * 2);
       this.count = this.time = 0;
       this.pose = {};

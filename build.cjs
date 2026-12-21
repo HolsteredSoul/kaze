@@ -4,7 +4,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { Script } = require('node:vm');
+const { Script, runInNewContext } = require('node:vm');
 
 const read = (file, encoding) => fs.readFileSync(path.join(__dirname, file), encoding);
 const text = file => read(file, 'utf8').replace(/\r\n/g, '\n');
@@ -21,7 +21,9 @@ function webp(name) {
   return 'data:image/webp;base64,' + data.toString('base64');
 }
 
-const images = Object.fromEntries(['day', 'dusk', 'moon', 'cliff', 'tree', 'storm', 'dragon', 'ward', 'sunrise', 'guardian']
+const images = Object.fromEntries(['day', 'dusk', 'moon', 'cliff', 'tree', 'storm', 'dragon', 'ward', 'sunrise', 'guardian',
+  'tide', 'forge', 'stars', 'courier', 'fleet', 'home',
+  ...fs.readdirSync(path.join(__dirname,'art')).filter(f=>/^film-[a-z]+\.webp$/.test(f)).map(f=>f.slice(0,-5))]
   .map(key => [key, webp(key)]));
 const scripts = new Set();
 let styles = 0;
@@ -60,6 +62,19 @@ const html = text('index.html')
   });
 
 assert(styles > 0 && scripts.has('src/main.js'), 'Missing stylesheet or main script');
+for (const name of ['film-voices','film-score','film-art','film-crane','film-run','film-sea','film-embrace','film-intro','film-home',
+  'story','paths','journeys','choices','routefx','routefx-art','escort','beats',
+  'ren-physics','ren','ren-art-sea','ren-art-rail','ren-art']) {
+  assert(scripts.has('src/'+name+'.js'), 'Missing runtime script ' + name);
+}
+const dialogue = {};
+runInNewContext(text('src/film-score.js'),dialogue);
+for(const i of [0,7])assert(dialogue.KazeScore[i].length>1000,'Missing film score '+i);
+runInNewContext(text('src/film-voices.js'), dialogue);
+for (const [key] of dialogue.KazeLines.flat()) {
+  const voice = dialogue.KazeVoices[key];
+  assert(voice?.data && voice.duration > 0 && voice.mouth, 'Incomplete voice track ' + key);
+}
 assert(assets.has('title') && assets.has('logo'), 'Missing title illustration or logo');
 assert(!/<script\b[^>]*\ssrc\s*=/i.test(html), 'Unbundled script source');
 

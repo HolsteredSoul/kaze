@@ -77,6 +77,8 @@ async function jumpAgain(page, rapid) {
 async function keyboard(page) {
   const keys = page.keyboard;
   await keys.press('Enter');
+  await mode(page, 'story');
+  await keys.press('Space');
   await mode(page, 'play');
   await keys.down('ArrowRight');
   await page.waitForFunction(() => run.player.x >= 410);
@@ -145,12 +147,26 @@ async function gamepad(page) {
   const speed = value => page.waitForFunction(value => Math.abs(run.player.vx - value) < .01, value);
   await set(0, 13);
   await focus('wake');
+  await set(0);
+  await set(0, 13);
+  await focus('act2');
+  await set(0, 0);
+  await mode(page, 'story');
+  await set(0, 1);
+  await mode(page, 'title');
+  await focus('begin');
+  await set(0, 13);
+  await focus('wake');
   await set(0, 12);
   await focus('begin');
   await set(0, 0);
+  await mode(page, 'story');
+  assert.ok(Number(await page.locator('#storySeek').inputValue()) < 5, 'Controller skipped the opening storm');
+  await set(0);
+  await set(0, 0);
   await mode(page, 'play');
   await page.waitForFunction(() => run.time > .13);
-  assert.deepEqual(await actions(page), [], 'Held A carried over from the menu');
+  assert.deepEqual(await actions(page), [], 'Held A carried over from the story');
   assert.match(await page.locator('#hint').innerText(), /RB/);
   await set(.15);
   assert.equal(await page.evaluate(() => run.player.x), 250, 'Stick drift moved the player');
@@ -238,6 +254,9 @@ async function gamepad(page) {
   });
   assert.match(await page.locator('#padName').textContent(), /Joystick/);
   await set(0, 0);
+  await mode(page, 'story');
+  await set(0);
+  await set(0, 0);
   await mode(page, 'play');
   await set(.54);
   await speed(200);
@@ -249,6 +268,8 @@ async function gamepad(page) {
 
 async function touch(page) {
   await page.locator('#begin').tap();
+  await mode(page, 'story');
+  await page.locator('[data-action=skip]').tap();
   await mode(page, 'play');
   assert.equal(await page.locator('[data-press=dash]').count(), 0);
   const attack = page.locator('[data-press=attack]');
@@ -282,8 +303,46 @@ async function touch(page) {
   await attack.tap();
   await page.waitForFunction(() => window.actions.includes('blade'));
   assert.deepEqual(await actions(page), ['blade']);
+  await page.locator('#pause').tap();
+  await mode(page, 'pause');
+  await page.locator('[data-action=title]').tap();
+  await mode(page, 'title');
+  await page.locator('#act2').tap();
+  await mode(page, 'story');
+  await page.locator('[data-action=skip]').tap();
+  await mode(page, 'play');
+  assert.equal(await page.evaluate(() => run.stage), 4);
+  assert.ok(await attack.isHidden(), 'Wind blade remained visible in Act II');
   await page.close();
-  console.log('Touch, simultaneous move/jump, wind dash, pause and dragon attack passed.');
+  console.log('Touch, story skip, simultaneous move/jump, wind dash, pause, dragon attack and Act II passed.');
+}
+
+async function pendingChoice(page) {
+  await page.evaluate(() => {
+    const stats = {time:42,motes:45,seals:2,bestStreak:15,deaths:0};
+    const save = KazeJourneys.finish(KazeJourneys.load(null),0,stats);
+    localStorage.setItem('kaze.v1',JSON.stringify(save));
+  });
+  await page.reload();
+  await page.locator('#controller').waitFor();
+  const set = button => page.evaluate(async i => {
+    pad.buttons.forEach((b,j) => b.pressed = i === j);
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  },button);
+  await set(0);
+  await mode(page,'choice');
+  assert.equal(await page.evaluate(()=>document.activeElement.dataset.choice),'beacon');
+  await set(15);
+  assert.equal(await page.evaluate(()=>document.activeElement.dataset.choice),'gale');
+  await set(0);
+  await mode(page,'story');
+  assert.equal(await page.evaluate(()=>KazePaths.outcome(JSON.parse(localStorage.getItem('kaze.v1')).paths).id),'g--');
+  await set(9);
+  assert.equal(await page.locator('#filmPause').getAttribute('aria-label'),'Resume scene');
+  await set(0);
+  await mode(page,'play');
+  await page.close();
+  console.log('Xbox pending decision, selection, scene pause and skip passed.');
 }
 
 async function main() {
@@ -294,6 +353,7 @@ async function main() {
     await keyboard(page);
     await page.close();
     await gamepad(await open(browser, errors, false, true));
+    await pendingChoice(await open(browser, errors, false, true));
     await touch(await open(browser, errors, true));
     if (errors.length) throw errors[0];
   } catch (error) {

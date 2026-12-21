@@ -4,9 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#181a22">
-<title>KAZE • Path of the Fox</title>
+<title>KAZE • The Lost Fleet</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 90 90'%3E%3Ccircle cx='45' cy='45' r='45' fill='%23ce301a'/%3E%3Cpath d='M12 13L35 29H56L78 13L71 60L45 82L19 60ZM20 39L37 46L43 54L30 50ZM70 39L53 46L47 54L60 50Z' fill='%23fff5d6' fill-rule='evenodd'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="src/style.css">
+<link rel="stylesheet" href="src/equipment.css">
+<link rel="stylesheet" href="src/choices.css">
 </head>
 <body>
 <svg style="position:absolute;width:0;height:0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -16,6 +18,7 @@
 <symbol id="i-full" viewBox="0 0 24 24"><path d="M3 9V4h6m6 0h6v5m0 6v5h-6m-6 0H3v-5"/></symbol>
 <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M9 4v5H3m12-5v5h6m0 6h-6v5M9 20v-5H3"/></symbol>
 <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8 0V5" stroke-width="4"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4L20 12L6 20Z" fill="currentColor"/></symbol>
 <symbol id="i-map" viewBox="0 0 24 24"><path d="M2 6l6.5-3 7 3L22 3v15l-6.5 3-7-3L2 21zM8.5 3v15m7-12v15"/></symbol>
 <symbol id="i-guide" viewBox="0 0 24 24"><path d="M7 4h13a2 2 0 0 1 2 2v2h-4m0-2v12a2 2 0 0 1-2 2H4m16-16a2 2 0 0 0-2 2M7 4a2 2 0 0 0-2 2v10m11 4a2 2 0 0 1-2-2v-2H2v2a2 2 0 0 0 2 2M9 8h5m-5 4h4"/></symbol>
 <symbol id="i-back" viewBox="0 0 24 24"><path d="M21 12H3l8-8m0 16l-8-8"/></symbol>
@@ -36,13 +39,20 @@
   <div id="ui">
     <section id="title">
       <h1><img src="art/logo.webp" alt="KAZE" draggable="false"><span lang="ja" aria-hidden="true">風</span></h1>
-      <p class="subtitle">Path of the Fox</p>
+      <p class="subtitle">The Lost Fleet</p>
       <div id="menu">
         <button id="begin" class="brush" data-action="begin">Begin Journey</button>
         <button id="wake" class="brush" data-action="stage-3"><svg aria-hidden="true"><use href="#i-dragon"/></svg>Dragon’s Wake</button>
+        <button id="act2" class="brush" data-action="act2"><span>Act II</span> The Bellwater</button>
         <button class="link" data-action="chapters"><svg><use href="#i-map"/></svg>Chapters</button>
         <button class="link" data-action="guide"><svg><use href="#i-guide"/></svg>How to Play</button>
       </div>
+    </section>
+    <section id="cinema" hidden aria-label="Story scene">
+      <div class="sceneTop"><b id="sceneNumber"></b><span id="sceneName"></span></div>
+      <p id="caption" aria-live="polite"></p>
+      <button data-action="skip" id="skip"><span id="skipKey">Space</span>Skip scene</button>
+      <input id="storySeek" type="range" aria-label="Scene position" min="0" step=".01" value="0">
     </section>
     <section id="hud" hidden>
       <div id="tally" class="ink">
@@ -53,6 +63,7 @@
       <time id="timer" hidden></time>
       <div id="hint" class="ink" hidden></div>
       <div id="notice" class="ink" role="status" hidden></div>
+      <div id="compass" class="ink" hidden></div>
       <div id="touch" hidden>
         <button data-press="left" aria-label="Left"><svg><use href="#i-back"/></svg></button>
         <button data-press="right" aria-label="Right"><svg style="transform:rotate(180deg)"><use href="#i-back"/></svg></button>
@@ -65,7 +76,9 @@
       <svg aria-hidden="true"><use href="#i-pad"/></svg><span id="padName"></span>
       <span class="select"><kbd id="padSelect"></kbd> Select</span>
     </div>
+    <section id="choices" hidden></section>
     <nav id="tools">
+      <button id="filmPause" data-action="filmPause" aria-label="Pause scene" hidden></button>
       <button id="sound" data-action="sound" aria-label="Mute" title="Mute (M)"><svg><use href="#i-sound"/></svg></button>
       <button id="full" data-action="full" aria-label="Full screen" title="Full screen (F)"><svg><use href="#i-full"/></svg></button>
       <button id="pause" data-action="pause" aria-label="Pause" title="Pause (Esc)" hidden><svg><use href="#i-pause"/></svg></button>
@@ -75,16 +88,41 @@
 </main>
 <div id="rotate">Turn your device sideways for a wider view</div>
 <script src="src/encounter.js"></script>
+<script src="src/tides.js"></script>
+<script src="src/routefx.js"></script>
 <script src="src/game.js"></script>
 <script src="src/hero.js"></script>
-<script src="src/fox.js"></script>
+<script src="src/bell.js"></script>
+<script src="src/film-voices.js"></script>
+<script src="src/film-score.js"></script>
+<script src="src/film-art.js"></script>
+<script src="src/film-crane.js"></script>
+<script src="src/film-run.js"></script>
+<script src="src/film-sea.js"></script>
+<script src="src/film-embrace.js"></script>
+<script src="src/film-intro.js"></script>
+<script src="src/film-home.js"></script>
+<script src="src/story.js"></script>
+<script src="src/paths.js"></script>
+<script src="src/journeys.js"></script>
+<script src="src/choices.js"></script>
+<script src="src/equipment.js"></script>
 <script src="src/shrine.js"></script>
 <script src="src/ghost.js"></script>
 <script src="src/audio.js"></script>
 <script src="src/roofs.js"></script>
 <script src="src/spine.js"></script>
 <script src="src/dragon.js"></script>
+<script src="src/realms.js"></script>
+<script src="src/routefx-art.js"></script>
 <script src="src/world.js"></script>
+<script src="src/escort.js"></script>
+<script src="src/ren-physics.js"></script>
+<script src="src/ren.js"></script>
+<script src="src/ren-art-sea.js"></script>
+<script src="src/ren-art-rail.js"></script>
+<script src="src/ren-art.js"></script>
+<script src="src/beats.js"></script>
 <script src="src/main.js"></script>
 </body>
 </html>

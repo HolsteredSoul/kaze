@@ -229,11 +229,11 @@ function checkCrystalTiming() {
   }
 }
 
-function checkFoxfire() {
+function checkFlock() {
   for (const miss of [false, true]) {
     const chimes = [];
     const g = new KazeGame(0, (kind, x, y, n) => {
-      if (kind === 'foxfire') chimes.push(n);
+      if (kind === 'flock') chimes.push(n);
     });
     // Move just the sixth mote out of reach, keeping the same route and jumps.
     const sixth = g.level.pickups.filter(c => c.kind === 'mote').sort((a,b) => a.x - b.x)[5];
@@ -319,7 +319,7 @@ if (require.main === module) {
   checkRecovery();
   checkRetryInputs();
   checkCrystalTiming();
-  checkFoxfire();
+  checkFlock();
   checkObstacles();
   checkMoonCrossing();
   console.log('All route, control, checkpoint and obstacle checks passed.');

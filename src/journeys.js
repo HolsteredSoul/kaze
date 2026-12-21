@@ -1,0 +1,81 @@
+// Chapter records and unlocks survive a new journey. Continue follows the
+// current journey's clears, including any chapters taken out of order.
+(() => {
+  'use strict';
+  const count = KazePaths.chapters.length, all = (1 << count) - 1;
+  const validStage = i => Number.isInteger(i) && i >= 0 && i < count;
+  const validCount = n => Number.isSafeInteger(n) && n >= 0;
+
+  function record(r, streak = r?.streak) {
+    if (!Number.isFinite(r?.time) || r.time <= 0 || !validCount(r.motes) ||
+        !validCount(r.seals) || r.seals > 3) return null;
+    const best = {time: r.time, motes: r.motes, seals: r.seals};
+    if (validCount(streak) && streak <= r.motes) best.streak = streak;
+    return best;
+  }
+
+  function advance(bests, unlocked) {
+    while (unlocked < count - 1 && bests[unlocked]) unlocked++;
+    return unlocked;
+  }
+
+  function load(raw) {
+    const prefs = {unlocked: 0, bests: Array(count).fill(null), mute: false, clock: false,
+      slow: false, ghost: true, clears: 0, paths: KazePaths.normalize(null)};
+    if (!Array.isArray(raw?.bests) || ![3, 4, 7, count].includes(raw.bests.length)) return prefs;
+    for (const k of ['mute', 'clock', 'slow', 'ghost']) {
+      if (typeof raw[k] === 'boolean') prefs[k] = raw[k];
+    }
+    let recorded = 0;
+    raw.bests.forEach((r, i) => {
+      prefs.bests[i] = record(r);
+      if (prefs.bests[i]) recorded |= 1 << i;
+    });
+    const unlocked = validStage(raw.unlocked) && raw.unlocked < raw.bests.length ? raw.unlocked : 0;
+    prefs.unlocked = advance(prefs.bests, unlocked);
+    // Legacy clears count toward Continue but never invent choices or
+    // unanswered prompts. A replay can still earn the missed choice.
+    prefs.clears = validCount(raw.clears) && raw.clears <= all ? raw.clears & recorded : recorded;
+    if (prefs.clears) {
+      // A damaged save can retain a voyage flag after losing the matching
+      // Bellwater record. Only surviving clears can unlock story events.
+      const paths = KazePaths.normalize(raw.paths);
+      paths.marks = paths.marks.map((mark, i) => prefs.clears & (1 << i) ? mark : 0);
+      prefs.paths = KazePaths.normalize(paths);
+    }
+    return prefs;
+  }
+
+  function next(prefs) {
+    for (let i = 0; i < count; i++) if (!(prefs.clears & (1 << i))) return i;
+    return null;
+  }
+
+  function locked(prefs, i) {
+    return !validStage(i) || (i !== 3 && i !== 4 && i > prefs.unlocked && !prefs.bests[i - 1]);
+  }
+
+  function finish(prefs, i, stats) {
+    const run = record(stats, stats?.bestStreak);
+    if (locked(prefs, i) || !run) return prefs;
+    const bests = prefs.bests.slice(), old = bests[i];
+    bests[i] = {
+      seals: Math.max(run.seals, old?.seals || 0),
+      motes: Math.max(run.motes, old?.motes || 0),
+      time: Math.min(run.time, old?.time || Infinity),
+      streak: Math.max(run.streak || 0, old?.streak || 0)
+    };
+    return {...prefs, bests, unlocked: advance(bests, prefs.unlocked),
+      clears: prefs.clears | (1 << i), paths: KazePaths.finish(prefs.paths, i, stats)};
+  }
+
+  function choose(prefs, i, id) {
+    return {...prefs, paths: KazePaths.choose(prefs.paths, i, id)};
+  }
+
+  function reset(prefs) {
+    return {...prefs, clears: 0, paths: KazePaths.normalize(null)};
+  }
+
+  globalThis.KazeJourneys = {load, next, locked, finish, choose, reset};
+})();

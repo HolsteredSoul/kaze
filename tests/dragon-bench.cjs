@@ -155,7 +155,9 @@ async function replay(browser, viewport, route) {
 async function main() {
   const route = require('./counter.cjs').inputs();
   if (!route.some(cmd => cmd.attack)) throw Error('Dragon replay has no attack inputs');
-  const browser = await chromium.launch({ channel: 'chrome', headless: true });
+  // Reproduce a mid-campaign fallback without changing the user's GPU settings.
+  const args = process.argv.includes('--software') ? ['--disable-gpu'] : [];
+  const browser = await chromium.launch({ channel: 'chrome', headless: true, args });
   try {
     const session = await browser.newBrowserCDPSession();
     const { gpu } = await session.send('SystemInfo.getInfo');

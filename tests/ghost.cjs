@@ -29,8 +29,9 @@ function draw(ghost, time, player = {x: 700, y: 400}) {
   return image;
 }
 
-for (let stage = 0; stage < 4; stage++) {
-  const route = stage === 3 ? require('./counter.cjs').inputs() : inputs(stage);
+for (let stage = 0; stage < 7; stage++) {
+  const route = stage < 3 ? inputs(stage) :
+    stage === 3 ? require('./counter.cjs').inputs() : require('./tides.cjs').inputs(stage);
   const game = new KazeGame(stage), ghost = new KazeGhost(stage, null);
   assert.equal(ghost.available, false);
   let time = 0;
@@ -73,6 +74,7 @@ for (let stage = 0; stage < 4; stage++) {
   }
   assert.ok(samples.some(p => p.dashing && !p.grounded));
   if (stage === 3) assert.ok(samples.some(p => p.dashing && p.grounded));
+  if (stage >= 4) assert.ok(samples.some(p => p.x > 20000));
   assert.equal(samples.some(p => p.wall), stage === 3);
   assert.equal(samples.some(p => p.slashing), stage === 3);
   assert.equal(draw(replay, 6, samples[120]), null);
@@ -80,7 +82,18 @@ for (let stage = 0; stage < 4; stage++) {
   assert.equal(new KazeGhost(stage, time + 1).available, false);
   console.log('Stage', stage + 1, samples.length, 'ghost poses in', record.length, 'characters');
 }
-assert.deepEqual([...records.keys()], ['kaze.ghost.0', 'kaze.ghost.1', 'kaze.ghost.2', 'kaze.ghost.3']);
+assert.deepEqual([...records.keys()], Array.from({length: 7}, (_, i) => 'kaze.ghost.' + i));
+
+// The three extended courses use the spare X range in the 15-bit field.
+// Reject stale out-of-bounds poses without relaxing limits in the original four.
+for (const stage of [0, 3, 4, 6]) {
+  for (const x of [20001, 32000, 32001]) {
+    const boundary = new KazeGhost(stage, null);
+    boundary.tick({x, y: 400, facing: 1, vx: 0}, .05, false);
+    assert.ok(boundary.save());
+    assert.equal(new KazeGhost(stage, .05).available, stage >= 4 && x <= 32000);
+  }
+}
 
 const run = new KazeGhost(0, null);
 const p = {x: 250, y: 500, facing: -1, vx: -400, grounded: true, canDash: true};

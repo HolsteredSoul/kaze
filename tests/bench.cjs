@@ -32,6 +32,7 @@ async function measure(browser, width, height) {
   await page.goto(url.href);
   await page.waitForFunction(() => window.KazeWorld && !document.querySelector('#begin').disabled);
   await page.keyboard.press('Enter');
+  await page.click('[data-action=skip]');
   await page.locator('#frame[data-mode="play"]').waitFor();
   await page.keyboard.down('ArrowRight');
   const result = await page.evaluate(async () => {

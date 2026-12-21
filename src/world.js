@@ -271,19 +271,253 @@
       c.restore();
     }
   }
+  // Mark the alternate landings with warm light and the wind cuts in jade.
+  const ink='#101b2d', brass='#ffbc56', silk='#fff1ad', jade='#75fff2';
+  const streamer=new Path2D('M0 1 Q20 -7 43 4 T90 3 L69 14 L86 27 Q63 35 42 24 T0 23Z');
+  const plume=new Path2D('M0 0 C-19 -6 -6 -19 -9 -29 L-3 -23 Q6 -30 2 -47 C20 -27 13 -24 13 -18 Q23 -23 17 -30 Q25 -7 0 0');
+  const tip=new Path2D('M-14 -11 L1 0 -14 11 -7 0 Z M1 -11 L17 0 1 11 8 0 Z');
+  function arrow(c,x,y,angle,color){
+    c.save();c.translate(x,y);c.rotate(angle);
+    c.strokeStyle=ink;c.lineWidth=4;c.stroke(tip);
+    c.fillStyle=color;c.fill(tip);c.restore();
+  }
+  function flag(c,x,y,t,raised=true){
+    c.save();c.translate(x,y);
+    line(c,ink,6,0,1,0,-95);line(c,brass,2,-1,-6,-1,-97);
+    c.translate(0,raised?-91:-44);c.transform(1,.12*sin(5*t),0,1,0,0);
+    c.fillStyle='#d52a19';c.fill(streamer);
+    c.lineWidth=1.8;c.strokeStyle=brass;c.stroke(streamer);
+    poly(c,silk,8,9,16,3,24,9,16,16);
+    line(c,silk,1.7,28,10,51,18,62,17);c.restore();
+  }
+  function resident(c,x,y,size,t,coat,step){
+    c.save();c.translate(x,y);c.scale(size,size);
+    for(const dir of [-1,1]){
+      const foot=dir*(6+step*5);
+      line(c,ink,5,dir*5,-18,foot,-1,foot-4,-1);
+    }
+    c.translate(0,-abs(step)*2);
+    poly(c,ink,-11,-39,6,-39,16,-8,-16,-9);
+    poly(c,coat,-10,-37,5,-37,13,-13,-13,-11);
+    line(c,brass,2,-10,-36,6,-18);line(c,ink,5,-12,-24,8,-24);
+    poly(c,'#efab72',-11,-49,-7,-36,2,-37,6,-50);
+    poly(c,ink,-9,-51,7,-52,7,-34,-2,-37,-5,-48);
+    poly(c,ink,-21,-45,-2,-58,18,-46);
+    poly(c,brass,-18,-47,-2,-60,16,-48);
+    line(c,'#b07740',1.5,-1,-57,-9,-48,2,-49,-1,-56);
+    line(c,ink,6,0,-33,-11,-26,-21,-32);
+    line(c,coat,4,0,-33,-10,-26,-19,-31);
+    line(c,ink,2,-21,-34,-21,-22);
+    c.translate(-21,-16);c.rotate(.15*sin(4*t));c.drawImage(lamp,-24,-24,48,58);
+    c.restore();
+  }
+  function walkway(c,p,aqua){
+    const w=p.w,color=aqua?jade:brass;
+    c.save();c.translate(p.x,p.y);
+    poly(c,ink,-1,0,w+1,0,w-6,15,w-24,25,24,25,6,15);
+    const timber=c.createLinearGradient(0,3,0,17);
+    timber.addColorStop(0,aqua?'#65c7bd':'#de6728');
+    timber.addColorStop(1,aqua?'#135362':'#70192a');
+    poly(c,timber,5,5,w-5,5,w-12,15,14,15);
+    for(let x=19;x<w-13;x+=26){
+      poly(c,ink,x-10,6,x+10,6,x,15);
+      line(c,color,1,x-8,6,x,12,x+8,6);
+    }
+    line(c,color,2,18,18,w-18,18);
+    line(c,color,4,0,1,w,1);line(c,'#fffddd',1.5,0,0,w,0);
+    for(const x of [23,w-23]){
+      poly(c,ink,x-9,0,x+9,0,x+6,21,x,31,x-6,21);
+      poly(c,color,x-6,3,x+6,3,x,22);
+      poly(c,ink,x,5,x+3,9,x,13,x-3,9);
+    }
+    c.restore();
+  }
+  function wick(c,lit,t){
+    c.drawImage(lit?gold:red,-58,-62,116,116);
+    line(c,ink,9,0,30,0,-2);line(c,brass,3,-1,24,-1,6);
+    poly(c,ink,-27,-5,27,-5,14,12,-14,12);
+    poly(c,'#be3623',-20,-4,20,-4,11,7,-11,7);
+    line(c,brass,3,-25,-4,25,-4);line(c,silk,2,-18,30,18,30);
+    if(lit){
+      c.translate(-2,-5);c.scale(1,.96+.1*sin(t*7));c.fillStyle='#ff7a17';c.fill(plume);
+      c.scale(.63,.79);c.fillStyle='#fffed4';c.fill(plume);
+    }else{
+      line(c,ink,4,0,-4,0,-14);
+      c.translate(0,-15);c.fillStyle=silk;c.fill(spark);
+    }
+  }
+  // Tall shutter leaves part to either side of the dash. The smoke vents
+  // have a circular throat instead, with a diamond at the gust refill.
+  function shutter(c,vent,recharge,open){
+    c.drawImage(ice,-83,-85,166,170);
+    for(const side of [-1,1]){
+      c.save();c.scale(side,1);
+      if(vent){
+        c.beginPath();c.arc(0,0,48,-PI*.5,PI*.5);
+        c.strokeStyle=ink;c.lineWidth=12;c.stroke();
+        c.strokeStyle=jade;c.lineWidth=4;c.stroke();
+        c.strokeStyle=brass;c.lineWidth=3;c.beginPath();c.arc(0,0,56,-.9,.9);c.stroke();
+        poly(c,ink,0,-55,8,-45,0,-35,-8,-45);
+        poly(c,jade,0,-51,5,-45,0,-39,-5,-45);
+      }else{
+        c.translate(35*open,0);
+        poly(c,ink,1,-48,34,-54,34,54,1,48);
+        poly(c,'#0e595d',4,-43,31,-47,31,47,4,43);
+        for(let y=-40;y<43;y+=10)line(c,'#57cab6',1.5,6,y,29,y-1);
+        line(c,brass,2,3,-46,3,46);
+        poly(c,ink,3,-17,20,0,3,17);
+        line(c,brass,2,4,-12,15,0,4,12);
+        line(c,jade,2,6,-5,10,0,6,5);
+        poly(c,ink,-1,-52,46,-67,35,-46,-1,-43);
+        line(c,jade,3,1,-49,39,-60);
+      }
+      c.restore();
+    }
+    if(recharge){
+      poly(c,ink,0,-31,18,0,0,31,-18,0);
+      poly(c,jade,0,-26,14,0,0,26,-14,0);
+      poly(c,'#0092ac',0,0,14,0,0,23);
+      poly(c,'#ffffff',0,-23,1,8,-11,-2);
+    }
+  }
+  // The same bronze casting that appears in the story, on a short yoke.
+  function chime(c,lit,age,t,deck){
+    c.drawImage(lit?gold:ice,-76,-76,152,152);
+    if(deck)for(const side of [-1,1]){
+      const x=side*32;
+      line(c,ink,7,x,-57,x,30);
+      line(c,'#bd4329',4,x,-57,x,30);
+      line(c,brass,3,x-5,26,x+5,26);
+    }
+    c.save();c.translate(0,-59);
+    c.rotate(.04*sin(t*3)+.37*sin(19*age)*max(0,1-age/.7));
+    c.translate(0,54);c.scale(.117,.117);KazeBell.draw(c,0,true);c.restore();
+    poly(c,ink,-46,-68,0,-62,46,-68,35,-54,-35,-54);
+    line(c,brass,2,-43,-65,0,-60,43,-65);line(c,'#c8371a',3,-35,-56,35,-56);
+    if(lit)c.drawImage(gold,-44,-32,88,74);
+  }
+  function stairway(c,state,t,age){
+    // A family on the far side of the broken roof waits for the last light.
+    c.save();c.translate(4570,343);
+    for(let j=0;j<17;j++){
+      const x=j*24,y=max(0,j-4)*11;
+      line(c,'#181829',13,x,y,x+25,y);
+      line(c,'#c78c52',2,x,y-6,x+25,y-6);
+      if(j%3===0){
+        line(c,'#17182d',5,x,y-23,x,y+14);
+        line(c,brass,2,x-3,y-22,x+3,y-22);
+      }
+    }
+    line(c,ink,4,0,-19,96,-19,395,118);
+    line(c,'#db8748',1.4,0,-21,96,-21,395,116);
+    for(let i=0;i<3;i++){
+      const q=state.helped?clamp(age-i*.14,0,1.84)/1.84:0;
+      const x=89-i*34+q*300,y=max(0,Math.floor(x/24)-4)*11;
+      c.save();c.translate(x,y-6);
+      if(state.helped)c.scale(-1,1);
+      resident(c,0,0,i===1?.62:.93,t,i===1?'#df4d25':'#298388',q>0&&q<1?sin(16*t+i):0);
+      c.restore();
+    }
+    c.restore();
+  }
+  // Follow the animated jaw rather than the camera. The veil pulls apart
+  // above the dragon's muzzle as the last vent or shutter opens.
+  function clearSmoke(c,g,dragon,reduced){
+    const {helped,at}=g.crossing;
+    const x=g.player.x,fade=clamp(min((x-3280)/270,(5600-x)/520),0,1);
+    const q=helped?(reduced?1:clamp((g.time-at)/.82,0,1)):0;
+    if(!fade||q===1)return;
+    const t=reduced?0:g.time;
+    c.save();c.translate(dragon.mx+39,dragon.my-61);
+    c.globalAlpha=.67*fade*(1-q);
+    for(let i=0;i<6;i++){
+      const side=i%2?1:-1;
+      const u=side*(13*i+q*333)+sin(t*1.9+i)*36,v=-29+10*i+9*cos(t+i);
+      c.drawImage(fog,u-169,v-60,338,120);
+    }
+    c.restore();
+  }
+  function crossingArt(c,g,cam,realm,reduced){
+    const state=g.crossing,wake=g.stage===3;
+    if(wake&&(!g.seals||cam<2090||cam>5180))return;
+    if(!wake&&(cam<1700||cam>4130))return;
+    const {targets,platforms,progress,route}=state;
+    const t=reduced?0:g.time, age=reduced?3:g.time-state.at;
+    c.save();c.lineJoin='round';
+    if(wake){
+      // Mark an early takeoff, far enough from the lip to land on the
+      // wooden walk. The ordinary gold arc at the edge remains playable.
+      if(!state.engaged){
+        c.drawImage(gold,3400,478,200,104);
+        line(c,brass,4,3415,535,3575,535);
+        arrow(c,3500,499+4*sin(5*t),-PI/2,silk);
+      }
+      if(state.aid!=='gale')stairway(c,state,t,age);
+      else if(route==='smoke'&&progress){
+        // White streamers curl out of the lit brazier through both openings.
+        for(let j=0;j<19;j++){
+          const u=wrap(j/19+t*.39,1),x=3740+583*u,y=359-166*(1-(1-u)**3)+9*sin(18*u+t);
+          c.globalAlpha=.54*(state.helped?max(0,1-age):1);
+          c.drawImage(fog,x-64,y-25,128,55);
+        }
+        c.globalAlpha=1;
+      }
+      for(const s of platforms)if(s.active)walkway(c,s,state.aid==='gale');
+    }else{
+      if(!progress)arrow(c,3133,288+3*sin(4*t),route==='mist'?-.76:.86,route==='mist'?jade:silk);
+      for(const s of platforms){
+        realm.platform(c,s,t);
+        if(route==='ferry'){
+          const x=s.x+s.w-85;
+          line(c,ink,5,x-22,s.y-45,x+65,s.y+33);
+          line(c,brass,2,x-23,s.y-44,x+64,s.y+34);
+          resident(c,x,s.y,.9,t,'#198488',0);
+          flag(c,x-100,s.y,t);
+        }
+      }
+    }
+    for(let i=0;i<targets.length;i++){
+      const {x,y,kind,action,deck}=targets[i];
+      if(!visible(x,cam,164)||deck&&!deck.active)continue;
+      if(wake&&!state.engaged&&i>0)continue;
+      const lit=i<progress,elapsed=i===progress-1?age:10;
+      c.save();c.translate(x,y);
+      if(i>progress)c.globalAlpha=.7;
+      if(kind==='wick')wick(c,lit,t);
+      else if(kind==='pennant')flag(c,0,32,t,lit);
+      else if(kind==='bell')chime(c,lit,elapsed,t,deck);
+      else shutter(c,kind==='vent',kind==='vent'&&i===1,lit?min(1,elapsed*5):0);
+      c.restore();
+      if(!lit&&action==='dash')arrow(c,x-47+4*sin(t*5),y,0,jade);
+      if(elapsed<.86){
+        c.save();
+        for(let k=0;k<3;k++){
+          const u=(elapsed-k*.11)/.64;
+          if(u<0||u>1)continue;
+          c.globalAlpha=1-u;c.beginPath();c.arc(x,y,22+u*(state.signal?270:132),0,TAU);
+          c.lineWidth=4-3*u;c.strokeStyle=k===1?jade:silk;c.stroke();
+        }
+        c.restore();
+      }
+    }
+    c.restore();
+  }
   // Camera motion, trails and transient particles advance on simulation ticks.
   class Landscape {
     constructor(canvas,art,game){
       this.canvas=canvas;this.art=art;this.g=game;this.c=canvas.getContext('2d',{alpha:false});
       this.cam=0;this.land=0;this.stride=0;this.shake=0;this.flash=0;
       this.bits=[];this.ghosts=[];this.nextTrail=0;this.nextDust=0;
+      this.pulls=[];
       this.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
       this.pose={};
       this.enhance=!this.reduced;
-      this.bg=[art.day,art.dusk,art.moon,art.storm][game.stage];
+      this.bg=[art.day,art.dusk,art.moon,art.storm,art.tide,art.forge,art.stars][game.stage];
+      this.realm=game.stage>=4?new KazeRealms(game,{ice,gold,red,fog,lamp}):null;
       this.dragon=game.stage===3?new KazeDragon(art,{ice,gold,red}):null;
+      this.guide=game.crossing?.route==='mist'?new KazeDragon(art,{ice,gold,red}):null;
       this.rush={time:-1,x:0,y:0,dir:1};
-      this.fox={x:game.player.x-92,y:game.player.y-12,alpha:0,rank:1,dir:1};
+      this.flock={x:game.player.x-92,y:game.player.y-12,alpha:0,rank:1,dir:1};
     }
     burst(x,y,n,color,force,kind=0){
       for(let j=0;j<n && this.bits.length<105;j++){
@@ -295,16 +529,28 @@
     event(type,x,y,v){
       const cream='#ffdfa3',sky='#a0fffa';
       switch(type){
+        case 'chime':case 'allies':case 'signal':
+          if(!this.reduced)this.burst(x,y,type==='chime'?16:34,type==='allies'?cream:sky,206,1);
+          break;
+        case 'escort':case 'rescue':case 'gale':
+          if(this.enhance&&!this.reduced)
+            this.burst(x,y,type==='escort'?12:24,type==='gale'?'#7dffda':cream,208,1);
+          break;
+        case 'ward':this.pull(x,y,cream);break;
         case 'jump':this.burst(x,y-2,10,cream,108);break;
         case 'land':this.land=min(v/750,1);this.burst(x,y-3,Math.ceil(this.land*13),cream,140*this.land);break;
         case 'dash':
           Object.assign(this.rush,{time:this.g.time,x,y,dir:v});
           this.burst(x,y-26,17,sky,223,1);break;
         case 'launch':this.burst(x,y,32,cream,325,1);break;
-        case 'foxfire':
-          if(v===5){this.fox.x=x;this.fox.y=y-29}
-          this.fox.rank=v>=30?5:v>=15?3:1;
-          this.burst(this.fox.x,this.fox.y-25,26,sky,182,1);break;
+        case 'flock':
+          if(v===5){this.flock.x=x;this.flock.y=y-29}
+          this.flock.rank=v>=30?5:v>=15?3:1;
+          this.burst(this.flock.x,this.flock.y-25,26,sky,182,1);break;
+        case 'bell':this.burst(x,y,21,sky,178,1);break;
+        case 'vent':this.burst(x,y-6,9,'#ff9b32',254,1);break;
+        case 'ring':this.burst(x,y,32,sky,245,1);break;
+        case 'nova':this.burst(x,y,42,cream,440,1);this.flash=.17;break;
         case 'thunder':this.burst(x,y,29,sky,365,1);this.shake=6;break;
         case 'counter':this.burst(x,y,43,sky,373,1);this.shake=8;break;
         case 'wall':this.burst(x,y,11,sky,205,1);break;
@@ -316,12 +562,18 @@
         case 'freedom':this.burst(x,y,44,'#ffe563',420,1);this.flash=.30;break;
         case 'spring':this.burst(x,y-12,20,sky,320,1);break;
         case 'checkpoint':case 'seal':case 'goal':this.burst(x,type==='seal'?y:y-48,38,'#ffca5b',280,1);break;
-        case 'mote':this.burst(x,y,7,'#ffbd32',108,1);break;
+        case 'mote':
+          if(this.g.path?.until>this.g.time)this.pull(x,y,'#7dffda');
+          this.burst(x,y,7,'#ffbd32',108,1);break;
         case 'crystal':this.burst(x,y,23,sky,190,1);break;
         case 'fall':this.burst(x,y,28,'#362b31',245,2);break;
-        case 'death':this.burst(x,y-29,36,'#fa3219',250);this.shake=9;this.flash=.24;break;
+        case 'death':this.pulls.length=0;this.burst(x,y-29,36,'#fa3219',250);this.shake=9;this.flash=.24;break;
         case 'respawn':this.rush.time=-1;this.cam=this.target();this.bits.length=this.ghosts.length=0;this.shake=0;this.flash=.11;this.land=1;this.burst(x,y-8,15,cream,145);break;
       }
+    }
+    pull(x,y,color){
+      if(this.enhance&&!this.reduced&&this.pulls.length<6)
+        this.pulls.push({x,y,color,t:this.g.time});
     }
     target(){
       const g=this.g,b=g.boss;
@@ -335,16 +587,16 @@
     tick(dt){
       const p=this.g.player,t=this.g.time;
       this.cam+=(this.target()-this.cam)*(1-Math.exp(-dt*12));
-      const fox=this.fox;
+      const flock=this.flock;
       const active=this.g.streak>=5;
-      fox.alpha=clamp(fox.alpha+dt*(active?4:-6),0,1);
+      flock.alpha=clamp(flock.alpha+dt*(active?4:-6),0,1);
       if(active){
-        fox.dir=p.facing;
-        fox.x+=(p.x-84*fox.dir-fox.x)*(1-Math.exp(-dt*10));
-        fox.y+=(p.y-12+6*sin(t*4.3)-fox.y)*(1-Math.exp(-dt*9));
-        if(this.enhance&&t>=(fox.next||0)){
-          this.burst(fox.x-28*fox.dir,fox.y-17,1,'#c2fffd',52,1);
-          fox.next=t+.065;
+        flock.dir=p.facing;
+        flock.x+=(p.x-84*flock.dir-flock.x)*(1-Math.exp(-dt*10));
+        flock.y+=(p.y-12+6*sin(t*4.3)-flock.y)*(1-Math.exp(-dt*9));
+        if(this.enhance&&t>=(flock.next||0)){
+          this.burst(flock.x-25*flock.dir,flock.y-29,1,this.g.goldPaper?'#ffe598':'#c2fffd',52,1);
+          flock.next=t+.065;
         }
       }
       this.land=max(0,this.land-dt/.22);this.shake=max(0,this.shake-dt*45);this.flash=max(0,this.flash-dt);
@@ -358,6 +610,7 @@
         this.ghosts.push({x:p.x,y:p.y,t,facing:p.facing});this.nextTrail=t+.042;
       }
       while(this.ghosts.length&&this.ghosts[0].t<t-.19)this.ghosts.shift();
+      while(this.pulls.length&&this.pulls[0].t<t-.16)this.pulls.shift();
       const bits=this.bits;
       for(let i=bits.length-1;i>=0;i--){
         const a=bits[i];
@@ -377,6 +630,7 @@
         c.drawImage(this.art.sunrise,-max(0,cam-level.arenas[2].x)*.068,-6,w,733);
         c.globalAlpha=1;
       }
+      if(this.realm)return this.realm.sky(c,t,cam,this.enhance,offset,w);
       if(this.dragon){
         this.dragon.sky(c,this.g,cam,offset,this.enhance);
         return;
@@ -407,6 +661,10 @@
     }
     wind(c,t,cam,front){
       if(this.dragon)return;
+      if(this.realm){
+        if(front)this.realm.near(c,t,cam,this.enhance);
+        return;
+      }
       const n=this.enhance?(front?13:40):(front?5:17),stage=this.g.stage;
       const night=stage===2;
       for(let i=0;i<n;i++){
@@ -438,15 +696,26 @@
         c.translate(250,505);c.scale(zoom,zoom);c.translate(-250,-505);
       }
       c.translate(-cam+shake*cos(t*182),shake*sin(t*136));
-      if(this.dragon)this.dragon.behind(c,g,cam,this.enhance);
+      if(this.dragon){
+        this.dragon.behind(c,g,cam,this.enhance);
+        if(g.seals===1&&g.crossing.aid==='gale')clearSmoke(c,g,this.dragon,this.reduced);
+      }
+      if(this.guide&&cam>1520&&cam<4870){
+        // The unbound guardian draws out a bank of mist above the tide.
+        c.save();c.globalAlpha=clamp(min((cam-1520)/510,(4870-cam)/490),0,1);
+        c.translate(3970+(cam-2700)*.43,325+16*sin(2*t));c.scale(-1,1);
+        this.guide.fly(c,0,0,.23,.09,t);c.restore();
+      }
       if(cam<585){
-        if(!this.dragon)c.drawImage(art.tree,-123,152,635,392);
+        if(!this.dragon&&!this.realm)c.drawImage(art.tree,-123,152,635,392);
         c.save();c.translate(106,L.start.y+1);c.scale(.74,.74);
         KazeShrine.gate(c,0,0,t,false);c.restore();
       }
       if(visible(L.goal.x,cam,510)){
-        c.save();c.translate(L.goal.x+438,L.goal.y+23);c.scale(-1,1);
-        c.drawImage(art.tree,-80,-406,878,426);c.restore();
+        if(!this.realm){
+          c.save();c.translate(L.goal.x+438,L.goal.y+23);c.scale(-1,1);
+          c.drawImage(art.tree,-80,-406,878,426);c.restore();
+        }
         KazeShrine.gate(c,L.goal.x,L.goal.y,t);
       }
       for(let i=0;i<L.platforms.length;i++){
@@ -455,13 +724,29 @@
           c.save();c.translate(s.x+s.w*.72,s.y+13);
           c.scale(i%2?-1:1,1);c.drawImage(art.tree,-86,-169,354,182);c.restore();
         }
-        if(s.x+s.w>cam-130&&s.x<cam+1410)platform(c,s,t,art,g.stage,i);
+        if(s.x+s.w>cam-130&&s.x<cam+1410){
+          if(this.realm)this.realm.platform(c,s,t,i,this.enhance);
+          else platform(c,s,t,art,g.stage,i);
+        }
       }
       if(this.dragon)for(const wall of L.walls){
         if(visible(wall.x,cam))KazeRoofs.wall(c,wall.x,wall.top,wall.bottom,t,g.boss.wall===wall);
       }
       for(const a of L.checkpoints)if(visible(a.x,cam,135))KazeShrine.lantern(c,a.x,a.y,t,a.active);
-      hazards(c,L,cam,t);pickups(c,L,cam,t,p.x);
+      if(g.crossing)crossingArt(c,g,cam,this.realm,this.reduced);
+      if(g.path)KazeRouteArt.draw(c,g,cam,this.enhance,this.reduced);
+      hazards(c,L,cam,t);
+      if(this.realm)this.realm.hazards(c,t,cam,this.enhance);
+      if(g.escort)KazeEscort.draw(c,g,cam,this.reduced);
+      pickups(c,L,cam,t,p.x);
+      // Only the drawing travels. Simulation and sound award the mote on contact.
+      for(const a of this.pulls){
+        const u=(t-a.t)/.16,tail=max(0,u-.32);
+        const dx=p.x-a.x,dy=p.y-32-a.y;
+        const x=a.x+u*dx,y=a.y+u*dy-80*u*(1-u);
+        line(c,a.color,2,a.x+tail*dx,a.y+tail*dy-80*tail*(1-tail),x,y);
+        c.drawImage(mote,x-23,y-23,46,46);
+      }
       if(this.dragon)this.dragon.front(c,g,cam,this.enhance);
       const pose=this.pose;
       pose.time=t;pose.vx=p.vx;pose.vy=p.vy;pose.facing=p.facing;pose.grounded=p.grounded;
@@ -477,12 +762,19 @@
         }
       }
       if(g.ghostOn)g.ghost.draw(c,g.clock,p);
-      const fox=this.fox;
-      if(fox.alpha>0&&!g.dead){
-        c.save();c.translate(fox.x,fox.y);
-        c.globalAlpha=fox.alpha*clamp((abs(fox.x-p.x)-25)/60,0,1);
-        c.scale(fox.dir*.88,.88);
-        KazeFox.draw(c,t,min(1,abs(p.vx)/400),fox.rank,!p.grounded||p.dashing);
+      const flock=this.flock;
+      if(flock.alpha>0&&!g.dead){
+        c.save();c.translate(flock.x,flock.y-28);
+        c.globalAlpha=flock.alpha*clamp((abs(flock.x-p.x)-25)/60,0,1);
+        c.scale(flock.dir,1);
+        KazeCrane.draw(c,t,.32,g.goldPaper);
+        for(let i=1;i<flock.rank;i++){
+          const row=(i+1)>>1,side=i%2?-1:1;
+          c.save();
+          c.translate(-13-row*36,side*row*17+3*sin(5*t+i));
+          KazeCrane.draw(c,t-.12*row+.036*side,.17,g.goldPaper);
+          c.restore();
+        }
         c.restore();
       }
       if(!g.dead){
@@ -503,6 +795,7 @@
       if(this.flash>0&&!this.reduced){
         c.fillStyle=g.dead?'#ad1d12':'#fff4d8';c.globalAlpha=this.flash;c.fillRect(0,0,1280,720);c.globalAlpha=1;
       }
+      if(g.path)KazeRouteArt.hud(c,g);
     }
   }
   globalThis.KazeWorld=Landscape;

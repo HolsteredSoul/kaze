@@ -1,17 +1,30 @@
 'use strict';
 
 // Play a complete story in one tab. Keep the regular clock, audio, effects
-// budget and scene changes intact. Run by itself, without screen capture.
+// budget and scene changes intact. Skip interludes before measuring. Run by itself, without screen capture.
 const assert = require('node:assert/strict');
 const {chromium} = require('playwright');
 const {resolve} = require('node:path');
 const {pathToFileURL} = require('node:url');
 const {inputs} = require('./route.cjs');
+const {inputs: tides} = require('./tides.cjs');
+const {inputs: sail} = require('./ren.cjs');
 
-function instrument(routes) {
+function instrument({routes, voyage}) {
   const step = KazeGame.prototype.step, draw = KazeWorld.prototype.draw;
   const runs = routes.map(() => ({tick:0, frames:[], quality:[], drawMs:0}));
   window.journey = runs;
+  // Play the crossing on the regular clock too. Keep its time separate
+  // from Bellwater's record and the seven chapter cadence reports.
+  const helm = KazeRen.prototype.step;
+  let tick = 0;
+  KazeRen.prototype.step = function (dt) {
+    const input = voyage[tick++];
+    if (!input || dt !== 1/120) throw Error('Invalid Ren replay');
+    helm.call(this, dt, input);
+    if (this.done) window.voyage = {tick, knocks:this.knocks, answered:this.answered,
+      rescued:this.rescued, deaths:this.deaths};
+  };
   KazeGame.prototype.step = function (dt) {
     const run = runs[this.stage], input = routes[this.stage][run.tick++];
     if (!input || dt !== 1/120) throw Error('Invalid real-time replay');
@@ -21,7 +34,7 @@ function instrument(routes) {
     const before = performance.now();
     const result = draw.apply(this, arguments);
     const g = this.g, run = runs[g.stage], time = document.timeline.currentTime;
-    if (run.tick && run.frames.at(-1) !== time) {
+    if (run.tick && !run.total && run.frames.at(-1) !== time) {
       run.drawMs += performance.now() - before;
       run.frames.push(time);
       const mode = this.canvas.width + 'x' + this.canvas.height + (this.enhance ? ' enhanced' : ' light');
@@ -40,8 +53,9 @@ function cadence(frames) {
 }
 
 async function main() {
-  const url = pathToFileURL(resolve(process.argv[2] || 'index.html'));
-  const routes = [inputs(0), inputs(1), inputs(2), require('./counter.cjs').inputs()];
+  const url = pathToFileURL(resolve(process.argv.slice(2).find(arg=>arg!=='--act2') || 'index.html'));
+  const routes = [inputs(0), inputs(1), inputs(2), require('./counter.cjs').inputs(),
+    ...[4,5,6].map(stage=>tides(stage))];
   const browser = await chromium.launch({channel:'chrome', headless:true});
   try {
     const info = await browser.newBrowserCDPSession();
@@ -58,10 +72,21 @@ async function main() {
     await session.send('Emulation.setFocusEmulationEnabled', {enabled:true});
     await page.goto(url.href);
     await page.waitForFunction(()=>document.hasFocus() && !document.hidden && window.KazeGame);
-    await page.evaluate(instrument, routes);
-    for (let i=0; i<4; i++) {
-      await page.click(i ? '[data-action=next]' : '#begin');
+    // Use the title shortcut to measure the expansion on a fresh profile.
+    const first = process.argv.includes('--act2') ? 4 : 0;
+    const voyage = sail(first ? {} : {sash:'gale',aid:'beacon'});
+    await page.evaluate(instrument, {routes, voyage});
+    for (let i=first; i<routes.length; i++) {
+      await page.click(i === first ? (first ? '#act2' : '#begin') : '[data-action=next]');
+      await page.click('[data-action=skip]');
       await page.waitForFunction(stage=>window.journey[stage].total>0, i, {polling:200, timeout:80000});
+      if (i === 4) {
+        await page.waitForSelector('#frame[data-mode=ren]');
+        await page.waitForFunction(()=>window.voyage, null, {polling:200, timeout:80000});
+        assert.deepEqual(await page.evaluate(()=>window.voyage),
+          {tick:voyage.length, knocks:2, answered:true, rescued:true, deaths:0});
+      }
+      if ([0,2,4].includes(i)) await page.click('[data-choice='+(i===2?'beacon':'gale')+']');
       const {frames, drawMs, ...result} = await page.evaluate(stage=>window.journey[stage], i);
       assert.deepEqual(errors, []);
       assert.equal(result.tick, routes[i].length);
@@ -72,6 +97,8 @@ async function main() {
       console.log(JSON.stringify({stage:i+1, ...result, full:cadence(frames), first8s:cadence(opening),
         meanSubmitMs:+(drawMs / frames.length).toFixed(3), ...await gpuInfo()}));
     }
+    await page.click('[data-action=skip]');
+    assert.deepEqual(errors, []);
     assert.equal(await page.locator('#frame').getAttribute('data-mode'), 'win');
   } finally { await browser.close(); }
 }

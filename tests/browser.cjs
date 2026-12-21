@@ -7,6 +7,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
 const { inputs } = require('./route.cjs');
+const { inputs: tides } = require('./tides.cjs');
 
 const file = process.argv[2] || path.join(__dirname, '..', 'index.html');
 const url = pathToFileURL(path.resolve(file));
@@ -19,6 +20,11 @@ async function test(page) {
   const mode = async expected => {
     await page.waitForFunction(want => window.qa?.mode === want, expected);
     assert.equal(await page.locator('#error').isVisible(), false);
+  };
+  const skip = async scene => {
+    await mode('story');
+    assert.equal(await page.evaluate(() => window.qa.movie.i), scene);
+    await click('skip');
   };
   const status = () => page.evaluate(() => {
     const g = window.qa.game;
@@ -35,22 +41,53 @@ async function test(page) {
   async function finish(stage, delay = 0) {
     await mode('play');
     assert.equal((await status()).stage, stage);
-    const unlocked = (await readSave())?.unlocked ?? 0;
-    const frames = stage === 3 ? require('./dragon.cjs').inputs() : inputs(stage);
+    const before = await readSave();
+    const previous = before?.bests ?? Array(7).fill(null);
+    const frames = stage < 3 ? inputs(stage) : stage === 3 ? require('./dragon.cjs').inputs() : tides(stage);
     if (delay) await advance(Array(delay).fill({move: 0, jump: false, attack: false}));
     await advance(frames);
     const result = await status();
     assert.ok(result.done, 'Incomplete route ' + JSON.stringify(result));
     assert.equal(result.deaths, 0);
-    if (stage === 3) assert.ok(result.motes >= 0 && result.motes <= result.total);
-    else assert.equal(result.motes, result.total);
+    assert.equal(result.motes, result.total);
     assert.equal(result.seals, 3, stage === 3 ? 'Three broken bindings required' : 'Missing seals');
     assert.ok(Math.abs(result.time - (frames.length + delay) / 120) < 0.001);
-    await mode(stage === 3 ? 'win' : 'clear');
+    if (stage === 4) {
+      // Every V clear in this test is the first under Phase VIII, including
+      // the Act II shortcut and a replay from a Phase VII save.
+      await mode('ren');
+      assert.equal(await page.evaluate(state => KazePaths.renPending(state), (await readSave()).paths), true);
+      await press('Escape');
+      await mode('pause');
+      await click('ren-skip');
+      assert.deepEqual(await status(), result, 'Skipping Ren changed the Bellwater result');
+    }
+    if (stage === 6) await skip(7);
+    const fork = [0, 2, 4].indexOf(stage);
+    if (fork >= 0 && !before?.paths?.choices?.[fork]) {
+      await mode('choice');
+      if (stage !== 2) await press('ArrowRight');
+      await press('Enter');
+    }
+    await mode(stage === 6 ? 'win' : 'clear');
+    if(stage===6){
+      const outcome=await page.evaluate(()=>KazePaths.outcome(JSON.parse(localStorage.getItem('kaze.v1')).paths));
+      assert.equal(outcome.id,'gbg');
+      assert.equal(await page.locator('#heading').textContent(),outcome.title);
+      assert.equal(await page.locator('.epilogue').textContent(),outcome.summary);
+    }
     const save = await readSave();
-    assert.equal(save.bests.length, 4);
+    if (stage === 4) {
+      assert.deepEqual(await page.evaluate(state => {
+        const {answered, rescued} = KazePaths.world(state, 5);
+        return [KazePaths.renPending(state), answered, rescued];
+      }, save.paths), [false, false, false], 'Skip should resolve Ren without awarding either feat');
+    }
+    assert.equal(save.bests.length, 7);
     const best = save.bests[stage];
-    assert.equal(save.unlocked, stage === 3 ? unlocked : Math.max(unlocked, stage + 1));
+    assert.deepEqual(save.bests, previous.with(stage, best), 'A clear changed another chapter’s record');
+    const next = save.bests.indexOf(null);
+    assert.equal(save.unlocked, next === -1 ? 6 : next, 'Continue must stop at the first unfinished chapter');
     assert.equal(best.seals, result.seals);
     assert.equal(best.motes, result.motes);
     assert.equal(best.streak, result.total);
@@ -62,14 +99,14 @@ async function test(page) {
 
   await page.goto(url.href);
   await mode('title');
-  // The dragon can be tried immediately. The two middle chapters stay locked.
+  // Both the dragon and the first course of Act II are available immediately.
   const locks = () => page.locator('#levels button').evaluateAll(els => els.map(el => el.disabled));
   await click('chapters');
   await mode('chapters');
-  assert.deepEqual(await locks(), [false, true, true, false]);
+  assert.deepEqual(await locks(), [false, true, true, false, false, true, true]);
   await click('title');
   await mode('title');
-  await click('stage-3');
+  await page.locator('#wake').click();
   await mode('play');
   assert.equal((await status()).stage, 3);
   await press('Escape');
@@ -78,7 +115,12 @@ async function test(page) {
   await mode('title');
   assert.equal((await readSave())?.unlocked ?? 0, 0);
 
+  await page.locator('#act2').click();
+  await mode('story');
+  await press('Escape');
+  await mode('title');
   await press('Enter');
+  await skip(0);
   await mode('play');
   const start = await status();
   assert.equal(start.stage, 0);
@@ -101,8 +143,9 @@ async function test(page) {
   await click('title');
   await mode('title');
 
-  for (let stage = 0; stage < 4; stage++) {
+  for (let stage = 0; stage < 7; stage++) {
     await press('Enter');
+    await skip(stage);
     await finish(stage);
   }
   await press('Enter');
@@ -112,10 +155,10 @@ async function test(page) {
   await mode('title');
   assert.deepEqual((await readSave()).bests, records.bests);
 
-  for (const stage of [3, 2, 1, 0]) {
+  for (const stage of [6, 5, 4, 3, 2, 1, 0]) {
     await click('chapters');
     await mode('chapters');
-    assert.deepEqual(await locks(), [false, false, false, false]);
+    assert.deepEqual(await locks(), Array(7).fill(false));
     await click('stage-' + stage);
     await mode('play');
     assert.equal((await status()).stage, stage);
@@ -130,6 +173,91 @@ async function test(page) {
       await mode('title');
     }
   }
+
+  // The previous release capped Continue at IV, even with all four records.
+  async function loadLegacy(bests, unlocked) {
+    const save = {bests, unlocked, clock: true, slow: false, ghost: false, mute: false};
+    await page.evaluate(p => localStorage.setItem('kaze.v1', JSON.stringify(p)), save);
+    await page.reload();
+    await mode('title');
+    await press('m'); // Persist the migrated preferences even if loading is read-only.
+    const migrated = await readSave();
+    assert.deepEqual(migrated.bests, [...bests, null, null, null]);
+    assert.equal(migrated.clock, true);
+    assert.equal(migrated.ghost, false);
+    return migrated;
+  }
+  const full = await loadLegacy(records.bests.slice(0, 4), 3);
+  assert.equal(full.unlocked, 4);
+  await press('Enter');
+  await skip(4);
+  await mode('play');
+  assert.equal((await status()).stage, 4);
+
+  // Direct clears can open the later courses without skipping II or III.
+  const partial = await loadLegacy([records.bests[0], null, null, null], 1);
+  assert.equal(partial.unlocked, 1);
+  await page.locator('#wake').click();
+  await finish(3);
+  await press('Escape');
+  await mode('title');
+  await page.locator('#act2').click();
+  await skip(4);
+  await finish(4);
+  await click('chapters');
+  await mode('chapters');
+  assert.deepEqual(await locks(), [false, false, true, false, false, false, true]);
+  await click('stage-5');
+  await finish(5);
+  await click('chapters');
+  await mode('chapters');
+  assert.deepEqual(await locks(), [false, false, true, false, false, false, false]);
+  await click('title');
+  await mode('title');
+  // Fill the gap. Continue should now pass all three direct clears.
+  for (const stage of [1, 2]) {
+    await press('Enter');
+    await skip(stage);
+    await finish(stage);
+  }
+  assert.equal((await readSave()).unlocked, 6);
+
+  // An unanswered Phase VII fog choice takes priority over starting VI.
+  // Loading that save must not retroactively insert Ren. A new V clear should.
+  const oldJourney = {bests: records.bests.slice(0, 5).concat(null, null), unlocked: 5, clears: 31,
+    paths: {v: 1, marks: [3, 9, 9, 5, 5, 0, 0], choices: ['gale', 'beacon', null]}};
+  async function loadVII() {
+    await page.evaluate(p => localStorage.setItem('kaze.v1', JSON.stringify(p)), oldJourney);
+    await page.reload();
+    await mode('title');
+  }
+  await loadVII();
+  await press('Enter');
+  await mode('choice');
+  await press('ArrowRight');
+  await press('Enter');
+  await skip(5);
+  await mode('play');
+  assert.equal((await status()).stage, 5);
+  const migrated = await readSave();
+  assert.deepEqual(migrated.bests, oldJourney.bests);
+  assert.deepEqual(migrated.paths.marks, oldJourney.paths.marks);
+  assert.deepEqual(migrated.paths.choices, ['gale', 'beacon', 'gale']);
+  // The same old save with the choice already recorded goes straight to VI.
+  oldJourney.paths.choices[2] = 'gale';
+  await loadVII();
+  await press('Enter');
+  await skip(5);
+  await mode('play');
+  await press('Escape');
+  await mode('pause');
+  await click('title');
+  await mode('title');
+  await click('chapters');
+  await click('stage-4');
+  await finish(4);
+  assert.deepEqual((await readSave()).paths.choices, migrated.paths.choices);
+  console.log('Four-chapter and Phase VII saves, direct entry, Ren skip and Continue passed.');
 }
 
 async function main() {

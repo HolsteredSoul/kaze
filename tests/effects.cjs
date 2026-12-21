@@ -3,6 +3,7 @@
 // treatment under requestAnimationFrame. This is a browser timing sample.
 const {chromium}=require('playwright');
 const {inputs}=require('./route.cjs');
+const {inputs:tides}=require('./tides.cjs');
 const url=require('node:url').pathToFileURL(require('node:path').resolve(process.argv[2]||'index.html')).href;
 async function main(){
  const browser=await chromium.launch({channel:'chrome',headless:true});
@@ -11,9 +12,10 @@ async function main(){
   await page.context().setOffline(true);
   await page.goto(url+'#test');
   await page.waitForFunction(()=>window.qa?.mode==='title');
-  await page.keyboard.press('Enter');
-  for(let stage=0;stage<4;stage++){
-   const route=stage===3?require('./dragon.cjs').inputs():inputs(stage);
+  for(let stage=0;stage<7;stage++){
+   await page.click(stage?'[data-action=next]':'#begin');
+   await page.click('[data-action=skip]');
+   const route=stage<3?inputs(stage):stage===3?require('./dragon.cjs').inputs():tides(stage);
    for(let n=0;n<2;n++){
     const enhanced=(stage+n)%2===0;
     const result=await page.evaluate(async ({enhanced,route})=>{
@@ -51,10 +53,12 @@ async function main(){
       await page.click('[data-action=restart]');
     }else{
       await page.evaluate(f=>qa.advance(f),route.slice(960));
-      if(stage<3)await page.keyboard.press('Enter');
+      if([0,2,4].includes(stage))await page.click('[data-choice='+(stage===2?'gale':'beacon')+']');
     }
    }
   }
+  await page.click('[data-action=skip]');
+  await page.locator('#frame[data-mode=win]').waitFor();
  }finally{await browser.close()}
 }
 main().catch(e=>{console.error(e);process.exitCode=1});

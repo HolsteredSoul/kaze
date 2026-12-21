@@ -95,6 +95,16 @@
       this.art=art;this.fx=fx;this.parts=artwork();
       this.spine=new KazeSpine();
     }
+    // Unbound flight in the homecoming. The head and limbs use the battle rig.
+    fly(c,x,y,size,pitch,t){
+      this.spine.pose(x,y,size,pitch,t,true);
+      this.spine.draw(c,size,t,true,limb,this.parts,0);
+      c.save();c.translate(x,y);c.scale(size,size);
+      c.rotate(pitch);c.translate(-657,-302);
+      streamers(c,t);
+      c.drawImage(this.art.guardian,0,0,1000,588);
+      c.restore();
+    }
     sky(c,g,cam,offset,extra){
       const b=g.boss,t=g.time,x=535*733/846-offset,y=167;
       const free=b.free>=0;

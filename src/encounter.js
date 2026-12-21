@@ -74,6 +74,99 @@
     return {start:{x:250,y:525}, platforms, checkpoints, pickups, hints, walls, arenas, spikes,launch,
       springs:[], goal,width:goal.x+637,motes:pickups.filter(item=>item.kind==='mote').length};
   }
+  function crossing(g){
+    const c=g.crossing;
+    c.platforms=[];
+    c.route=c.aid==='gale'?(c.sash==='beacon'?'smoke':'shutters'):
+      (c.sash==='gale'?'pennant':'stairs');
+
+    // After the first binding, an early leap leaves the collapsing causeway.
+    // Each intervention unfolds the next landing. The shutter run starts
+    // in the air, so even its first landing needs a successful cut.
+    function deck(x,y,w,requires){
+      const s={kind:'crossing',x,y,w,baseX:x,baseY:y,requires,active:false};
+      c.platforms.push(s);
+      return s;
+    }
+    function land(kind,x,s){
+      c.targets.push({kind,x,y:s.y-32,action:'land',deck:s});
+    }
+    function cut(kind,x,y){
+      c.targets.push({kind,x,y,action:'dash'});
+    }
+    // Redirect the same nine motes when the player commits to this fork.
+    // The gold lines describe either a running leap or the two sides of
+    // a wind target, leaving a clear opening for the chime itself.
+    const upper=[];
+    function row(x,y){
+      upper.push([x,y],[x+54,y],[x+108,y]);
+    }
+    function gust(x,y){
+      upper.push([x-125,y],[x-71,y],[x+81,y]);
+    }
+    function leap(x,y){
+      upper.push([x+93,y-160],[x+147,y-181],[x+201,y-161]);
+    }
+    if(c.route==='shutters'){
+      cut('gate',3730,355);deck(3820,414,248,1);
+      cut('gate',4245,237);deck(4340,362,258,2);
+      cut('gate',4775,183);deck(4860,264,155,3);
+      row(3860,382);gust(4245,237);gust(4775,183);
+    }else{
+      land(c.route==='pennant'?'pennant':'wick',3740,deck(3570,414,285,0));
+      if(c.route==='stairs'){
+        land('wick',4120,deck(4015,324,245,1));
+        land('wick',4520,deck(4380,260,280,2));
+        deck(4660,260,335,3);
+        leap(3807,414);leap(4212,324);row(4730,228);
+      }else if(c.route==='pennant'){
+        cut('bell',4035,237);deck(4180,364,200,2);
+        cut('bell',4565,183);deck(4710,288,285,3);
+        gust(4035,237);gust(4565,183);row(4840,256);
+      }else{
+        cut('vent',4035,237);cut('vent',4285,205);
+        deck(4410,310,585,3);
+        gust(4035,237);gust(4285,205);row(4590,278);
+      }
+    }
+    c.trace=g.level.pickups.filter(m=>m.x>c.targets[0].x&&m.x<g.level.checkpoints[1].x)
+      .map((m,i)=>({m,low:[m.x,m.y],high:upper[i]}));
+  }
+  function unfold(g){
+    const c=g.crossing;
+    for(const s of c.platforms)s.active=g.seals>0&&s.requires<=(c.engaged?c.progress:0);
+  }
+  function routeMotes(g,engaged){
+    const c=g.crossing;
+    c.engaged=engaged;
+    for(const {m,low,high} of c.trace)[m.x,m.y]=engaged?high:low;
+    unfold(g);
+  }
+  function intervene(g,oldX,oldY,wasDashing){
+    const {crossing:c,player:p}=g;
+    if(!g.seals||p.x<3570||p.x>4810)return;
+    for(let i=0;i<c.targets.length&&i<=c.progress;i++){
+      const s=c.targets[i];
+      if(s.deck){
+        if(g.standing!==s.deck||abs(p.x-s.x)>80)continue;
+      }else if(!wasDashing||oldX>=s.x||p.x<s.x||abs(oldY-32-s.y)>45)continue;
+      if(!i&&!c.engaged)routeMotes(g,true);
+      if(!c.engaged)continue;
+      // The first vent supplies a second gust even on a replay of this
+      // section. Match the normal crystal's upward kick on the last tick.
+      if(i===1&&s.kind==='vent'){
+        p.canDash=true;
+        if(p.dashing)g.lift=-400;else p.vy=-400;
+      }
+      if(i!==c.progress)return;
+      c.progress++;
+      c.at=g.time;
+      c.helped=c.progress===c.targets.length;
+      unfold(g);
+      g.onEvent(c.helped?'allies':'chime',s.x,s.y,c.progress);
+      return;
+    }
+  }
   function respawn(g){
     const old=g.boss;
     g.boss={wall:null,arena:null,elapsed:0,phase:0,open:false,hint:'',waves:[],shots:[],
@@ -83,6 +176,8 @@
       wardX:0,wardY:0,health:0,wind:0,
       roar:old?.roar||false,firstWave:false,secondWave:false,warning:false};
     g.player.wall=false;
+    // Keep the earned lights. The player may choose either route again.
+    routeMotes(g,false);
   }
   function ascend(g,dt,input,oldX,oldY){
     const p=g.player,b=g.boss;
@@ -126,6 +221,7 @@
     b.down=b.arena;b.arena=null;b.open=false;b.broken=g.time;
     b.shots.length=b.waves.length=0;b.hint='';b.wind=0;
     ++g.seals;
+    if(g.seals===1)unfold(g);
     g.onEvent('strike',b.wardX,b.wardY,g.seals);
     if(g.seals===3)b.freedomAt=g.time+.65;
   }
@@ -210,7 +306,7 @@
     b.hint=!b.open||b.waves.some(w=>w.x>p.x-18&&w.x-p.x<440)?'fire':'ward';
     if(b.boltX!=null&&q<1.31&&abs(p.x-b.boltX)<82)b.hint='bolt';
   }
-  function step(g,dt,input,oldX,oldY){
+  function step(g,dt,input,oldX,oldY,wasDashing){
     const {player:p,level:L,boss:b,time:t}=g;
     if(!b.roar&&t>.28){b.roar=true;g.onEvent('roar',p.x,180)}
     b.hint='';
@@ -231,6 +327,7 @@
       p.x=next.x+106;
     }
     swing(g,dt,input);
+    intervene(g,oldX,oldY,wasDashing);
     if(b.freedomAt>=0&&t>=b.freedomAt&&b.free<0){
       b.free=t;g.onEvent('freedom',p.x+100,p.y-120);
     }
@@ -238,5 +335,5 @@
       b.launchAt=t;g.onEvent('launch',p.x,p.y);
     }
   }
-  globalThis.KazeEncounter={makeLevel,respawn,step,goalReady:g=>g.boss.free>=0};
+  globalThis.KazeEncounter={makeLevel,crossing,respawn,step,goalReady:g=>g.boss.free>=0};
 })();
