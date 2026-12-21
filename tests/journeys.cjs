@@ -103,4 +103,25 @@ assert.equal(P.renPending(missingBell.paths), false);
 assert.equal(P.pending(missingBell.paths), null);
 assert.equal(missingBell.paths.marks[4], 0);
 assert.ok(missingBell.paths.marks[3]);
+// Independent Act III entry never consumes a pending voyage or decision.
+let wind = ship;
+assert.deepEqual(wind.wind, []);
+for (const i of [-1, 1, 2, 3, 1.01, '0', null]) assert.equal(J.finishWind(wind, i, stats), wind);
+for (let i = 0; i < 3; i++) {
+  wind = reload(J.finishWind(wind, i, stats));
+  assert.deepEqual(wind.wind[i], best);
+  assert.equal(wind.wind.length, i + 1);
+  assert.deepEqual({...wind, wind:[]}, ship);
+  assert.equal(P.renPending(wind.paths), true);
+}
+assert.equal(J.finishWind(wind, 3, stats), wind);
+assert.equal(J.finishWind(wind, 0, {...stats, seals:9}), wind);
+const faster = J.finishWind(wind, 1, {...stats,time:29, motes:17, seals:1});
+assert.deepEqual(faster.wind[1], {...best,time:29});
+assert.deepEqual(reload(J.reset(faster)).wind, faster.wind);
+assert.deepEqual(reload({...wind,wind:[best,null,best]}).wind,[best]);
+assert.deepEqual(reload({...wind,wind:[...wind.wind,best]}),wind);
+assert.deepEqual(reload({...wind,wind:'bad'}),ship);
+assert.deepEqual(reload({...wind,wind:[{time:0},best]}),ship);
+console.log('Act III records, unlocks, invalid saves and pending voyage isolation passed.');
 console.log('Legacy saves, shortcuts, pending decisions, replays, new journeys and damaged saves passed.');

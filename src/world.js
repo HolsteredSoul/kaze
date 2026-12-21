@@ -204,7 +204,7 @@
       }
       line(c,'#e63122',4,s.x-3,y+1,s.x+s.w+3,y+1);
     }
-    for(const {x,y,w} of L.springs)if(visible(x,cam)){
+    for(const {x,y,w,reed} of L.springs)if(visible(x,cam)&&(!reed||reed.lit)){
       const a=w/2;
       poly(c,'#172231',x-a-4,y+3,x-a+2,y-11,x+a-2,y-11,x+a+4,y+3);
       line(c,'#8cffff',3,x-a+6,y-9,x+a-6,y-9);
@@ -528,9 +528,10 @@
       this.pose={};
       this.enhance=!this.reduced;
       this.bg=[art.day,art.dusk,art.moon,art.storm,art.tide,art.forge,art.stars][game.stage];
-      this.realm=game.stage>=4?new KazeRealms(game,{ice,gold,red,fog,lamp,ship:art.ship}):null;
+      this.realm=game.stage>=7?new KazeWindWorld.Realm(game,art,{ice,gold},this.reduced):
+        game.stage>=4?new KazeRealms(game,{ice,gold,red,fog,lamp,ship:art.ship}):null;
       this.dragon=game.stage===3?new KazeDragon(art,{ice,gold,red}):null;
-      this.companions=this.realm?KazeCompanions.create(game,art,{ice,gold,red,fog},this.reduced):null;
+      this.companions=this.realm&&game.stage<7?KazeCompanions.create(game,art,{ice,gold,red,fog},this.reduced):null;
       this.rush={time:-1,x:0,y:0,dir:1};
       this.flock={x:game.player.x-92,y:game.player.y-12,alpha:0,rank:1,dir:1};
     }
@@ -544,6 +545,9 @@
     event(type,x,y,v){
       const cream='#ffdfa3',sky='#a0fffa';
       switch(type){
+        case 'reed':case 'song':
+          if(!this.reduced)this.burst(x,y,type==='song'?42:29,type==='song'?cream:sky,258,1);
+          break;
         case 'chime':case 'allies':case 'signal':
           if(!this.reduced)this.burst(x,y,type==='chime'?16:34,type==='allies'?cream:sky,206,1);
           break;
@@ -635,6 +639,7 @@
     }
     sky(c,t,cam){
       const {stage,level}=this.g;
+      if(stage>=7)return this.realm.sky(c,t,cam,this.enhance);
       const w=this.bg.width*733/this.bg.height;
       const offset=(w-1280)*(.13+.87*cam/(level.width-1280));
       const freed=this.g.boss?.free;
@@ -755,7 +760,7 @@
       hazards(c,L,cam,t);
       if(this.realm)this.realm.hazards(c,t,cam,this.enhance);
       if(g.escort)KazeEscort.draw(c,g,cam,this.reduced);
-      if(g.stage>=5)KazeEmber.draw(c,g,cam,this.reduced,this.enhance,red,gold);
+      if(g.stage===5||g.stage===6)KazeEmber.draw(c,g,cam,this.reduced,this.enhance,red,gold);
       pickups(c,L,cam,t,p.x);
       // Only the drawing travels. Simulation and sound award the mote on contact.
       for(const a of this.pulls){

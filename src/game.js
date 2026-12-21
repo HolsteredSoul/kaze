@@ -273,14 +273,16 @@
       this.stage = stage;
       this.onEvent = onEvent;
       this.level = stage < 3 ? makeLevel(stage) :
-        stage === 3 ? KazeEncounter.makeLevel() : KazeTides.makeLevel(stage);
+        stage === 3 ? KazeEncounter.makeLevel() :
+        stage < 7 ? KazeTides.makeLevel(stage) : KazeWind.makeLevel(stage);
       this.time = this.deaths = this.motes = this.seals = 0;
       this.streak = this.bestStreak = 0;
       this.done = this.dead = this.lastJump = this.lastDash = false;
       this.player = {};
       this.checkpoint = this.level.start;
       // Independent of the save. A replay always starts with a fresh course.
-      this.path = effects && globalThis.KazeRouteFX ? KazeRouteFX.create(this, effects) : null;
+      this.path = stage < 7 && effects && globalThis.KazeRouteFX ? KazeRouteFX.create(this, effects) : null;
+      if (stage >= 7) this.song = 0;
       this.surfaces = this.level.platforms;
       if (stage === 3 || stage === 4) {
         // Course order still describes the original route. The optional decks
@@ -312,7 +314,8 @@
       }
       for (const c of this.level.pickups) if (c.kind === 'crystal') c.active = true;
       if (this.stage === 3) KazeEncounter.respawn(this);
-      if (this.stage >= 4) KazeTides.reset(this);
+      if (this.stage >= 7) KazeWind.reset(this);
+      else if (this.stage >= 4) KazeTides.reset(this);
       if (this.path) KazeRouteFX.reset(this);
     }
 
@@ -446,7 +449,7 @@
         if (!p.dashing) p.canDash = true;
         p.vy = 0;
         for (const spring of this.level.springs) {
-          if (spring.y !== p.y || Math.abs(spring.x - p.x) > spring.w / 2) continue;
+          if (spring.active === false || spring.y !== p.y || Math.abs(spring.x - p.x) > spring.w / 2) continue;
           p.vy = -1180;
           p.grounded = p.dashing = this.cutting = false;
           p.canDash = true;
@@ -470,7 +473,8 @@
             p.y > s.y - s.h + 7 && p.y < s.y + 46) return this.die();
       }
       if (this.stage >= 4) {
-        KazeTides.step(this, wasDashing, oldX);
+        if (this.stage >= 7) KazeWind.step(this, wasDashing, oldX);
+        else KazeTides.step(this, wasDashing, oldX);
         if (this.dead) return;
       }
       this.collect();
@@ -490,7 +494,8 @@
       if (p.x >= goal.x - 10 && p.y <= goal.y + 9 &&
           (this.stage !== 3 || KazeEncounter.goalReady(this)) &&
           (!this.level.ember || this.level.ember.caughtAt >= 0) &&
-          (this.stage !== 6 || this.stars === this.level.rings.length)) {
+          (this.stage !== 6 || this.stars === this.level.rings.length) &&
+          (!this.level.reeds || this.song === this.level.reeds.length)) {
         this.done = true;
         this.onEvent('goal', goal.x, goal.y, this.time);
       }
@@ -527,7 +532,7 @@
       let skipped;
       for (const c of this.level.pickups) {
         if (!c.active) {
-          if (c.kind === 'crystal' && this.time >= c.ready) c.active = true;
+          if (c.kind === 'crystal' && this.time >= c.ready && (!c.reed || c.reed.lit)) c.active = true;
           else continue;
         }
         // Count each miss once, even if a retry takes the runner back

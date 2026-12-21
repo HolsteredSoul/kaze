@@ -85,7 +85,29 @@
         '3-457--6', '8--76-53', '7-6-5-43', '5------ '
       ],
       strings: ['  2 3 52', '  1 3 61', '  2 4 52', '  3 2 05']
+    },
+    { // Reed Delta. The call of two reeds, then the long answering note.
+      key: 60, scale: [0, 2, 5, 7, 9], bpm: 86, beats: 6, bass: '03241320',
+      lead: ['3 3 5-', '7--65-', '4- 3-2', '5---- ', '7 7 9-', '8-7-5-', '3-2 1-', '0---- ']
+    },
+    { // Hanging Archive. The shuttle crosses in groups of three, three and two.
+      key: 62, scale: [0, 3, 5, 7, 10], bpm: 113, beats: 8, bass: '04201320',
+      lead: ['  5 5 7-', '8- 7-53-', '4-25--32', '1---  32',
+        '5- 7- 8-', '9- 8- 75', '4--2- 32', '0----   ']
+    },
+    { // Eye of Winter. A low, slow bow with a counterline on the high strings.
+      key: 57, scale: [0, 2, 3, 7, 10], bpm: 100, beats: 8, bass: '02043120',
+      lead: ['7---5--3', '4-- 32--', '1-1-3---', '5------ ', '7-8-9--8', '7--534--', '2-1-3-1-', '0------ ']
     }
+  ];
+
+  // One line per camera cut, at 80 bpm. Leave space for the three
+  // knocks, which sit off the musical grid and follow the film clock.
+  const letters = [
+    ['            ',' 3-3- 5---- ',' 7--65--3---','2---1-0-----'],
+    [' 5--7--8--7-', '5---3-4---- ', ' 3-3- 5-7-8-', '7---5-3---- '],
+    ['2---- 1---- ', '0-----3--4--', '5---7---8---', ' 7-5-3------'],
+    ['3-3- 5------', '7---8-9--87-', '5---3-2---1-', '      0-----']
   ];
 
   // A two-bar call for each page, followed by a shared six-bar answer.
@@ -264,6 +286,7 @@
       this.storyPage = -1;
       this.storySignal = false;
       this.rings = 0;
+      this.reeds = 0;
       this.nova = false;
       this.step = 0;
       this.chain = 0;
@@ -304,7 +327,7 @@
     }
 
     story(page, offset = 0, outcome) {
-      this.stage(page === 7 ? 0 : page);
+      this.stage(page >= 8 ? (page === 11 ? 7 : page - 1) : page === 7 ? 0 : page);
       this.storyPage = page;
       this.storySignal = page === 5 && outcome?.skippedRen !== true;
       this.storyOffset = offset;
@@ -314,7 +337,7 @@
     // Re-enter on the next eighth note after a seek or unmute. Never
     // replay the signal if the player has already passed the knocks.
     _cueStory() {
-      const beat = 30 / 72, offset = this.storyOffset;
+      const beat = 30 / (this.storyPage >= 8 ? 80 : 72), offset = this.storyOffset;
       this.bus.gain.value = this.storyPage === 0 || this.storyPage === 7 ? 0 : .6;
       this.storyStart = this.ctx.currentTime - offset;
       this.step = Math.max(0, Math.ceil((offset - .13) / beat));
@@ -322,6 +345,14 @@
       if (this.storySignal) {
         if (offset <= .7) this._hit('wood', this.storyStart + .7, .62, .225, 1, .19);
         if (offset <= 1.05) this._hit('wood', this.storyStart + 1.05, .78, .195, 1, .16);
+      }
+      if (this.storyPage === 8 || this.storyPage === 11) {
+        const reply = this.storyPage === 11;
+        const knocks = reply ? [14.75, 15.25, 15.75] : [1.75, 2.25, 3.5];
+        knocks.forEach((t, i) => {
+          if (offset <= t) this._hit('wood', this.storyStart+t, [.66,.72,.96][i],
+            i === 2 ? .25 : .19, i === 2 ? 2 : 1, .21);
+        });
       }
     }
 
@@ -494,7 +525,7 @@
     _tick() {
       // The two longer films carry a mastered stereo score on the story clock.
       if (this.finished || this.storyPage === 0 || this.storyPage === 7) return;
-      const tempo = this.storyPage >= 0 ? 72 :
+      const tempo = this.storyPage >= 8 ? 80 : this.storyPage >= 0 ? 72 :
         this.score.bpm + (this.free ? 0 : this.strikes * 7) + this.rings * 5;
       const now = this.ctx.currentTime, beat = 30 / tempo;
       if (this.next < now) this.next = now + .01;
@@ -507,6 +538,7 @@
     }
 
     _beat(at, step, beat) {
+      if (this.index >= 7) return this._wind(at, step, beat);
       if (this.storyPage >= 0) return this._interlude(at, step, beat);
       if (this.score === voyage) return this._voyage(at, step, beat);
       if (this.index >= 4) return this._journey(at, step, beat);
@@ -724,8 +756,38 @@
       }
     }
 
+    _wind(at, step, beat) {
+      const s = this.score, film = this.storyPage >= 8;
+      const beats = film ? 12 : s.beats, bar = Math.floor(step / beats), i = step % beats;
+      const k = bar % 8, root = Number(s.bass[k]);
+      const line = film ? letters[this.storyPage-8][bar] : s.lead[k];
+      if (!line) return;
+      const archive = this.index === 8, ice = this.index === 9;
+      if (!i) {
+        this._sing(ice ? 'bow' : 'silk', at, root - 10, beats * beat, .058, 1);
+        if (!film || (bar && bar < 3)) this._pluck(at, root - 5, .122, 0, 1.48);
+        if (!film && (ice || this.reeds >= 2)) this._hit('taiko', at, .85, .129, 1, .52, 1.42);
+      }
+      // The answer spreads to the other bank as each reed wakes.
+      if (!film && (i === 3 || i === beats - 2)) {
+        if (archive || this.reeds) this._pluck(at, root + (i === 3 ? 3 : 0), .084, 0, .62);
+        if (archive) this._hit('wood', at, i === 3 ? .92 : 1.26, .076, 2, .11);
+      }
+      if (line[i] === ' ' || line[i] === '-') return;
+      let length = 1;
+      while (line[i+length] === '-') length++;
+      const degree = Number(line[i]), span = length * beat;
+      if (archive && length < 3) this._pluck(at, degree, .153, 2, span + .38);
+      else this._sing(ice || (film && bar === 2) ? 'violin' : 'reed', at, degree, span, .065, 2);
+      if (length >= 3 && (film || this.reeds >= 2)) {
+        this._sing('silk', at + .035, degree - 5, span, .051, 0);
+        if (film || this.reeds >= 3) this._chime(at + .055, degree + 5, .061, 1, .97);
+      }
+    }
+
     sfx(type, value) {
       // Story beats still change the score when sound is muted.
+      if (type === 'reed') this.reeds = value;
       if (this.score === voyage) {
         if (type === 'renRescue') this.inTow = true;
         if (type === 'renBell') this._rail();
@@ -775,6 +837,16 @@
       const vary = 1 + .045 * random();
       const flying = this.free || this.nova;
       switch (type) {
+        case 'reed': {
+          const degree = [0, 3, 5, 7, 8, 10][value - 1];
+          this._chime(t, degree, .182, 1, 1.28);
+          this._sing('reed', t + .028, degree, .39, .083, 2);
+          break;
+        }
+        case 'song':
+          this._rush(t, 260, 2250, .91, .089, 1, .19);
+          this._sing('violin', t + .19, 5, 1.2, .069, 0);
+          break;
         case 'chime':
           this._chime(t, 8, .103, 2, .54);
           if (this.index === 4) this._hit('bronze', t, .89, .121, 0, .82);

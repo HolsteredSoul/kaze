@@ -7,6 +7,11 @@
   const landscapes=KazePaths.chapters.map(c=>c.art);
   const numeral=KazePaths.chapters.map(c=>c.numeral);
   const dragon=3,finalStage=names.length-1,epilogue=names.length,step=1/120,testing=location.hash==='#test';
+  // The reunion keeps film slot 7. Act III appends three courses and
+  // four films without shifting any existing chapter, record or scene.
+  const windStart=names.length,windFilm=epilogue+1;
+  names.push(...KazeWind.names);
+  numeral.push('VIII','IX','X');
   const audio=new KazeAudio(),images={},pressed=new Map(),taps=new Map(),fingers=new Map();
   const icon=(id,cls='')=>'<svg class="'+cls+'"><use href="#i-'+id+'"/></svg>';
   const text=(el,value)=>{if(el.textContent!==value)el.textContent=value};
@@ -16,7 +21,10 @@
   try{saved=JSON.parse(localStorage.getItem('kaze.v1'))}catch{}
   let prefs=KazeJourneys.load(saved);
   const journeyComplete=()=>KazeJourneys.next(prefs)===null;
-  const locked=i=>KazeJourneys.locked(prefs,i);
+  const locked=i=>i<windStart?KazeJourneys.locked(prefs,i):
+    !Number.isInteger(i)||i>=names.length||i-windStart>prefs.wind.length;
+  const best=i=>i<windStart?prefs.bests[i]:prefs.wind[i-windStart];
+  const windSeals=()=>prefs.wind.reduce((n,r)=>n+r.seals,0);
   const choices=KazeChoices.create($('choices'),choose);
   let fork=null,trial=null;
   const totalSeals=()=>prefs.bests.reduce((n,r)=>n+(r?.seals||0),0);
@@ -149,7 +157,7 @@
   }
   function setMode(next){
     clearInput();mode=next;
-    const inLevel=!['title','chapters','gallery','paths','renew'].includes(next)&&
+    const inLevel=!['title','chapters','gallery','paths','renew','wind','reel'].includes(next)&&
       (next!=='choice'||!!game)&&(next!=='guide'||fromGuide==='pause');
     frame.dataset.mode=next;frame.classList.toggle('sailing',!!ren);frame.classList.toggle('playing',inLevel);
     $('tools').style.paddingRight=inLevel&&!active()?'52px':'';
@@ -182,7 +190,9 @@
     const attack=screen?icon('blade'):key(hasPad?labels.attack:'X or J');
     const run=screen?'← →':hasPad?key('Stick'):key('A')+key('D');
     dialog('guide',hasPad?controllerName+' controls':'Field guide','How to Play',
-      '<p class="instructions">'+(course?.ember?
+      '<p class="instructions">'+(course?.reeds?
+        'Jump before a singing reed. Dash right through its heart to wake a current, weave a bridge or call the crystals. A lit reed stays awake after a retry.':
+        course?.ember?
         'Ride the last updraft to lift the coal. Land on the ledge, jump, then dash right through the ember. The last lantern keeps it safe when you retry.':
         course?.rings?.length?
         'The crane carries the ember. Dash right through each gold ring to thaw the ships and light a bridge. Lit rings stay open after a retry.':
@@ -202,7 +212,7 @@
   }
   function showChapters(sailed=''){
     trial=null;
-    const row=names.map((name,i)=>{
+    const row=names.slice(0,windStart).map((name,i)=>{
       const r=prefs.bests[i];
       const status=locked(i)?icon('lock')+' Clear chapter '+numeral[i-1]:r?icon('seal')+r.seals+'/3 &nbsp; '+icon('star')+r.motes+' &nbsp; '+stamp(r.time):
         i===dragon?icon('blade')+' Free the dragon':i===4?'Start Act II':'Play chapter';
@@ -251,11 +261,43 @@
       (wake?button('trial-next','Sail to Bellwater','brush')+button('restart','Retry Dragon’s Wake'):'')+
       button('rehearse','Try another path',wake?'link':'brush')+button('chapters','Chapters'));
   }
-  const sceneOpen=i=>i===epilogue?!!prefs.bests[finalStage]:!locked(i);
+  function showWind(films=false){
+    game=scene=trial=null;
+    audio.stage(0);
+    const done=prefs.wind.length,complete=done===KazeWind.names.length;
+    const cards=(films?KazeWindFilm.names:KazeWind.names).map((name,j)=>{
+      const open=j<=done,r=prefs.wind[j],n=numeral[windStart+j];
+      const label=!open?icon('lock')+' Clear '+numeral[windStart+j-1]:
+        films?'▶ &nbsp; '+(n?'Chapter '+n:'Finale'):
+        r?icon('seal')+r.seals+'/3 &nbsp; '+icon('star')+r.motes+' &nbsp; '+stamp(r.time):'Begin chapter';
+      const key=films?'scene-'+(windFilm+j):'wind-'+j;
+      return '<button class="stage" data-action="'+key+'" '+(open?'':'disabled')+'>'+
+        '<canvas width="640" height="360" aria-hidden="true"></canvas><b>'+
+        (films?(open?name:'Unrevealed'):n+' · '+name)+'</b><small>'+label+'</small></button>';
+    });
+    const lead=complete?'Play Again':done?'Continue · '+numeral[windStart+done]:'Begin Act III';
+    dialog(films?'reel':'wind','Act III  ·  '+windSeals()+' / 9 seals',films?'Story scenes':'The Forgotten Wind',
+      '<p class="windLine">'+(films?'The Forgotten Wind':'Ren knocked twice. Something in the folded paper knocked back.')+'</p>'+
+      '<div class="windCards">'+cards.join('')+'</div>'+
+      (films?button('wind',icon('back')+' The Forgotten Wind','back'):
+        button('continue-wind',lead,'brush')+
+        '<div class="windLinks">'+button('title',icon('back')+' Title Screen','back')+
+        button('reel','Story scenes '+icon('map'),'back')+'</div>'));
+    paper.querySelectorAll('canvas').forEach((el,j)=>{
+      if(films&&j<=done)KazeWindFilm.draw(el,images,j,7,true,sceneOutcome(epilogue).memory);
+      else{
+        const c=el.getContext('2d');
+        c.scale(.5,.5);
+        KazeWindWorld.scene(c,images,windStart+Math.min(j,2),4,.5,true,true,0);
+      }
+    });
+  }
+  const sceneOpen=i=>i>=windFilm?i-windFilm<KazeWindFilm.names.length&&i-windFilm<=prefs.wind.length:
+    i===epilogue?!!prefs.bests[finalStage]:!locked(i);
   function sceneOutcome(i){
     // A new journey keeps the unlocked film, but only a current VII clear
     // has an ending. Do not borrow another journey's or a projected one.
-    if(i===epilogue)return KazePaths.outcome((prefs.clears & (1<<finalStage))?prefs.paths:null);
+    if(i>=epilogue)return KazePaths.outcome((prefs.clears & (1<<finalStage))?prefs.paths:null);
     const outcome={memory:KazePaths.memory(prefs.paths,i)};
     if(i===5&&(pendingRen()||KazePaths.renSkipped(prefs.paths)))outcome.skippedRen=true;
     return outcome;
@@ -283,10 +325,11 @@
   }
   function story(i,after){
     if(!sceneOpen(i))return;
-    movie={i,after,t:0,duration:KazeStory.duration(i),outcome:sceneOutcome(i),
+    const j=i-windFilm;
+    movie={i,after,t:0,duration:j>=0?KazeWindFilm.duration(j):KazeStory.duration(i),outcome:sceneOutcome(i),
       paused:false,blurred:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches};
-    text($('sceneNumber'),i===epilogue?'Epilogue':'Chapter '+numeral[i]);
-    text($('sceneName'),KazeStory.pages[i][0]);
+    text($('sceneNumber'),i===epilogue?'Epilogue':j===3?'Finale':'Chapter '+numeral[j<0?i:windStart+j]);
+    text($('sceneName'),j>=0?KazeWindFilm.names[j]:KazeStory.pages[i][0]);
     $('storySeek').max=movie.duration;
     setMode('story');syncMovie();
   }
@@ -305,19 +348,26 @@
   }
   function drawMovie(){
     const {i,t,duration,reduced,outcome}=movie;
-    KazeStory.draw(canvas,images,i,t,reduced,outcome);
-    text($('caption'),KazeStory.caption(i,t,outcome));
+    if(i>=windFilm){
+      KazeWindFilm.draw(canvas,images,i-windFilm,t,reduced,outcome.memory);
+      text($('caption'),KazeWindFilm.caption(i-windFilm,t));
+    }else{
+      KazeStory.draw(canvas,images,i,t,reduced,outcome);
+      text($('caption'),KazeStory.caption(i,t,outcome));
+    }
     text($('skipKey'),hasPad?labels.jump:touch?'Tap':'Space');
     $('storySeek').value=t;
     $('storySeek').style.setProperty('--played',t/duration*100+'%');
-    if(!heldMovie()&&!prefs.mute)KazeStory.sync(audio.ctx,audio.master,i,t,outcome);
+    if(i<windFilm&&!heldMovie()&&!prefs.mute)KazeStory.sync(audio.ctx,audio.master,i,t,outcome);
   }
   function endMovie(cancel=false){
     if(!movie)return;
     const {i,after}=movie;
     KazeStory.stop();movie=null;
     if(after==='gallery'){audio.stage(0);gallery(i===epilogue)}
-    else if(after==='ending'){audio.stage(finalStage);audio.sfx('win');results()}
+    else if(after==='reel')showWind(true);
+    else if(after==='ending'){audio.stage(game.stage);audio.sfx('win');results()}
+    else if(i>=windFilm){if(cancel)showWind();else start(windStart+i-windFilm)}
     else if(cancel)doAction('title');
     else start(i);
   }
@@ -353,13 +403,20 @@
     if(restore)paper.querySelector('[data-action="'+restore+'"]')?.focus();
   }
   function finish(){
-    const {stage:i,seals,motes,deaths,bestStreak,clock:time}=game,old=prefs.bests[i];
+    const {stage:i,seals,motes,deaths,bestStreak,clock:time}=game,old=best(i);
     if(trial){
       trial.paths=KazePaths.finish(trial.paths,i,{world:game.crossing,path:game.path});
       if(i===4)startRen(false);else trialResult();
       return;
     }
     if(!old||time<old.time)game.ghost?.save();
+    if(i>=windStart){
+      prefs=KazeJourneys.finishWind(prefs,i-windStart,{motes,seals,bestStreak,time});
+      store();
+      if(i===names.length-1)story(windFilm+3,'ending');
+      else results();
+      return;
+    }
     const unfinished=!journeyComplete();
     prefs=KazeJourneys.finish(prefs,i,{motes,seals,deaths,bestStreak,time,path:game.path,world:game.crossing});
     game.completedJourney=unfinished&&journeyComplete();
@@ -393,21 +450,34 @@
   }
   function results(){
     const {stage:i,seals,motes,deaths,path}=game;
+    const list=[['Time',stamp(game.clock)],['Motes',motes+'/'+game.level.motes],[i===dragon?'Bindings':'Seals',seals+'/3'],['Retries',deaths]];
+    if(path)list.push([path.route==='beacon'?'Cranes rescued':'Gates cut',path.count+'/'+path.total]);
+    const stats='<div class="results">'+list.map(([label,n])=>'<div><small>'+label+'</small>'+n+'</div>').join('')+'</div>';
+    if(i>=windStart){
+      const last=i===names.length-1;
+      dialog(last?'win':'clear','Act III · Chapter '+numeral[i]+' complete',names[i],
+        '<p class="echo">'+['The reeds sing again. The wind lifts a single red thread.',
+          'The thread runs north, into the heart of winter.','The wind carries their names home.'][i-windStart]+'</p>'+
+        stats+'<p class="instructions">'+KazeWind.progress(game)+' reeds awake · Best '+stamp(best(i).time)+
+        ' · '+windSeals()+' / 9 seals</p>'+
+        (last?button('finale','Replay Finale','brush'):button('next',names[i+1],'brush'))+
+        button('restart','Replay Chapter')+button('wind','Act III')+button('title','Title Screen'));
+      return;
+    }
     const last=i===finalStage,outcome=KazePaths.outcome(prefs.paths);
     const unresolved=journeyComplete()&&(pendingRen()||KazePaths.pending(prefs.paths)!==null);
     const ending=last||(game.completedJourney&&!unresolved);
     const toTitle=ending||unresolved;
-    const list=[['Time',stamp(game.clock)],['Motes',motes+'/'+game.level.motes],[i===dragon?'Bindings':'Seals',seals+'/3'],['Retries',deaths]];
-    if(path)list.push([path.route==='beacon'?'Cranes rescued':'Gates cut',path.count+'/'+path.total]);
     const tag=ending&&journeyComplete()&&!unresolved?'Journey complete · '+names[i]:'Chapter '+numeral[i]+' complete';
     const next=KazePaths.effects(prefs.paths,Math.min(i+1,finalStage));
     const onward=next.route==='neutral'?'':(next.route==='beacon'?'Beacon':'Gale')+' '+numeral[next.strength-1];
     dialog(last?'win':'clear',tag,ending?outcome.title:i===dragon?'The Dragon Is Free':names[i],
       (ending?'<p class="epilogue"></p>':'')+'<p class="echo" hidden></p>'+
-      '<div class="results">'+list.map(([label,n])=>'<div><small>'+label+'</small>'+n+'</div>').join('')+'</div>'+
+      stats+
       '<p class="instructions">'+(game.bestStreak===game.level.motes?'Perfect trail':'Mote streak '+game.bestStreak+' · Best '+prefs.bests[i].streak)+
       ' · '+KazeEquipment.rank(earned)+' · '+earned+' / 21 seals</p>'+KazeEquipment.summary(earned)+
-      button(toTitle?'title':'next',toTitle?'Title Screen':'Next Chapter'+(onward?' · '+onward:''),'brush')+
+      (ending?'<div class="windPair">'+button('title','Title Screen','brush')+button('wind','Act III · Forgotten Wind','brush')+'</div>':
+        button(toTitle?'title':'next',toTitle?'Title Screen':'Next Chapter'+(onward?' · '+onward:''),'brush'))+
       (ending?button('reunion','Replay Reunion'):'')+button('restart','Replay Chapter')+button('chapters','Chapters'));
     if(ending)text(paper.querySelector('.epilogue'),outcome.summary);
     const world=KazePaths.world(prefs.paths,7);
@@ -425,19 +495,28 @@
     text($('notice'),msg);notifyUntil=game.time+duration;
   }
   function markObjectives(){
-    const {ember,rings}=game.level, marks=$('objectives');
-    const sites=ember?[ember]:rings||[];
+    const {ember,rings,reeds}=game.level, marks=$('objectives');
+    const sites=ember?[ember]:reeds||rings||[];
     marks.hidden=!sites.length;
     if(!sites.length)return;
     const caught=ember?.caughtAt>=0;
-    marks.setAttribute('aria-label',ember?(caught?'Ember caught':'Find the ember'):
+    marks.setAttribute('aria-label',reeds?KazeWind.progress(game)+' of '+reeds.length+' reeds awake':
+      ember?(caught?'Ember caught':'Find the ember'):
       game.stars+' of '+sites.length+' sky gates open');
-    marks.innerHTML=sites.map(site=>'<i class="'+(ember?'coal ':'')+(caught||site.lit?'on':'')+
-      '" style="left:'+progress(site.x)*100+'%"></i>').join('');
+    // The last three reeds span a single jump. Give each note its own
+    // space under the route line, even at the narrowest touch width.
+    marks.innerHTML=sites.map((site,j)=>'<i class="'+(ember?'coal ':reeds?'reed ':'')+(caught||site.lit?'on':'')+
+      '" style="left:'+(reeds?(j+.5)/sites.length:progress(site.x))*100+'%"></i>').join('');
   }
   function event(type,x,y,v){
     scene.event(type,x,y,v);
-    if(type!=='goal'||game.stage!==finalStage)audio.sfx(type,v);
+    if(type!=='goal'||(game.stage!==finalStage&&game.stage!==names.length-1))audio.sfx(type,v);
+    if(type==='reed'){
+      markObjectives();
+      notice('Reed awake  ·  '+v+' / '+game.level.reeds.length,1.25,true);
+    }
+    if(type==='song')notice(['The delta sings','The archive opens','The wind is free'][game.stage-windStart],2,true);
+    if(type==='missReed')game.retryCue='Dash right through the reed';
     if(type==='seal')notice('Wind seal  ·  '+v+' / 3');
     if(type==='block')notice('Wait for the seal to glow',.8);
     if(type==='chip')notice(v+(v===1?' cut':' cuts')+' left',.8);
@@ -463,27 +542,28 @@
         v==='spring'?'Run into the last updraft':'Dash right through the ember';
     }
     if(type==='respawn'){
-      notifyUntil=0;lastHint='';
+      notifyUntil=0;lastHint=null;
       if(game.retryCue){notice(game.retryCue,2,true);game.retryCue=''}
     }
   }
   function start(i){
     if(locked(i))return;
-    const paths=trial?.paths||prefs.paths,world=KazePaths.memory(paths,i);
-    game=new KazeGame(i,event,{...KazePaths.effects(paths,i),world});
+    const paths=trial?.paths||prefs.paths,world=i>=windStart?sceneOutcome(epilogue).memory:KazePaths.memory(paths,i);
+    game=new KazeGame(i,event,i>=windStart?null:{...KazePaths.effects(paths,i),world});
     game.memory=world;
     KazeEscort.prepare(game,world);
     game.clock=0;game.goldPaper=earned>=12;
     previous={};
     const variant=game.crossing?.route ?? (i===5?(game.escort?'sealed':'open'):undefined);
-    game.ghost=new KazeGhost(i,prefs.bests[i]?.time||null,variant);
+    game.ghost=new KazeGhost(i,best(i)?.time||null,variant);
     game.ghostOn=!trial&&prefs.ghost&&game.ghost.available;
     scene=new KazeWorld(canvas,images,game);
-    lastHint='';lastSeals=-1;notifyUntil=0;
+    lastHint=null;lastSeals=-1;notifyUntil=0;
     $('attack').hidden=$('bindings').hidden=i!==dragon;
     if(i===dragon)notice('Free the dragon',3.5);
     if(game.level.ember)notice('Bring back a live coal',2.8);
     if(game.level.rings?.length)notice('Free the frozen fleet',2.8);
+    if(game.level.reeds)notice('Wake the '+game.level.reeds.length+' singing reeds',2.8);
     $('chapter').textContent=numeral[i]+'  ·  '+names[i];
     $('pins').innerHTML=[game.level.start,...game.level.checkpoints,game.level.goal].map(p=>'<i style="left:'+progress(p.x)*100+'%"></i>').join('');
     markObjectives();
@@ -568,7 +648,8 @@
   function doAction(key){
     if(!ready&&key!=='sound'&&key!=='full'){queued=key;return}
     if(key.startsWith('try-')){rehearse(key.slice(4));return}
-    if(key.startsWith('scene-')){story(Number(key.slice(6)),'gallery');return}
+    if(key.startsWith('wind-')){story(windFilm+Number(key.slice(5)),'start');return}
+    if(key.startsWith('scene-')){story(Number(key.slice(6)),mode==='reel'?'reel':'gallery');return}
     if(key.startsWith('stage-')){start(Number(key.slice(6)));return}
     switch(key){
       case 'begin':{
@@ -585,6 +666,10 @@
         movie.paused=!movie.paused;syncMovie();
         document.activeElement?.blur();break;
       case 'act2':story(4,'start');break;
+      case 'wind':showWind();break;
+      case 'continue-wind':story(windFilm+prefs.wind.length%KazeWind.names.length,'start');break;
+      case 'reel':showWind(true);break;
+      case 'finale':story(windFilm+3,'ending');break;
       case 'skip':endMovie();break;
       case 'gallery':gallery();break;
       case 'reunion':story(epilogue,'ending');break;
@@ -593,7 +678,7 @@
       case 'ren':startRen(true);break;
       case 'ren-skip':endRen();break;
       case 'restart':if(ren)startRen(freeSail);else start(game.stage);break;
-      case 'next':story(game.stage+1,'start');break;
+      case 'next':story(game.stage+1+(game.stage>=windStart?1:0),'start');break;
       case 'title':if(ren)leaveRen();trial=null;audio.stage(0);scene=game=null;setMode('title');break;
       case 'chapters':showChapters();break;
       case 'back':if(fromGuide==='pause')pause();else setMode('title');break;
@@ -614,6 +699,13 @@
   }
   function hint(objective){
     const {player:p,level:L}=game;
+    if(L.reeds){
+      const msg=KazeWind.hint(game);
+      if(lastHint!==msg){
+        lastHint=msg;$('hint').hidden=!msg;text($('hint'),msg);
+      }
+      return;
+    }
     let kind='';
     for(const h of L.hints){
       if(h.ring?.lit)continue;
@@ -724,6 +816,9 @@
     if(mode==='choice')return choices.move(offset);
     const els=[...(veil.hidden?$('menu'):paper).querySelectorAll('button:not(:disabled)')];
     const i=els.indexOf(document.activeElement);
+    if(i<0&&mode==='wind'&&offset>0){
+      paper.querySelector('[data-action="continue-wind"]').focus();return;
+    }
     if(vertical&&mode==='paths'&&i>=0){
       const target=i===4?2:Math.max(0,Math.min(4,i+2*offset));
       els[target].focus();return;
@@ -745,11 +840,12 @@
     if(mode==='story'){endMovie();return}
     if(mode==='choice')return choices.confirm();
     if(el?.tagName==='BUTTON'&&!el.hidden){el.click();return}
-    const first=(veil.hidden?$('menu'):paper).querySelector('button:not(:disabled)');
+    const first=(veil.hidden?$('menu'):paper).querySelector(mode==='wind'?'[data-action=continue-wind]':'button:not(:disabled)');
     first?.click();
   }
   function back(){
     if(mode==='story')endMovie(true);
+    else if(mode==='reel')showWind();
     else if(mode==='gallery'||mode==='paths'||mode==='trial')showChapters();
     else if(active())pause();
     else if(mode==='pause')doAction('resume');

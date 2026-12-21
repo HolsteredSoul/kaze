@@ -155,6 +155,32 @@ async function gamepad(page) {
   await set(0, 1);
   await mode(page, 'title');
   await focus('begin');
+  for(const name of ['wake','act2','act3']){
+    await set(0);
+    await set(0,13);
+    await focus(name);
+  }
+  await set(0,0);
+  await mode(page,'wind');
+  await page.waitForFunction(()=>document.activeElement.dataset.action==='continue-wind');
+  await set(0);
+  await set(0,0);
+  await mode(page,'story');
+  await set(0);
+  await set(0,0);
+  await mode(page,'play');
+  await page.waitForFunction(()=>run.stage===7 && run.time>.13);
+  await set(0);
+  await set(0,9);
+  await mode(page,'pause');
+  await page.locator('#paper [data-action=title]').click();
+  await set(0);
+  await mode(page,'title');
+  await set(0,13);
+  await focus('wake');
+  await set(0,12);
+  await focus('begin');
+  await set(0);
   await set(0, 13);
   await focus('wake');
   await set(0, 12);

@@ -9,13 +9,14 @@ const {pathToFileURL} = require('node:url');
 const {inputs} = require('./route.cjs');
 const {inputs: tides} = require('./tides.cjs');
 const {inputs: sail} = require('./ren.cjs');
+const {inputs: wind} = require('./wind.cjs');
 
 function instrument({routes, voyage}) {
   const step = KazeGame.prototype.step, draw = KazeWorld.prototype.draw;
   const runs = routes.map(() => ({tick:0, frames:[], quality:[], drawMs:0}));
   window.journey = runs;
   // Play the crossing on the regular clock too. Keep its time separate
-  // from Bellwater's record and the seven chapter cadence reports.
+  // from Bellwater's record and the chapter cadence reports.
   const helm = KazeRen.prototype.step;
   let tick = 0;
   KazeRen.prototype.step = function (dt) {
@@ -53,9 +54,9 @@ function cadence(frames) {
 }
 
 async function main() {
-  const url = pathToFileURL(resolve(process.argv.slice(2).find(arg=>arg!=='--act2') || 'index.html'));
+  const url = pathToFileURL(resolve(process.argv.slice(2).find(arg=>!arg.startsWith('--')) || 'index.html'));
   const routes = [inputs(0), inputs(1), inputs(2), require('./counter.cjs').inputs(),
-    ...[4,5,6].map(stage=>tides(stage))];
+    ...[4,5,6].map(stage=>tides(stage)), ...[7,8,9].map(stage=>wind(stage))];
   const browser = await chromium.launch({channel:'chrome', headless:true});
   try {
     const info = await browser.newBrowserCDPSession();
@@ -73,11 +74,18 @@ async function main() {
     await page.goto(url.href);
     await page.waitForFunction(()=>document.hasFocus() && !document.hidden && window.KazeGame);
     // Use the title shortcut to measure the expansion on a fresh profile.
-    const first = process.argv.includes('--act2') ? 4 : 0;
+    const first = process.argv.includes('--act3') ? 7 : process.argv.includes('--act2') ? 4 : 0;
     const voyage = sail(first ? {} : {sash:'gale',aid:'beacon'});
     await page.evaluate(instrument, {routes, voyage});
     for (let i=first; i<routes.length; i++) {
-      await page.click(i === first ? (first ? '#act2' : '#begin') : '[data-action=next]');
+      if (i === 7) {
+        if (first !== 7) {
+          await page.click('[data-action=skip]');
+          assert.equal(await page.locator('#frame').getAttribute('data-mode'), 'win');
+        }
+        await page.click('[data-action=wind]:visible');
+        await page.click('[data-action=continue-wind]');
+      } else await page.click(i === first ? (first ? '#act2' : '#begin') : '[data-action=next]');
       await page.click('[data-action=skip]');
       await page.waitForFunction(stage=>window.journey[stage].total>0, i, {polling:200, timeout:80000});
       if (i === 4) {
@@ -100,6 +108,9 @@ async function main() {
     await page.click('[data-action=skip]');
     assert.deepEqual(errors, []);
     assert.equal(await page.locator('#frame').getAttribute('data-mode'), 'win');
+    const save=await page.evaluate(()=>JSON.parse(localStorage.getItem('kaze.v1')));
+    assert.equal(save.wind.length,3);
+    assert.equal(save.clears,({0:127,4:112,7:0})[first]);
   } finally { await browser.close(); }
 }
 main().catch(e=>{console.error(e);process.exitCode=1});

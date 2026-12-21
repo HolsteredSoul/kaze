@@ -21,10 +21,17 @@
 
   function load(raw) {
     const prefs = {unlocked: 0, bests: Array(count).fill(null), mute: false, clock: false,
-      slow: false, ghost: true, clears: 0, paths: KazePaths.normalize(null)};
+      slow: false, ghost: true, clears: 0, paths: KazePaths.normalize(null), wind: []};
     if (!Array.isArray(raw?.bests) || ![3, 4, 7, count].includes(raw.bests.length)) return prefs;
     for (const k of ['mute', 'clock', 'slow', 'ghost']) {
       if (typeof raw[k] === 'boolean') prefs[k] = raw[k];
+    }
+    // The sequel has its own linear unlocks. Keep only a contiguous run
+    // of valid records, independent of the active Lost Fleet journey.
+    if (Array.isArray(raw.wind)) for (const r of raw.wind.slice(0, 3)) {
+      const best = record(r);
+      if (!best) break;
+      prefs.wind.push(best);
     }
     let recorded = 0;
     raw.bests.forEach((r, i) => {
@@ -55,16 +62,28 @@
     return !validStage(i) || (i !== 3 && i !== 4 && i > prefs.unlocked && !prefs.bests[i - 1]);
   }
 
-  function finish(prefs, i, stats) {
-    const run = record(stats, stats?.bestStreak);
-    if (locked(prefs, i) || !run) return prefs;
-    const bests = prefs.bests.slice(), old = bests[i];
-    bests[i] = {
+  function improve(old, run) {
+    return {
       seals: Math.max(run.seals, old?.seals || 0),
       motes: Math.max(run.motes, old?.motes || 0),
       time: Math.min(run.time, old?.time || Infinity),
       streak: Math.max(run.streak || 0, old?.streak || 0)
     };
+  }
+
+  function finishWind(prefs, i, stats) {
+    const run = record(stats, stats?.bestStreak);
+    if (!validCount(i) || i >= 3 || i > prefs.wind.length || !run) return prefs;
+    const wind = prefs.wind.slice();
+    wind[i] = improve(wind[i], run);
+    return {...prefs, wind};
+  }
+
+  function finish(prefs, i, stats) {
+    const run = record(stats, stats?.bestStreak);
+    if (locked(prefs, i) || !run) return prefs;
+    const bests = prefs.bests.slice();
+    bests[i] = improve(bests[i], run);
     return {...prefs, bests, unlocked: advance(bests, prefs.unlocked),
       clears: prefs.clears | (1 << i), paths: KazePaths.finish(prefs.paths, i, stats)};
   }
@@ -77,5 +96,5 @@
     return {...prefs, clears: 0, paths: KazePaths.normalize(null)};
   }
 
-  globalThis.KazeJourneys = {load, next, locked, finish, choose, reset};
+  globalThis.KazeJourneys = {load, next, locked, finish, finishWind, choose, reset};
 })();

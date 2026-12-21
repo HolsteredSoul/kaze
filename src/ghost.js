@@ -17,7 +17,7 @@
 
   function load(key, best, stage, route) {
     if (!(best > 0 && best <= LIMIT + 1e-7)) return null;
-    const maxX = stage >= 4 && stage <= 6 ? 32000 : 20000;
+    const maxX = stage >= 4 && stage <= 9 ? 32000 : 20000;
     try {
       const raw = localStorage.getItem(key);
       if (!raw || raw.length > 32100) return null;

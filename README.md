@@ -8,13 +8,27 @@ Run the mountain passes as Kaze, free the dragon and take the helm as Ren to gui
 
 Play with a keyboard, controller or touch screen. For offline play, download the project, extract it and open `index.html` in Chrome or Edge. The hosted game and local file keep progress separately.
 
-**Begin Journey** follows a courier and a message from a ship that disappeared a year ago. **Dragon’s Wake** starts the fourth chapter immediately. **Act II · The Bellwater** starts the expansion directly. All seven chapters and eight scenes work offline.
+**Begin Journey** follows a courier and a message from a ship that disappeared a year ago. **Dragon’s Wake** starts the fourth chapter immediately. **Act II · The Bellwater** starts the sea crossing. **Act III · The Forgotten Wind** opens the sequel. All ten chapters and twelve scenes work offline.
 
 Open **Chapters** for an instant start on any available stage. **Story scenes** replays unlocked scenes, including the epilogue after you return the fleet. The 44-second opening and homecoming tell their stories through movement, music and ambient sound. In the six 11-second interludes, Kaze, Ren and the dragon speak with [synthetic voices rendered locally using Kokoro-82M](#voices) and synchronized captions.
 
 Watch Kaze’s wrist as she opens Ren’s letter. Her choice leaves cut threads or a long red pennant tied there. Collect 15 motes in a row in Jade Ascent to see a flock follow the gold spark toward the citadel. A crane you rescue or a wind gate you cut in Ember Citadel can guide you to the chains above Moonlit Summit.
 
 Press P or the controller Menu button to pause a scene. Scrub along the bottom edge or use left and right to move five seconds at a time. Skip with Space, Enter, A on a controller or the on-screen button. The run timer starts after the scene.
+
+## Act III · The Forgotten Wind
+
+Ren knocks twice. Something inside the paper crane knocks back. Follow a single red thread to discover why the wind has stopped carrying the names of sailors lost at sea.
+
+Choose **Act III** from the title screen or after the reunion. **Begin Act III** starts at the delta. **Continue** on the Act III map picks up at the next chapter. Each clear unlocks the next route and film. Open **Story scenes** on that map to replay the four captioned films.
+
+| Chapter | How to wake the wind |
+| --- | --- |
+| VIII · Reed Delta | Jump near the edge. Press jump again in midair to dash right through the center of a singing reed. Run into the updraft that appears. |
+| IX · Hanging Archive | Dash through reeds to weave steps between the suspended shelves. Ride the updraft before aiming for the high reed. |
+| X · Eye of Winter | Follow the blue crystals through the loom. Tap jump again after each refill to sound the final three reeds in one flight. |
+
+Lantern retries keep awakened reeds. Restarting the chapter resets them. Collect up to nine seals and 234 motes across the three routes. Act III keeps separate best times, ghosts and seals. You can return to an unfinished Lost Fleet journey at any time, even while Ren waits at the helm.
 
 ## Playing on a phone
 
@@ -134,6 +148,7 @@ node tests/counter.cjs
 node tests/tides.cjs
 node tests/ember.cjs
 node tests/consequences.cjs
+node tests/wind.cjs
 node tests/ghost.cjs
 node tests/paths-graph.cjs
 node tests/paths-world.cjs
@@ -153,6 +168,8 @@ node tests/story.cjs outputs/KAZE.html
 node tests/storyboard.cjs outputs/KAZE.html
 node tests/ember-play.cjs outputs/KAZE.html
 node tests/consequences-play.cjs outputs/KAZE.html
+node tests/wind-play.cjs outputs/KAZE.html
+node tests/wind-film.cjs outputs/KAZE.html
 node tests/playback.cjs outputs/KAZE.html
 node tests/choices.cjs outputs/KAZE.html
 node tests/viii.cjs outputs/KAZE.html

@@ -7,6 +7,7 @@ const {resolve} = require('node:path');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('playwright');
 const {inputs} = require('./tides.cjs');
+const wind = require('./wind.cjs');
 const url = pathToFileURL(resolve(process.argv[2] || 'index.html')).href;
 
 function replay(stage) {
@@ -121,28 +122,32 @@ async function chapterPair(browser, viewport, route) {
 
 // Play the approach with recorded inputs, then make the jump and second
 // press through Chrome's touch or keyboard input pipeline without #test.
-async function liveCatch(browser, touch) {
+async function liveCatch(browser, touch, reed=false) {
   const viewport = touch ? {width:568,height:320} : {width:1280,height:720};
   const {page, action, close} = await profile(browser, viewport, 'beacon');
   const start = new Date('2026-01-01T00:00:00Z');
   await page.clock.install({time:start});
   await page.goto(url);
-  await action('chapters');
-  await page.locator('[data-action="stage-5"]:visible').waitFor();
+  await action(reed?'wind':'chapters');
+  const launch=reed?'wind-0':'stage-5';
+  await page.locator('[data-action="'+launch+'"]:visible').waitFor();
   await page.clock.pauseAt(new Date(+start+60000));
-  const {frames, stops} = replay(5);
-  const jump = frames.findIndex((cmd,i) => i>stops[0] && cmd.jump && !frames[i-1].jump);
-  assert.ok(jump>stops[0]);
-  await page.evaluate(frames => {
+  const {frames, stops} = reed?{frames:wind.inputs(7)}:replay(5);
+  // In the delta, take the second leap, just before the first reed.
+  const jumps=frames.flatMap((cmd,i)=>cmd.jump&&!frames[i-1]?.jump?[i]:[]);
+  const jump=reed?jumps[1]:jumps.find(i=>i>stops[0]);
+  assert.ok(jump>0);
+  await page.evaluate(({frames,launch,reed}) => {
     const draw = KazeWorld.prototype.draw;
     KazeWorld.prototype.draw = function () {
       window.runner = this.g;
       return draw.call(this);
     };
-    document.querySelector('[data-action="stage-5"]').click();
+    document.querySelector('[data-action="'+launch+'"]').click();
+    if(reed)document.getElementById('skip').click();
     for (const cmd of frames) runner.step(1/120,cmd);
-  }, frames.slice(0,jump));
-  assert.ok(await page.evaluate(() => runner.player.grounded && runner.level.ember.caughtAt < 0));
+  }, {frames:frames.slice(0,jump),launch,reed});
+  assert.ok(await page.evaluate(r => runner.player.grounded && (r?runner.song===0:runner.level.ember.caughtAt<0),reed));
   const cdp = await page.context().newCDPSession(page);
   async function point(key,id) {
     const b = await page.locator('#touch [data-press='+key+']').boundingBox();
@@ -160,10 +165,10 @@ async function liveCatch(browser, touch) {
   if (touch) await send('touchStart',right,up);
   else await page.keyboard.down('Space');
   await page.clock.runFor(120);
-  assert.ok(await page.evaluate(() => runner.level.ember.caughtAt>0 && !runner.deaths));
+  assert.ok(await page.evaluate(r => (r?runner.song===1:runner.level.ember.caughtAt>0) && !runner.deaths,reed));
   if (touch) await send('touchCancel');
   else { await page.keyboard.up('Space'); await page.keyboard.up('d'); }
-  assert.equal(await page.locator('#notice').innerText(),'Ember caught');
+  assert.equal(await page.locator('#notice').innerText(),reed?'Reed awake · 1 / 4':'Ember caught');
   await cdp.detach();
   await close();
 }
@@ -176,6 +181,8 @@ async function liveCatch(browser, touch) {
     await chapterPair(browser,{width:568,height:320},'beacon');
     await liveCatch(browser,false);
     await liveCatch(browser,true);
-    console.log('Ember catches on keyboard and touch, all three rescues, guidance, phone layout, restarts and epilogue passed.');
+    await liveCatch(browser,false,true);
+    await liveCatch(browser,true,true);
+    console.log('Ember catches and reed dashes on keyboard and touch, all three rescues, guidance, phone layout, restarts and epilogue passed.');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });
