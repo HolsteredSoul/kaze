@@ -861,11 +861,24 @@
           this._rush(t, 437, 4550, .258, .135, 1, .053);
           this._rush(t + .103, 2610, 341, .55, .116, side, .014);
           break;
+        case 'release':
+          // Above the ordinary updraft, a high whistle tracks the rising coal.
+          this._rush(t+.08, 590, 3920, .65, .086, 2, .11);
+          this._tone('silk', t+.14, this._note(1), this._note(8), .61, .049, 2, .1, .32);
+          break;
+        case 'ember':
+          this._hit('bronze', t, .71, .167, 1, 1.15);
+          this._pluck(t+.065, 3, .157, 0, .63);
+          this._chime(t+.19, 8, .155, 2, .93);
+          break;
         case 'ring': {
           const degree = [0, 3, 5, 8][this.rings];
           this._hit('bronze', t, this._note(degree - 5) / 220, .184, 1, .73);
           this._chime(t + .046, degree, .161, 0, .81);
           this._chime(t + .127, degree + 5, .122, 2, .68);
+          // The ice parts and the ships answer from across the sky.
+          this._rush(t+.13, 4740, 413, .38, .091, 2, .013);
+          this._sing('reed', t+.44, degree - 5, .83, .083, 0);
           break;
         }
         case 'nova':

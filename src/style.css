@@ -111,6 +111,15 @@ kbd{background:#28262b;color:#fff2d4;border-radius:4px;padding:4px 8px;box-shado
 #fill{height:100%;background:#ffd36a;width:100%;transform-origin:left}
 #pins i{position:absolute;top:-3px;width:10px;height:10px;transform:translateX(-50%) rotate(45deg);background:#20212c;border:1px solid #fff6cc}
 #pins i.on{background:#ffce64;border-color:#51230f}
+/* The route banner is painted above the track. Hang the rings below it. */
+#objectives i{position:absolute;top:10px;transform:translateX(-50%);display:grid;place-items:center;width:25px;height:25px;
+  color:#a2eaff;border:2px solid;border-radius:50%;background:#11182eeb;box-shadow:0 1px 4px #0c0e19}
+#objectives i:after{content:"";width:17px;height:15px;background:currentColor;clip-path:polygon(0 75%,100% 75%,82% 100%,19% 100%,0 75%,49% 75%,49% 0,92% 65%,55% 65%,55% 75%,42% 75%,42% 14%,8% 65%,42% 65%,42% 75%)}
+#objectives i.coal{color:#ffb25f}
+#objectives i.coal:after{height:18px;clip-path:polygon(48% 0,84% 42%,87% 72%,69% 95%,35% 100%,15% 76%,19% 41%,35% 55%,53% 27%)}
+#objectives i.on{background:#a9361e;color:#fff2b3;border-color:#ffda7b;box-shadow:0 0 10px #ff9f49}
+#track:has(#objectives:not([hidden])) #pins i{width:7px;height:7px;top:-2px}
+#track:has(#objectives:not([hidden])) ~ #compass{top:83px}
 #hint,#notice{position:absolute;left:50%;transform:translateX(-50%);font:18px var(--sans);padding:18px 43px 20px;gap:10px;white-space:nowrap;animation:reveal .2s ease}
 #hint{bottom:27px}
 #hint kbd{background:#fff0d4;color:var(--ink);box-shadow:0 2px #c49b65}

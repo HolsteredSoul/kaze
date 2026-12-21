@@ -176,7 +176,8 @@ if (require.main === module) {
     checkRecovery(stage);
   }
   checkMechanics();
-  console.log('All 16 checkpoint retries, misses, tides, lifts, vents and stellar bridges passed.');
+  const saves = [4, 5, 6].reduce((n, i) => n + new KazeGame(i).level.checkpoints.length, 0);
+  console.log('All', saves, 'checkpoint retries, misses, tides, lifts, vents and stellar bridges passed.');
 }
 
 module.exports = {inputs};

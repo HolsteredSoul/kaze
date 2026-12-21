@@ -7,7 +7,7 @@
     const platforms = [], checkpoints = [], pickups = [], springs = [], spikes = [];
     const hints = [], vents = [], rings = [];
     const start = {x: 250, y: 524};
-    let end = -180, floor, goal;
+    let end = -180, floor, goal, ember;
 
     function platform(x, y, w, kind, dx = 0, dy = 0) {
       const p = {x, y, w, kind, dx, dy, baseX: x, baseY: y,
@@ -73,11 +73,12 @@
         for (const side of [-1, 0, 1]) light(x - end + side * 54, y - 181 + side * side * 20);
       }
     }
-    function bridge(n, gap, y) {
+    function bridge(gap, y, width) {
       const r = {x: end + 210, y: floor.y - 170, r: 58, lit: false, at: -1};
       rings.push(r);
-      wind(n);
-      span(gap, y, 460, 'bridge');
+      hints.push({kind: 'ring', x: end - 500, ring: r});
+      wind(2);
+      span(gap, y, width, 'bridge');
       floor.ring = r;
       floor.active = false;
     }
@@ -179,8 +180,16 @@
       crack(159, 391, 214);
       crack(169, 463, 222);
       span(178, 529, 780); vent(340, true, .2);
-      spring(); span(202, 316, 295);
-      wind(); finish(390, 362);
+      // Reach the plume once to free the coal. A missed launch retries
+      // beyond the vent. A missed catch retries at the lip above it.
+      hint('ember', end - 705);
+      save(568); spring();
+      span(202, 316, 295); save();
+      ember = {x: end + 200, y: floor.y - 170, r: 48, spring: springs.at(-1),
+        releasedAt: -1, caughtAt: -1};
+      // Leave an opening in the final line of five motes for the coal.
+      for (const offset of [85, 139, 261, 315, 369]) light(offset, floor.y - 177);
+      finish(390, 362);
     } else {
       // Starfall. Traverse a succession of longer lines of suspended stars.
       hint('chain', 250);
@@ -189,7 +198,7 @@
       span(152, 460, 413); reachSeal();
       wind(); span(386, 542, 420); save();
 
-      wind(2); span(804, 482, 387);
+      bridge(804, 482, 387);
       arc(); crack(155, 412, 220);
       span(186, 488, 311);
       slide(170, 509, 227, 47, 0);
@@ -201,8 +210,9 @@
       // Rapid alternation between long air lines and short landings.
       wind(1); crack(596, 461, 235);
       crack(183, 516, 223);
-      span(172, 556, 438);
-      wind(2); span(839, 536, 437); save();
+      // Before the crane's perch so its home stays beyond the crossing.
+      span(172, 556, 438); save(66);
+      bridge(839, 536, 437); save();
       arc(); span(164, 466, 374);
       split();
       wind(1); span(597, 431, 353);
@@ -215,15 +225,14 @@
       span(177, 451, 334);
       wind(); span(401, 535, 429); save();
 
-      // Each ring ignites the bridge ahead and remains lit across retries.
-      hint('ring', end - 500);
-      bridge(0, 375, 493);
-      bridge(1, 583, 454);
-      bridge(2, 817, 403);
+      // Two regular decks lead to the third and final frozen crossing.
+      wind(); span(375, 493, 460);
+      wind(1); span(583, 454, 460); save();
+      bridge(817, 403, 460);
       arc(); finish(157, 327);
     }
 
-    return {start, platforms, checkpoints, pickups, hints, spikes, springs, vents, rings,
+    return {start, platforms, checkpoints, pickups, hints, spikes, springs, vents, rings, ember,
       goal, width: goal.x + 630, motes: pickups.filter(c => c.kind === 'mote').length};
   }
 
@@ -305,7 +314,7 @@
     if (s === g.standing) g.player.y += s.y - s.prevY;
   }
 
-  function step(g) {
+  function step(g, wasDashing, oldX) {
     const p = g.player;
     if (g.crossing) soundBells(g);
     for (const v of g.level.vents) {
@@ -323,9 +332,37 @@
       }
     }
 
-    const ring = g.level.rings[g.stars];
-    if (!ring || !p.dashing || p.facing !== 1) return;
-    if (Math.abs(p.x - ring.x) > ring.r + 24 || Math.abs(p.y - 32 - ring.y) > ring.r + 26) return;
+    const ember = g.level.ember, ring = g.level.rings[g.stars];
+    const target = ember || ring;
+    if (!target || (ember && ember.caughtAt >= 0)) return;
+    if (ember && ember.releasedAt < 0) {
+      if (p.x > ember.spring.x + 202) {
+        g.onEvent('missEmber', ember.spring.x, ember.spring.y, 'spring');
+        g.die();
+      }
+      return;
+    }
+    // Test the full horizontal burst, including a press at the far rim
+    // or a last tick that ends the dash just inside the near rim.
+    const reach = target.r + 24;
+    const hit = wasDashing && !p.grounded && p.facing === 1 &&
+      oldX <= target.x + reach && p.x >= target.x - reach &&
+      Math.abs(p.y - 32 - target.y) <= target.r + 26;
+    if (!hit) {
+      // Retry an overshoot before a checkpoint beyond the locked crossing
+      // could strand the runner on the wrong side.
+      if (p.x > target.x + reach) {
+        if (ember) g.onEvent('missEmber', ember.x, ember.y, 'dash');
+        else g.onEvent('missRing', ring.x, ring.y, g.stars + 1);
+        g.die();
+      }
+      return;
+    }
+    if (ember) {
+      ember.caughtAt = g.time;
+      g.onEvent('ember', ember.x, ember.y);
+      return;
+    }
     ring.lit = true;
     ring.at = g.time;
     for (const s of g.level.platforms) if (s.ring === ring) s.active = true;

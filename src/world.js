@@ -536,7 +536,7 @@
       this.pose={};
       this.enhance=!this.reduced;
       this.bg=[art.day,art.dusk,art.moon,art.storm,art.tide,art.forge,art.stars][game.stage];
-      this.realm=game.stage>=4?new KazeRealms(game,{ice,gold,red,fog,lamp}):null;
+      this.realm=game.stage>=4?new KazeRealms(game,{ice,gold,red,fog,lamp,ship:art.ship}):null;
       this.dragon=game.stage===3?new KazeDragon(art,{ice,gold,red}):null;
       this.guide=game.crossing?.route==='mist'?new KazeDragon(art,{ice,gold,red}):null;
       this.rush={time:-1,x:0,y:0,dir:1};
@@ -768,6 +768,7 @@
       hazards(c,L,cam,t);
       if(this.realm)this.realm.hazards(c,t,cam,this.enhance);
       if(g.escort)KazeEscort.draw(c,g,cam,this.reduced);
+      if(g.stage>=5)KazeEmber.draw(c,g,cam,this.reduced,this.enhance,red,gold);
       pickups(c,L,cam,t,p.x);
       // Only the drawing travels. Simulation and sound award the mote on contact.
       for(const a of this.pulls){

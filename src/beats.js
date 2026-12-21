@@ -17,6 +17,7 @@
     }
     if (stage === 4) return signal ? 'As the bells rang, a blue pennant rose out of the fog.'
       : 'Fog closed over the bells at the crossing.';
+    if (stage === 5) return 'Kaze cupped the live coal in her glove. Ren’s letter stirred.';
     return '';
   }
 

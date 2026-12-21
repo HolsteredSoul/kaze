@@ -580,6 +580,7 @@
 
   // Starfall — floating observatories and the last three constellations.
   function starfall(fx){
+    const fleet=KazeFleet.create(fx,{tile,paint,hue,grain});
     const sill=tile(148,64,c=>{
       paint(c,'M0 3 H148 V25 L130 33 L112 34 L74 61 L36 34 L18 33 L0 25 Z',
         hue(c,0,0,0,58,'#201c52','#100f30','#403790','#131733'),ink,2);
@@ -640,6 +641,17 @@
         c.drawImage(fx.gold,-20,43,40,40);spark(c,0,63,1.4,'#fffef6');
       }
     },2);
+    const frozen=tile(196,222,c=>{
+      c.translate(98,98);
+      const glass=hue(c,-64,-30,22,96,'#efffff','#588ccf','#a6fcff','#2182d7');
+      circle(c,0,0,70,glass,6);
+      for(let i=-5;i<=5;i++){
+        const x=i*12,y=Math.sqrt(70*70-x*x),length=14+23*sin(i*27+1)**2;
+        paint(c,'M'+(x-8)+' '+y+'l9 '+length+'l7 '+(-length-2)+'Z',glass,'#aaf9ff',1.8);
+        stroke(c,x-3,y+3,x+1,y+length*.67,'#e9ffff',2);
+      }
+      paint(c,'M-55 -40L-67 -68L-32 -61L-22 -84L-9 -71L23 -66L37 -76L40 -57L62 -33L48 -49L13 -66L-38 -54Z',glass,'#ccffff',2);
+    });
     const meteor=tile(254,38,c=>{
       paint(c,'M11 19 Q153 12 245 18 Q145 20 11 22 Z',hue(c,10,0,243,0,'#fffadb','#ffb53f','#ffa93400'));
       c.drawImage(fx.gold,-7,-5,48,48);spark(c,17,19,1,'white');
@@ -723,6 +735,7 @@
           c.drawImage(fx.fog,x-310,y+32,582,150);
         }
         if(g.stars>=2)finale(c,g,cam,t,extra);
+        fleet(c,g,cam,t);
       },
       platform(c,p,t,i,extra){
         const w=p.w;
@@ -772,6 +785,11 @@
             c.globalAlpha=.8;
             c.drawImage(fx.ice,x-82,y-82,164,164);
             spark(c,x,y,2.2,cyan);
+            if(extra&&age<.33){
+              c.globalAlpha=sat((.33-age)/.20);
+              c.drawImage(frozen,x-98,y-98,196,222);
+              c.drawImage(fx.gold,x-85,y-104,104,104);
+            }
             if(extra&&age<.62){
               c.globalAlpha=1-age/.62;
               circle(c,x,y,58+159*age,cyan,4);
@@ -780,6 +798,7 @@
             sprite(c,orrery,x,y,147,147,t*.6);
           }else{
             sprite(c,dial,x,y,182,182,t*.38);
+            c.drawImage(frozen,x-98,y-98,196,222);
             // The reward trail runs through the ring's centre.
             c.translate(x-3+sin(6*t)*5,y+20);c.rotate(PI/2);
             paint(c,arrows,cyan,'#181331',2);

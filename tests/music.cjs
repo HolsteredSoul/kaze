@@ -19,6 +19,7 @@ function route(stage, discipline) {
     } else events.push([now,kind,value]);
   }, {route:discipline,strength:3});
   for (const frame of inputs(stage)) game.step(1/120, frame);
+  if (!game.done || game.deaths) throw Error('Incomplete audio route ' + stage + '/' + discipline);
   return events;
 }
 
@@ -94,7 +95,12 @@ async function check(routes) {
           KazeStory.stop();
           a.stage(event[2]);
         }
-        else a.sfx(event[1], event[2]);
+        else {
+          const before = voices.size;
+          a.sfx(event[1], event[2]);
+          if (['release', 'ember', 'ring'].includes(event[1]))
+            ensure(voices.size > before, label + ' silent ' + event[1]);
+        }
         i++;
       } else {
         a._tick();

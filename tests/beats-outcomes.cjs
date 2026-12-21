@@ -36,7 +36,8 @@ for (const sash of choices) {
         const world = Object.freeze({sash, aid, helped, signal, answered, rescued});
         assert.equal(result(3, world), helped ? win : miss);
         assert.equal(result(4, world), signal ? sent : fog);
-        for (const stage of [0, 1, 2, 5, 6]) assert.equal(result(stage, world), '');
+        assert.match(line(result(5, world)), /coal/);
+        for (const stage of [0, 1, 2, 6]) assert.equal(result(stage, world), '');
         const coda = ending(world);
         if (!signal && !answered && !rescued) assert.equal(coda, '');
         else line(coda);
@@ -48,4 +49,4 @@ for (const sash of choices) {
     }
   }
 }
-console.log('IV and V replay callbacks and the signal, rail and rescue endings passed.');
+console.log('IV–VI replay callbacks and the signal, rail and rescue endings passed.');

@@ -454,6 +454,11 @@
           this.coyote = this.jumpBuffer = this.dashBuffer = 0;
           this.standing = null;
           this.onEvent('spring', spring.x, spring.y);
+          const ember = this.level.ember;
+          if (ember?.spring === spring && ember.releasedAt < 0) {
+            ember.releasedAt = this.time;
+            this.onEvent('release', spring.x, spring.y);
+          }
           break;
         }
       } else {
@@ -465,7 +470,7 @@
             p.y > s.y - s.h + 7 && p.y < s.y + 46) return this.die();
       }
       if (this.stage >= 4) {
-        KazeTides.step(this);
+        KazeTides.step(this, wasDashing, oldX);
         if (this.dead) return;
       }
       this.collect();
@@ -484,6 +489,7 @@
       const goal = this.level.goal;
       if (p.x >= goal.x - 10 && p.y <= goal.y + 9 &&
           (this.stage !== 3 || KazeEncounter.goalReady(this)) &&
+          (!this.level.ember || this.level.ember.caughtAt >= 0) &&
           (this.stage !== 6 || this.stars === this.level.rings.length)) {
         this.done = true;
         this.onEvent('goal', goal.x, goal.y, this.time);

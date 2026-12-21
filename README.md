@@ -87,8 +87,10 @@ After the last binding breaks, race the dragon across the sunrise. Chain four da
 | Chapter | Technique |
 | --- | --- |
 | V · The Bellwater | Time jumps with the tide. The red bells rise when you land on them. Wait for the top before jumping. |
-| VI · Furnace Peak | Jump short jets. Stand clear of the warning bars until tall plumes die down. Watch the rhythm of paired vents. |
-| VII · Starfall | Dash through each golden ring to light its bridge. Blue crystals refill your dash. Watch for **The fleet is free** after the third ring. The bridges stay lit after a retry. |
+| VI · Furnace Peak | Jump short jets and wait out tall plumes. Run into the final blue updraft to lift a coal from the furnace. Land on the high ledge, jump near the edge and dash right through the glowing ember. Carry it to the shrine. |
+| VII · Starfall | Ren’s paper crane carries the ember beside you. Dash right through each of the three golden rings to light a bridge and thaw three ships. Use blue crystals to dash again. Look for Ren’s red pennant when the last group breaks free. |
+
+Each challenge has a lantern checkpoint. Miss the updraft, the ember or a ring and you return to the last lantern. The coal stays aloft until you catch it, then stays with you through retries. Lit bridges stay open and rescued ships keep sailing. Restarting the chapter resets these objectives.
 
 ## Challenges and saves
 
@@ -120,6 +122,7 @@ node tests/route.cjs
 node tests/dragon.cjs
 node tests/counter.cjs
 node tests/tides.cjs
+node tests/ember.cjs
 node tests/ghost.cjs
 node tests/paths-graph.cjs
 node tests/paths-world.cjs
@@ -137,6 +140,7 @@ node tests/browser.cjs outputs/KAZE.html
 node tests/input.cjs outputs/KAZE.html
 node tests/story.cjs outputs/KAZE.html
 node tests/storyboard.cjs outputs/KAZE.html
+node tests/ember-play.cjs outputs/KAZE.html
 node tests/playback.cjs outputs/KAZE.html
 node tests/choices.cjs outputs/KAZE.html
 node tests/viii.cjs outputs/KAZE.html

@@ -176,12 +176,17 @@
   function showGuide(){
     if(mode!=='guide')fromGuide=mode;
     const screen=touch&&!hasPad;
+    const course=fromGuide==='pause'?game?.level:null;
     const key=s=>'<kbd>'+s+'</kbd>';
     const jump=screen?icon('jump'):key(hasPad?labels.jump:'Space');
     const attack=screen?icon('blade'):key(hasPad?labels.attack:'X or J');
     const run=screen?'← →':hasPad?key('Stick'):key('A')+key('D');
     dialog('guide',hasPad?controllerName+' controls':'Field guide','How to Play',
-      '<p class="instructions">Lanterns save your place. Collect 5, 15 or 30 motes in a row to grow your flock of paper cranes. Seals unlock permanent courier gear.</p>'+
+      '<p class="instructions">'+(course?.ember?
+        'Ride the last updraft to lift the coal. Land on the ledge, jump, then dash right through the ember. The last lantern keeps it safe when you retry.':
+        course?.rings?.length?
+        'The crane carries the ember. Dash right through each gold ring to thaw the ships and light a bridge. Lit rings stay open after a retry.':
+        'Lanterns save your place. Collect 5, 15 or 30 motes in a row to grow your flock of paper cranes. Seals unlock permanent courier gear.')+'</p>'+
       '<div class="guide">'+
       '<div><b>'+run+'</b>'+(hasPad?'Tilt to move or use the D-pad':'Run left or right'+(screen?'':' · or ← →'))+'</div>'+
       '<div><b>'+jump+'</b>Hold to jump higher</div>'+
@@ -409,6 +414,17 @@
     gateNotice=gate;
     text($('notice'),msg);notifyUntil=game.time+duration;
   }
+  function markObjectives(){
+    const {ember,rings}=game.level, marks=$('objectives');
+    const sites=ember?[ember]:rings||[];
+    marks.hidden=!sites.length;
+    if(!sites.length)return;
+    const caught=ember?.caughtAt>=0;
+    marks.setAttribute('aria-label',ember?(caught?'Ember caught':'Find the ember'):
+      game.stars+' of '+sites.length+' sky gates open');
+    marks.innerHTML=sites.map(site=>'<i class="'+(ember?'coal ':'')+(caught||site.lit?'on':'')+
+      '" style="left:'+progress(site.x)*100+'%"></i>').join('');
+  }
   function event(type,x,y,v){
     scene.event(type,x,y,v);
     if(type!=='goal'||game.stage!==finalStage)audio.sfx(type,v);
@@ -422,9 +438,24 @@
     if(type==='counter')notice('Counter  ·  Double damage',1.2);
     if(type==='flock')notice('Paper cranes  ·  '+v+' in a row',1.35);
     if(type==='bell')notice('Ride the bell',.76);
-    if(type==='ring')notice('Sky gate  ·  '+v+' / 3',1,true);
+    if(type==='release')notice('The coal rises',1.4,true);
+    if(type==='ember'){
+      markObjectives();
+      notice('Ember caught',1.8,true);
+    }
+    if(type==='ring'){
+      markObjectives();
+      if(v<game.level.rings.length)notice(KazeFleet.groupSize*v+' ships free  ·  Gate '+v+' / '+game.level.rings.length,2,true);
+    }
     if(type==='nova')notice('The fleet is free',2,true);
-    if(type==='respawn'){notifyUntil=0;lastHint=''}
+    if(type==='missEmber'||type==='missRing'){
+      game.retryCue=type==='missRing'?'Dash right through the gold ring':
+        v==='spring'?'Run into the last updraft':'Dash right through the ember';
+    }
+    if(type==='respawn'){
+      notifyUntil=0;lastHint='';
+      if(game.retryCue){notice(game.retryCue,2,true);game.retryCue=''}
+    }
   }
   function start(i){
     if(locked(i))return;
@@ -440,8 +471,11 @@
     lastHint='';lastSeals=-1;notifyUntil=0;
     $('attack').hidden=$('bindings').hidden=i!==dragon;
     if(i===dragon)notice('Free the dragon',3.5);
+    if(game.level.ember)notice('Bring back a live coal',2.8);
+    if(game.level.rings?.length)notice('Free the frozen fleet',2.8);
     $('chapter').textContent=numeral[i]+'  ·  '+names[i];
     $('pins').innerHTML=[game.level.start,...game.level.checkpoints,game.level.goal].map(p=>'<i style="left:'+progress(p.x)*100+'%"></i>').join('');
+    markObjectives();
     audio.stage(i);setMode('play');audio.sfx('start');render();
   }
   // The voyage sits between V and its decision. A saved voyage restarts
@@ -570,8 +604,15 @@
     const {player:p,level:L}=game;
     let kind='';
     for(const h of L.hints){
+      if(h.ring?.lit)continue;
       const span=h.kind==='jump'?535:h.kind==='crystal'?1120:h.kind==='wall'?470:910;
       if(p.x>=h.x-8&&p.x<h.x+span)kind=h.kind;
+    }
+    const coal=L.ember;
+    if(coal?.releasedAt>=0){
+      if(coal.caughtAt>=0)kind='carry';
+      else if(p.x>=coal.spring.x-coal.spring.w/2)kind='catch';
+      else if(kind==='ember')kind='rise';
     }
     if(game.boss?.hint)kind=game.boss.hint;
     if(objective&&kind==='roof')kind='';
@@ -600,7 +641,11 @@
       tide:'Tidal stones rise and fall <i></i> Jump just before the edge',
       lift:'Ride the red bell up <i></i> Jump from the top',
       vent:'Watch the warning bars <i></i> Leap low flames or wait for a gap',
-      ring:'Dash through the gold rings to light the bridges',
+      ember:'Past the vent <i></i> Ride the updraft to lift the coal',
+      rise:'Run into the updraft to reach the high ledge',
+      catch:'Jump from the ledge <i></i> Dash right through the ember',
+      carry:'Carry the ember to the shrine',
+      ring:'Dash right through the gold ring to free the ships',
       roof:'The rooftops crumble <i></i> Keep jumping'
     };
     $('hint').hidden=!prompts[kind];$('hint').innerHTML=prompts[kind]||'';
