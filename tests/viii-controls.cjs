@@ -28,7 +28,8 @@ async function standalone(page) {
   });
   await page.reload();
   await page.waitForFunction(() => window.qa?.mode === 'title');
-  await page.locator('#menu [data-action=chapters]').click();
+  await page.locator('#menu [data-action=free]').click();
+  await mode(page, 'free');
   await page.locator('[data-action=ren]').click();
   await mode(page, 'ren');
   const time = () => page.evaluate(() => qa.ren.time);
@@ -82,13 +83,14 @@ async function standalone(page) {
   }, frames);
   assert.deepEqual(result, {labels:['Sail', 'Line', 'Knock'], arrival:['knock', 0, false],
     first:['knock', 1, false], end:[2, true, true]});
-  await mode(page, 'chapters');
+  await mode(page, 'free');
   assert.equal(await save(page), saved, 'Standalone answer consumed campaign progress');
   return saved;
 }
 
 async function touch(page) {
-  await page.locator('#menu [data-action=chapters]').tap();
+  await page.locator('#menu [data-action=free]').tap();
+  await mode(page, 'free');
   await page.locator('[data-action=ren]').tap();
   await mode(page, 'ren');
   assert.ok(await page.locator('[data-press=attack]').isHidden());
@@ -109,7 +111,7 @@ async function touch(page) {
   await page.locator('#pause').tap();
   await mode(page, 'pause');
   await page.locator('[data-action=ren-skip]').tap();
-  await mode(page, 'chapters');
+  await mode(page, 'free');
   await session.detach();
 }
 
@@ -129,7 +131,7 @@ async function keyboard(page) {
   await page.waitForFunction(() => !ship.holding && Math.abs(ship.steer) < .05);
   await page.keyboard.press('Escape');
   await page.locator('[data-action=ren-skip]').click();
-  await mode(page, 'chapters');
+  await mode(page, 'free');
 }
 
 async function controller(page) {
@@ -172,7 +174,7 @@ async function controller(page) {
   await set(0);
   await page.locator('[data-action=ren-skip]').focus();
   await set(0, 0);
-  await mode(page, 'chapters');
+  await mode(page, 'free');
 }
 
 (async () => {

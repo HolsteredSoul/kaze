@@ -50,6 +50,15 @@ const actions = page => page.evaluate(() => window.actions);
 const dash = page => page.waitForFunction(() =>
   window.actions.includes('dash') && run.player.dashing && !run.player.canDash);
 
+async function shortcut(page, id, method) {
+  await page.locator('#menu [data-action=chapters]')[method]();
+  await page.locator('#ahead')[method]();
+  await page.locator('#' + id)[method]();
+  await mode(page, 'story');
+  await page.locator('#skip')[method]();
+  await mode(page, 'play');
+}
+
 async function jumpAgain(page, rapid) {
   const keys = page.keyboard;
   await keys.down('Space');
@@ -145,10 +154,26 @@ async function gamepad(page) {
     return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   }, {x, ids});
   const speed = value => page.waitForFunction(value => Math.abs(run.player.vx - value) < .01, value);
-  await set(0, 13);
-  await focus('ahead');
-  await set(0, 0);
-  await focus('wake');
+  const focusMap = () => page.waitForFunction(() => document.activeElement.dataset.action === 'chapters');
+  async function jumpAhead() {
+    await set(0, 13);
+    await focusMap();
+    await set(0, 0);
+    await mode(page, 'chapters');
+    // Walk the visible map buttons using only D-pad input.
+    const count = await page.locator('#paper button:visible:enabled').count();
+    for (let i = 0; i < count; i++) {
+      if (await page.locator('#ahead').evaluate(el => el === document.activeElement)) break;
+      await set(0);
+      await set(0, 15);
+    }
+    await focus('ahead');
+    await set(0);
+    await set(0, 0);
+    await mode(page, 'ahead');
+    await focus('wake');
+  }
+  await jumpAhead();
   await set(0);
   await set(0, 13);
   await focus('act2');
@@ -157,7 +182,8 @@ async function gamepad(page) {
   await set(0, 1);
   await mode(page, 'title');
   await focus('begin');
-  for(const name of ['wake','act2','act3']){
+  await jumpAhead();
+  for(const name of ['act2','act3']){
     await set(0);
     await set(0,13);
     await focus(name);
@@ -178,15 +204,15 @@ async function gamepad(page) {
   await page.locator('#paper [data-action=title]').click();
   await set(0);
   await mode(page,'title');
-  await set(0,13);
-  await focus('wake');
-  await set(0,12);
-  await focus('begin');
-  await set(0);
-  await set(0, 13);
-  await focus('wake');
-  await set(0, 12);
-  await focus('begin');
+  // Every title action must be reachable in either direction.
+  const order = ['begin','chapters','journal','dojo','free','settings','guide'];
+  for (const direction of [13, 12]) {
+    for (const action of direction === 13 ? order.slice(1) : order.slice(0, -1).reverse()) {
+      await set(0);
+      await set(0, direction);
+      assert.equal(await page.evaluate(() => document.activeElement.dataset.action), action);
+    }
+  }
   await set(0, 0);
   await mode(page, 'story');
   assert.ok(Number(await page.locator('#storySeek').inputValue()) < 5, 'Controller skipped the opening storm');
@@ -257,8 +283,7 @@ async function gamepad(page) {
 
   // Start each attack with a fresh chapter so cooldowns cannot mask a binding.
   for (const key of ['x', 'j', 'pad']) {
-    await page.locator('#menu [data-action=stage-3]').click();
-    await mode(page, 'play');
+    await shortcut(page, 'wake', 'click');
     assert.equal(await page.evaluate(() => run.stage), 3);
     await page.keyboard.press('ShiftLeft');
     await page.keyboard.press('ShiftRight');
@@ -326,9 +351,7 @@ async function touch(page) {
   assert.equal(await page.locator('#touch .down').count(), 0);
   await page.locator('[data-action=title]').tap();
   await mode(page, 'title');
-  await page.locator('#ahead').tap();
-  await page.locator('#menu [data-action=stage-3]').tap();
-  await mode(page, 'play');
+  await shortcut(page, 'wake', 'tap');
   await attack.tap();
   await page.waitForFunction(() => window.actions.includes('blade'));
   assert.deepEqual(await actions(page), ['blade']);
@@ -336,10 +359,7 @@ async function touch(page) {
   await mode(page, 'pause');
   await page.locator('[data-action=title]').tap();
   await mode(page, 'title');
-  await page.locator('#act2').tap();
-  await mode(page, 'story');
-  await page.locator('[data-action=skip]').tap();
-  await mode(page, 'play');
+  await shortcut(page, 'act2', 'tap');
   assert.equal(await page.evaluate(() => run.stage), 4);
   assert.ok(await attack.isVisible(), 'Kite encounters need the blade in Act II');
   await page.close();

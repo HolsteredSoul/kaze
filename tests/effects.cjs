@@ -18,7 +18,9 @@ async function main(){
   await page.waitForFunction(()=>window.qa?.mode==='title');
   for(let stage=0;stage<7;stage++){
    await page.click(stage?'[data-action=next]':'#begin');
-   await page.click('[data-action=skip]');
+   // The signal already played between Ren and the harbor choice.
+   if(stage!==5)await page.click('[data-action=skip]');
+   assert.deepEqual(await page.evaluate(()=>[qa.mode,qa.game.stage]),['play',stage]);
    const route=stage<3?inputs(stage):stage===3?require('./dragon.cjs').inputs():tides(stage);
    for(let n=0;n<2;n++){
     const enhanced=(stage+n)%2===0;
@@ -70,8 +72,10 @@ async function main(){
         assert.deepEqual(await page.evaluate(f=>{
           const ren=qa.ren;
           qa.advance(f);
-          return [qa.mode,ren.answered,ren.rescued,ren.deaths];
-        },sail(world,false)),['choice',true,false,0]);
+          return [qa.mode,qa.movie?.i,ren.answered,ren.rescued,ren.deaths];
+        },sail(world,false)),['story',5,true,false,0]);
+        await page.click('[data-action=skip]');
+        assert.equal(await page.evaluate(()=>qa.mode),'choice');
       }
       if([0,2,4].includes(stage))await page.click('[data-choice='+(stage===2?'gale':'beacon')+']');
     }

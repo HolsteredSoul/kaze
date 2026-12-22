@@ -155,6 +155,7 @@
       oval(c,p*480-240,q*232-120,w*2.8,w*1.6,'#d39635cd');
     }
     c.save();c.translate(197,72);emblem(c);c.restore();
+    KazeWindWorld.plum(c,-203,-85,1.27);
     stroke(c,'#a95c3375',2,0,-157,0,160);stroke(c,'#fffadbad',2,2,-157,2,160);
     return sheet;
   }

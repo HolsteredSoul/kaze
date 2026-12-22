@@ -49,6 +49,66 @@
     c.restore();
   }
 
+  // The family seal on the glass chime, letters, supper bowl and Aya's tag.
+  function plum(c,x,y,z){
+    c.save();c.translate(x,y);c.scale(z,z);
+    for(let j=0;j<5;j++){
+      c.rotate(tau/5);
+      paint(c,'M0 2C-16 -3 -14 -19 -6 -22L0 -19L6 -22C14 -19 16 -3 0 2Z','#c43019','#8b2129');
+      dot(c,0,-9,1.8,gilt);
+    }
+    dot(c,0,0,5,paper);c.restore();
+  }
+
+  function aya(){
+    return plate(126,58,c=>{
+      paint(c,'M3 9L10 3H99L122 24V34L99 55H10L3 48Z',
+        hue(c,0,0,108,43,'#f1ac62','#fff9d8','#ffc765'),ink,5);
+      paint(c,'M10 11H97L115 29L97 47H10Z',null,'#a8422b',2);
+      plum(c,30,29,.72);
+      c.fillStyle=ink;c.font='italic bold 31px Georgia, serif';
+      c.fillText('Aya',48,37,49);
+      dot(c,111,29,4,ink);
+    });
+  }
+
+  // Each lit reed in the last phrase unravels one strand. Only the last
+  // lets the tag rise. A retry retains exactly the threads still attached.
+  function tether(c,g,image,reduced){
+    const {player:p,song,level,time}=g;
+    const reeds=level.reeds,first=reeds.length-3,last=reeds.at(-1);
+    const free=song===reeds.length,age=time-last.at;
+    if(g.dead||free&&age>1.45)return;
+    const u=free?(reduced?1:sat(age/1.45)):0;
+    const phase=reduced?0:time*4;
+    const near=sat((p.x-reeds[first].x+604)/366);
+    const z=.38+.17*near+.25*sin(PI*u);
+    const angle=.14+.09*sin(phase)-.91*u;
+    const x=p.x-108*p.facing,y=p.y-105+5*sin(phase);
+    c.save();c.lineCap='round';
+    for(let j=0;j<3;j++){
+      const r=reeds[first+j],loose=song>first+j;
+      const q=loose?(reduced?1:sat((time-r.at)/.22)):0;
+      if(q===1)continue;
+      const X=x+48*z*cos(angle),Y=y+48*z*sin(angle);
+      const root=p.x-8*p.facing,h=p.y-37;
+      c.globalAlpha=1-q;
+      c.beginPath();c.moveTo(X,Y);
+      c.quadraticCurveTo((X+root)*.5,(Y+h)*.5+33*(j-1)+7*sin(phase+j)-82*q,
+        root+(X-root)*q,h+(Y-h)*q-67*q);
+      c.lineWidth=5;c.strokeStyle='#59112b';c.stroke();
+      c.lineWidth=3;c.strokeStyle=loose?'#fff293':'#ff4730';c.stroke();
+    }
+    c.globalAlpha=free&&!reduced?sat((1-u)*4):1;
+    // Drift above the flight path, away from the notices at the left.
+    // After the initial lift the tag flies independently of the runner.
+    const lift=sat(u*6);
+    const dx=x+(last.x+(reduced?237:1330*u-188)-x)*lift;
+    const dy=y+(last.y-(reduced?152:70+130*u+226*u**5)-y)*lift;
+    if(free)halo(c,dx,dy,60,'#ffd066');
+    stamp(c,image,dx,dy,z,angle);c.restore();
+  }
+
   // One paper tag is the small scale of the Archive's hanging scrolls.
   function tag(){
     return plate(46,112,c=>{
@@ -435,7 +495,7 @@
     if(stage<9)b.light=plate(162,162,c=>halo(c,81,81,81,'#ffba43'));
     if(stage===7)Object.assign(b,mill(),{bed:reedBed()});
     else if(stage===8)Object.assign(b,{tree:a.tree,wheel:wheel(),temple:archive()});
-    else Object.assign(b,{wheel:wheel(),arch:iceArch(),loom:loom(),curtain:curtain(),
+    else Object.assign(b,{wheel:wheel(),arch:iceArch(),loom:loom(),curtain:curtain(),aya:aya(),
       glow:plate(254,254,c=>halo(c,127,127,127,'#78fffe')),
       drift:plate(1670,280,c=>{
         for(let j=0;j<5;j++)c.drawImage(a.cloud,j*408-413,24+31*sin(j*3),981,259);
@@ -669,6 +729,7 @@
     }
     hazards(c,t,cam,extra){
       const {level}=this.g;
+      if(this.g.stage===9)tether(c,this.g,this.b.aya,this.reduced);
       for(const s of level.squalls){
         if(s.x>cam-72&&s.x<cam+1352)squall(c,s,this.g.time,extra&&!this.reduced);
       }
@@ -723,5 +784,5 @@
       c.restore();
     }
   }
-  globalThis.KazeWindWorld={scene,Realm};
+  globalThis.KazeWindWorld={scene,Realm,plum};
 })();

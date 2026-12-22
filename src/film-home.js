@@ -111,7 +111,7 @@
     sunpath(t+1,365,935,693,290,true);
     plate('reach',rx,ry,.694,.047+.124*(1-meet)-.21*release,445,383);
     const angle=.127-.027*offer+.21*release;
-    plate('offer',x,y,.704,angle,1012,400);
+    KazeWindFilm.offer(c,x,y,.704,angle);
     if(m)KazeHarbor.hands(c,t,m,x,y,angle,rx,ry,release);
     const span=486+34*meet-80*release;
     const bx=x+45+186*meet+215*release,by=y-33-4*meet-pow(release,1.3)*803;
@@ -152,6 +152,7 @@
       }
     }
     if(m)KazeHarbor.pier(c,t,m);
+    KazeWindFilm.lamp(c,t,321,267,.75);
     const z=.84-.315*u,anchor=1065-173*u;
     c.save();c.translate(anchor,985);c.scale(z,z);c.translate(-853,-1024);
     c.drawImage(a.together,0,0);

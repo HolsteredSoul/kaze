@@ -152,7 +152,7 @@ async function summit(browser) {
   });
   await page.goto(url.href);
   await page.waitForFunction(() => window.qa?.mode === 'title');
-  for (const id of ['chapters','stage-2']) await page.locator('[data-action="' + id + '"]:visible').tap();
+  for (const id of ['chapters','stage-2','skip']) await page.locator('[data-action="' + id + '"]:visible').tap();
   assert.deepEqual(await page.evaluate(() => [qa.mode,qa.game.path.route]), ['play','gale']);
   const frames = inputs(2);
   let start = 0;

@@ -21,9 +21,12 @@ const advance = (page, frames) => page.evaluate(commands => {
 }, frames);
 
 async function run(page, stage, frames) {
-  await mode(page, 'story');
-  assert.equal(await page.evaluate(() => qa.movie.i), stage);
-  await tap(page, 'skip');
+  // This route takes VI directly from V's result after The signal.
+  if (stage !== 5) {
+    await mode(page, 'story');
+    assert.equal(await page.evaluate(() => qa.movie.i), stage);
+    await tap(page, 'skip');
+  }
   await mode(page, 'play');
   if (stage === 6) await gates(page, frames);
   else await advance(page, frames);
@@ -60,6 +63,7 @@ async function gates(page, frames) {
 async function bellwater(page) {
   await page.goto(url + '#test');
   await ready(page);
+  await tap(page, 'chapters');
   await tap(page, 'ahead');
   await tap(page, 'act2');
   await run(page, 4, tides.inputs(4));
@@ -118,7 +122,8 @@ async function rescue(page) {
   assert.deepEqual(saved.bests, pending.bests);
   assert.deepEqual(saved.paths, paths.ren(pending.paths, {answered:true, rescued:true}));
   assert.equal(await page.locator('#begin').textContent(), 'Choose Your Path');
-  await tap(page, 'begin');
+  await signal(page, 'begin', true);
+  await tap(page, 'skip');
   await mode(page, 'choice');
   await page.locator('[data-choice=gale]').tap();
   // Continue follows I after the shortcut. Reopen the unlocked VI directly.
@@ -130,6 +135,9 @@ async function rescue(page) {
   await tap(page, 'skip');
   await tap(page, 'chapters');
   await tap(page, 'stage-5');
+  await mode(page, 'story');
+  assert.equal(await page.evaluate(() => qa.movie.i), 5);
+  await tap(page, 'skip');
   await mode(page, 'play');
   assert.ok(await page.evaluate(() => !!qa.game.escort));
   return pending;
@@ -147,10 +155,14 @@ async function shortcut(page) {
   const pending = await bellwater(page);
   await tap(page, 'pause');
   await tap(page, 'ren-skip');
+  await mode(page, 'skipRen');
+  assert.deepEqual(await save(page), pending);
+  await signal(page, 'confirm-skip', false);
+  await tap(page, 'skip');
   await mode(page, 'choice');
   assert.deepEqual((await save(page)).paths, paths.ren(pending.paths, {answered:false, rescued:false}));
   await page.locator('[data-choice=gale]').tap();
-  await signal(page, 'next', false);
+  await tap(page, 'next');
   await run(page, 5, tides.inputs(5));
   assert.equal(await page.evaluate(() => !!qa.game.escort), false);
   await tap(page, 'next');
@@ -195,8 +207,7 @@ async function deferredSash(page, coast) {
   await tap(page, 'title');
   await tap(page, 'chapters');
   await tap(page, 'stage-1');
-  await mode(page, 'play');
-  await advance(page, mountain.inputs(1));
+  await run(page, 1, mountain.inputs(1));
   await tap(page, 'next');
   await run(page, 2, mountain.inputs(2));
   await page.locator('[data-choice=gale]').tap();

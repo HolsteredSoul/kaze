@@ -134,6 +134,10 @@ async function check(browser,width,height){
     if(i===1){
       await action('dojo');
       await action('stage-3');
+      await mode('story');
+      assert.equal(await page.evaluate(()=>qa.movie.i),3);
+      await click('#skip');
+      await mode('play');
       assert.equal(await page.evaluate(()=>qa.game.training),2);
       await click('#pause');
       await action('title');
@@ -153,8 +157,13 @@ async function check(browser,width,height){
   assert.deepEqual(await page.evaluate(()=>lost),[]);
   await page.reload();
   await mode('title');
+  await click('#menu [data-action=chapters]');
   await click('#ahead');
   await click('#wake');
+  await mode('story');
+  assert.equal(await page.evaluate(()=>qa.movie.i),3);
+  await click('#skip');
+  await mode('play');
   assert.equal(await page.evaluate(()=>qa.game.training),3);
   const frames=blade.inputs();
   const probe=new KazeGame(3);

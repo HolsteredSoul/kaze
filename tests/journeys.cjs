@@ -111,7 +111,8 @@ for (let i = 0; i < 3; i++) {
   wind = reload(J.finishWind(wind, i, stats));
   assert.deepEqual(wind.wind[i], best);
   assert.equal(wind.wind.length, i + 1);
-  assert.deepEqual({...wind, wind:[]}, ship);
+  assert.equal(wind.windClears, (1 << (i + 1)) - 1);
+  assert.deepEqual({...wind, wind:[], windClears:0}, ship);
   assert.equal(P.renPending(wind.paths), true);
 }
 assert.equal(J.finishWind(wind, 3, stats), wind);
@@ -119,6 +120,15 @@ assert.equal(J.finishWind(wind, 0, {...stats, seals:9}), wind);
 const faster = J.finishWind(wind, 1, {...stats,time:29, motes:17, seals:1});
 assert.deepEqual(faster.wind[1], {...best,time:29});
 assert.deepEqual(reload(J.reset(faster)).wind, faster.wind);
+assert.equal(reload({...wind,windClears:undefined}).windClears,7);
+assert.equal(reload({...wind,wind:[best]}).windClears,1);
+assert.equal(reload(J.reset(wind)).windClears,0);
+assert.equal(J.resume(reload(J.reset(wind))),0);
+assert.equal(J.resume(reload({...fresh,wind:[best],windClears:undefined})),8);
+assert.equal(J.resume(reload({...fresh,bests:Array(7).fill(best),clears:127})),7);
+assert.equal(J.resume(reload({...wind,bests:Array(7).fill(best),clears:127})),null);
+assert.deepEqual(Array.from({length:10},(_,i)=>J.available(fresh,i)),[true,...Array(9).fill(false)]);
+assert.equal(J.available(reload({...fresh,wind:[best]}),8),true);
 assert.deepEqual(reload({...wind,wind:[best,null,best]}).wind,[best]);
 assert.deepEqual(reload({...wind,wind:[...wind.wind,best]}),wind);
 assert.deepEqual(reload({...wind,wind:'bad'}),ship);

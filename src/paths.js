@@ -7,7 +7,7 @@
     {name:'Jade Ascent', numeral:'I', art:'day', sceneArt:'title', decision:{
       title:'Ren’s red sash', beacon:'Cut wicks for the lamps', gale:'Fly the sash as a pennant',
       prompt({flock}) {
-        return 'Before he sailed, Ren tied his festival sash around Kaze’s wrist. A year later, her brother’s knot still held. ' +
+        return 'After their mother Aya died at sea, Kaze took her courier’s round. Before Ren sailed, he tied his red sash to Kaze’s wrist. ' +
           (flock ? 'Her flock circled the dark road.' : 'The cliff road lay in darkness.');
       }
     }},
@@ -41,7 +41,7 @@
         if (signal) lead += ' Two bells rang across the water.';
         if (answered) lead += ' Ren knocked twice.';
         if (rescued) lead += ' A lost boat rode in his wake.';
-        return lead + ' Fog hid the shoals. How would Kaze bring the fleet home?';
+        return lead + ' The gates froze. How would Kaze guide the fleet back?';
       }
     }},
     {name:'Furnace Peak', numeral:'VI', art:'forge', sceneArt:'forge'},

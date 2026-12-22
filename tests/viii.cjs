@@ -65,7 +65,6 @@ async function play(page, {sash, aid, wake, water, helped, signal, rescued, relo
   async function scene(i) {
     await mode('story');
     assert.equal(await page.evaluate(() => qa.movie.i), i);
-    if (i === 5) assert.equal(await page.locator('#sceneName').textContent(), 'The signal');
     await click('skip');
     await mode('play');
     assert.equal(await page.evaluate(() => qa.game.stage), i);
@@ -147,6 +146,11 @@ async function play(page, {sash, aid, wake, water, helped, signal, rescued, relo
   }, toRail(world, rescued));
   assert.deepEqual(answer, {arrival:['knock', 0, 0, rescued ? 'pass' : 'miss', rescued],
     held:['ren', 'knock', 1, false], second:['ren', 'answer', 2, true], done:true});
+  await mode('story');
+  assert.equal(await page.evaluate(() => qa.movie.i), 5);
+  assert.equal(await page.locator('#sceneName').textContent(), 'The signal');
+  assert.equal(paths.pending((await save()).paths), 4);
+  await click('skip');
   await mode('choice');
   const answered = await save();
   assert.deepEqual(answered.bests, pending.bests);
@@ -159,7 +163,8 @@ async function play(page, {sash, aid, wake, water, helped, signal, rescued, relo
     assert.equal(await page.evaluate(() => qa.game.stage), 4);
     await click('next');
   }
-  await scene(5);
+  await mode('play');
+  assert.equal(await page.evaluate(() => qa.game.stage), 5);
   const next = await save();
   assert.deepEqual(next.paths.choices, [sash, aid, 'gale']);
   assert.equal(paths.pending(next.paths), null);

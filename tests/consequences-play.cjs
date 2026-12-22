@@ -55,6 +55,9 @@ async function run(browser,width,height,aid,helped) {
   await mode('title');
   await action('chapters');
   await action('stage-6');
+  await mode('story');
+  assert.equal(await page.evaluate(()=>qa.movie.i),6);
+  await action('skip');
   await mode('play');
   assert.deepEqual(await page.evaluate(()=>qa.game.memory),P.memory(paths,6));
   await page.evaluate(sequence=>{

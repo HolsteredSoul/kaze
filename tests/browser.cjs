@@ -26,6 +26,13 @@ async function test(page) {
     assert.equal(await page.evaluate(() => window.qa.movie.i), scene);
     await click('skip');
   };
+  const shortcut = async action => {
+    await click('chapters');
+    await mode('chapters');
+    await click('ahead');
+    await mode('ahead');
+    await click(action);
+  };
   const status = () => page.evaluate(() => {
     const g = window.qa.game;
     return {stage: g.stage, done: g.done, time: g.time, deaths: g.deaths,
@@ -60,6 +67,10 @@ async function test(page) {
       await press('Escape');
       await mode('pause');
       await click('ren-skip');
+      await mode('skipRen');
+      assert.equal(await page.evaluate(state => KazePaths.renPending(state), (await readSave()).paths), true);
+      await click('confirm-skip');
+      await skip(5);
       assert.deepEqual(await status(), result, 'Skipping Ren changed the Bellwater result');
     }
     if (stage === 6) await skip(7);
@@ -99,17 +110,21 @@ async function test(page) {
 
   await page.goto(url.href);
   await mode('title');
-  // Fresh saves offer a deliberate spoiler shortcut. Chapters remain replayable.
-  for(const id of ['wake','act2','act3']) assert.ok(await page.locator('#'+id).isHidden());
+  // Direct entries require an explicit detour through the map.
+  assert.deepEqual(await page.locator('#menu button:visible').evaluateAll(els => els.map(el => el.dataset.action)),
+    ['begin', 'chapters', 'journal', 'dojo', 'free', 'settings', 'guide']);
+  for (const id of ['ahead', 'wake', 'act2', 'act3']) assert.ok(await page.locator('#' + id).isHidden());
+  assert.equal(await page.locator('#begin').textContent(), 'Begin Journey');
   assert.match(await page.locator('#premise').innerText(),/year ago.*brother Ren/);
   const locks = () => page.locator('#levels button').evaluateAll(els => els.map(el => el.disabled));
   await click('chapters');
   await mode('chapters');
-  assert.deepEqual(await locks(), [false, true, true, false, false, true, true]);
-  await click('title');
-  await mode('title');
+  assert.deepEqual(await locks(), [false, true, true, true, true, true, true]);
   await click('ahead');
-  await page.locator('#wake').click();
+  await mode('ahead');
+  assert.equal(await page.locator('[data-action=gallery]:visible').count(), 0);
+  await click('wake');
+  await skip(3);
   await mode('play');
   assert.equal((await status()).stage, 3);
   await press('Escape');
@@ -118,8 +133,9 @@ async function test(page) {
   await mode('title');
   assert.equal((await readSave())?.unlocked ?? 0, 0);
 
-  await page.locator('#act2').click();
+  await shortcut('act2');
   await mode('story');
+  assert.equal(await page.evaluate(() => window.qa.movie.i), 4);
   await press('Escape');
   await mode('title');
   await press('Enter');
@@ -148,11 +164,12 @@ async function test(page) {
 
   for (let stage = 0; stage < 7; stage++) {
     await press('Enter');
-    await skip(stage);
+    if (stage !== 5) await skip(stage); // The signal preceded the harbor choice.
     await finish(stage);
   }
-  await press('Enter');
+  await click('title');
   await mode('title');
+  assert.equal(await page.locator('#begin').textContent(), 'Continue · VIII');
   const records = await readSave();
   await page.reload();
   await mode('title');
@@ -163,6 +180,7 @@ async function test(page) {
     await mode('chapters');
     assert.deepEqual(await locks(), Array(7).fill(false));
     await click('stage-' + stage);
+    await skip(stage);
     await mode('play');
     assert.equal((await status()).stage, stage);
     if (stage === 0) {
@@ -200,18 +218,19 @@ async function test(page) {
   // Direct clears can open the later courses without skipping II or III.
   const partial = await loadLegacy([records.bests[0], null, null, null], 1);
   assert.equal(partial.unlocked, 1);
-  await click('ahead');
-  await page.locator('#wake').click();
+  await shortcut('wake');
+  await skip(3);
   await finish(3);
   await press('Escape');
   await mode('title');
-  await page.locator('#act2').click();
+  await shortcut('act2');
   await skip(4);
   await finish(4);
   await click('chapters');
   await mode('chapters');
   assert.deepEqual(await locks(), [false, false, true, false, false, false, true]);
   await click('stage-5');
+  await skip(5);
   await finish(5);
   await click('chapters');
   await mode('chapters');
@@ -259,6 +278,7 @@ async function test(page) {
   await mode('title');
   await click('chapters');
   await click('stage-4');
+  await skip(4);
   await finish(4);
   assert.deepEqual((await readSave()).paths.choices, migrated.paths.choices);
   console.log('Four-chapter and Phase VII saves, direct entry, Ren skip and Continue passed.');

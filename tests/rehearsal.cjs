@@ -1,6 +1,6 @@
 'use strict';
 
-// Offline IV → V → Ren practice, starting from the same Chapters menu as a player.
+// Offline IV → V → Ren practice from Free Play, with separate map lock checks.
 // NODE_PATH with Playwright, then node tests/rehearsal.cjs [outputs/KAZE.html]
 const assert = require('node:assert/strict');
 const path = require('node:path');
@@ -62,7 +62,10 @@ async function check(browser, seed, branches) {
     const original = await locks();
     assert.equal(original.length, 7);
     assert.ok(original[2] && original[6], 'Rehearsal needs a locked summit and finale for this check');
+    await click('title');
     async function start(id) {
+      await click('free');
+      await mode('free');
       await click('rehearse');
       await mode('paths');
       for (const key of Object.keys(routes)) {
@@ -105,9 +108,13 @@ async function check(browser, seed, branches) {
         rescued:true, answered:true, knocks:2});
       await mode('trial');
       await unchanged('after Ren ' + id);
+      await click('free');
+      await mode('free');
+      await click('title');
       await click('chapters');
       await mode('chapters');
       assert.deepEqual(await locks(), original, 'Practice changed chapter locks');
+      await click('title');
     }
     await start('gg');
     await page.evaluate(() => qa.advance(Array(120).fill({move:1})));

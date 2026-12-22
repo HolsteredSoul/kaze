@@ -63,7 +63,7 @@ async function play(browser,width,height){
     assert.deepEqual(await page.evaluate(()=>[qa.movie.i,qa.movie.duration,qa.movie.reduced]),[8+i,18,width===568]);
     await action('filmPause');
     const lines=new Set();
-    for(const t of [15.3,2.25,6.7,11.25]){
+    for(const t of [i===3?16.5:15.3,2.25,6.7,11.25]){
       await page.evaluate(t=>qa.seekStory(t),t);
       assert.ok(await page.evaluate(()=>qa.movie.paused));
       const caption=await page.locator('#caption').textContent();
@@ -78,7 +78,7 @@ async function play(browser,width,height){
   await page.goto(url);
   await mode('title');
   await layout();
-  await action('ahead');
+  await action('chapters');await action('ahead');
   await action('wind');
   await mode('wind');
   await layout();
@@ -140,10 +140,11 @@ async function play(browser,width,height){
     await layout();await shot('clear-'+i);
     const prefs=await save();
     assert.equal(prefs.wind.length,i+1);
-    assert.deepEqual({...prefs,wind:[]},seed);
+    assert.equal(prefs.windClears,(1<<(i+1))-1);
+    assert.deepEqual({...prefs,wind:[],windClears:0},seed);
     assert.deepEqual(await page.evaluate(()=>lost),[]);
     if(i===0){
-      await page.reload();await mode('title');await action('wind');
+      await page.reload();await mode('title');await action('chapters');await action('wind');
       assert.equal(await page.locator('#paper .stage:enabled').count(),2);
       if(phone)await action('continue-wind');
       else await page.keyboard.press('Enter');
@@ -164,11 +165,11 @@ async function play(browser,width,height){
     await action('wind-'+j);await action('skip');await mode('play');
     assert.deepEqual(await page.evaluate(()=>[qa.game.ghost.available,qa.game.song,qa.game.stage]),[true,0,7+j]);
     await page.evaluate(()=>qa.advance([{move:1}]));
-    await action('pause');await action('title');await action('wind');
+    await action('pause');await action('title');await action('chapters');await action('wind');
   }
   await action('title');
   assert.deepEqual(await save(),won);
-  assert.equal(await page.locator('#begin').textContent(),phone?'Continue as Ren':'Begin Journey');
+  assert.equal(await page.locator('#begin').textContent(),phone?'Continue as Ren':'Continue · I');
   if(phone){
     assert.equal(P.renPending(won.paths),true);
     await action('begin');await mode('ren');

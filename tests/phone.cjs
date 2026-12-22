@@ -121,6 +121,15 @@ async function steering(page) {
   await session.detach();
 }
 
+async function dragon(page) {
+  await tap(page, '#menu [data-action=chapters]');
+  await tap(page, '#ahead');
+  await tap(page, '#wake');
+  await mode(page, 'story');
+  await tap(page, '#skip');
+  await mode(page, 'play');
+}
+
 async function running(page) {
   await page.evaluate(() => {
     const step = KazeGame.prototype.step;
@@ -134,9 +143,7 @@ async function running(page) {
     };
   });
   await prompt(page, false);
-  await tap(page, '#ahead');
-  await tap(page, '#wake');
-  await mode(page, 'play');
+  await dragon(page);
   await page.waitForFunction(() => !!document.fullscreenElement);
   await targets(page);
   await tap(page, '#pause');
@@ -176,7 +183,8 @@ async function sailing(page) {
   await page.waitForFunction(() => !!document.webkitFullscreenElement);
   await page.setViewportSize(landscape);
   await prompt(page, false);
-  await tap(page, '#menu [data-action=chapters]');
+  await tap(page, '#menu [data-action=free]');
+  await mode(page, 'free');
   await tap(page, '[data-action=ren]');
   await mode(page, 'ren');
   await rotateInPlay(page, 'ren');
@@ -189,9 +197,7 @@ async function fallback(page) {
   assert.ok(await full.isHidden() || await full.isDisabled());
   await tap(page, '#portraitPlay');
   await prompt(page, false);
-  await tap(page, '#ahead');
-  await tap(page, '#wake');
-  await mode(page, 'play');
+  await dragon(page);
   await targets(page);
   await tap(page, '#pause');
   await mode(page, 'pause');

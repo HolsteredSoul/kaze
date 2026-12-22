@@ -335,6 +335,11 @@
       if (this.ctx) this._cueStory();
     }
 
+    // The crane answers two soft knocks with a lighter, higher tap.
+    _supperTap(at, i) {
+      this._hit('wood', at, [.66, .72, .96][i], i === 2 ? .25 : .19, i === 2 ? 2 : 1, .21);
+    }
+
     // Re-enter on the next eighth note after a seek or unmute. Never
     // replay the signal if the player has already passed the knocks.
     _cueStory() {
@@ -351,8 +356,7 @@
         const reply = this.storyPage === 11;
         const knocks = reply ? [14.75, 15.25, 15.75] : [1.75, 2.25, 3.5];
         knocks.forEach((t, i) => {
-          if (offset <= t) this._hit('wood', this.storyStart+t, [.66,.72,.96][i],
-            i === 2 ? .25 : .19, i === 2 ? 2 : 1, .21);
+          if (offset <= t) this._supperTap(this.storyStart+t, i);
         });
       }
     }
@@ -866,6 +870,12 @@
       switch (type) {
         case 'reed': {
           const degree = [0, 3, 5, 7, 8, 10][value - 1];
+          if (this.index === 9 && value >= 4) {
+            // Play Mother's call at the player's own pace on the last flight.
+            this._supperTap(t, value - 4);
+            this._chime(t + .045, degree, .135, 1, .76);
+            break;
+          }
           this._chime(t, degree, .182, 1, 1.28);
           this._sing('reed', t + .028, degree, .39, .083, 2);
           break;

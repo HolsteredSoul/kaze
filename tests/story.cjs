@@ -37,9 +37,9 @@ async function check(browser, mobile) {
   await mode('gallery');
   await inside('#paper');
   assert.equal(await page.locator('[data-action^="scene-"]:enabled').count(),1);
-  await click('chapters');await click('title');await click('ahead');
+  await click('chapters');await click('ahead');
   await click('chapters');await click('gallery');
-  assert.equal(await page.locator('[data-action^="scene-"]:enabled').count(),3);
+  assert.equal(await page.locator('[data-action^="scene-"]:enabled').count(),1,'Viewing shortcuts cannot unlock films');
   await page.evaluate(()=>localStorage.setItem('kaze.v1',JSON.stringify({
     bests:Array.from({length:7},()=>({time:59,seals:3,motes:51})), unlocked:6})));
   await page.reload();
@@ -99,7 +99,7 @@ async function check(browser, mobile) {
   }
   assert.equal(captions,13,'Two lines per interlude plus the signal');
   await click('chapters');
-  await click('title');
+  await click('ahead');
   await click('act2');
   await mode('story');
   await page.evaluate(()=>qa.seekStory(qa.movie.duration));
@@ -108,7 +108,9 @@ async function check(browser, mobile) {
   assert.equal(await page.locator('#hud #tally').isVisible(),true);
   await page.keyboard.press('Escape');
   await click('title');
-  await click('begin');
+  assert.equal(await page.locator('#begin').textContent(),'Continue · VIII');
+  await click('chapters');
+  await click('renew');
   await mode('renew');
   await click('reset');
   await page.keyboard.press('Space');

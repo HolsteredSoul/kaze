@@ -98,7 +98,11 @@
     c.scale(z,z);c.translate(-512,0);
     c.drawImage(a.bell,0,0,1024,784,0,0,1024,784);
     c.save();c.translate(510,772);c.rotate(.018*cos(t*2)+wind*(.37+.22*sin(t*5)));
-    c.drawImage(a.bell,0,772,1024,764,-510,0,1024,764);c.restore();
+    c.drawImage(a.bell,0,772,1024,764,-510,0,1024,764);
+    KazeWindWorld.plum(c,28,151,1.72);
+    const glint=peak(t,3.62,.26);
+    tint(28,151,81,111,'rgba(255,193,45,'+.58*glint+')');
+    c.restore();
     tint(681,370,91,135,'rgba(255,251,196,'+(.32+.46*peak(t,4.25,.2))+')');
     c.restore();air(t,.45);
     if(t>3.65)drift(t-3.65,[[1744,180,-855,244,34,8,2],[1930,96,-717,496,22,13,2]]);

@@ -43,11 +43,11 @@ async function journey(page) {
         'Corner controls overlap the paper');
     }
   }
-  async function skip(i) {
+  async function skip(i, after = i === 7 ? 'win' : 'play') {
     await mode('story');
     assert.equal(await page.evaluate(() => qa.movie.i), i);
     await tap('skip');
-    await mode(i === 7 ? 'win' : 'play');
+    await mode(after);
   }
   async function run(i) {
     await mode('play');
@@ -113,15 +113,16 @@ async function journey(page) {
   await page.reload();
   await mode('title');
   await tap('chapters');
-  assert.deepEqual(await locks(), [false, false, true, false, false, true, true]);
+  assert.deepEqual(await locks(), [false, false, true, true, true, true, true]);
   await tap('stage-0');
+  await skip(0);
   await run(0);
   await mode('clear');
   assert.deepEqual((await save()).paths, chosen.paths);
   assert.match(await page.locator('[data-action="next"]').textContent(), /Beacon I$/);
   for (let i = 1; i < 7; i++) {
     await tap('next');
-    await skip(i);
+    if (i !== 5) await skip(i);
     const result = await run(i);
     if (i === 4) {
       await mode('ren');
@@ -143,7 +144,11 @@ async function journey(page) {
       await inside('#paper');
       await shot('ren-pause');
       await tap('ren-skip');
-      await mode('choice');
+      await mode('skipRen');
+      await inside('#paper');
+      assert.deepEqual(await save(), pending, 'Opening the skip confirmation changed Ren’s outcome');
+      await tap('confirm-skip');
+      await skip(5, 'choice');
       const skipped = await save();
       assert.equal(paths.renPending(skipped.paths), false);
       assert.deepEqual(skipped.bests, pending.bests);
@@ -186,6 +191,7 @@ async function journey(page) {
   await mode('title');
   await tap('chapters');
   await tap('stage-4');
+  await skip(4);
   await run(4);
   await mode('clear');
   assert.deepEqual(await save(), completed);

@@ -29,7 +29,7 @@
 
   function load(raw) {
     const prefs = {unlocked: 0, bests: Array(count).fill(null), mute: false, clock: false,
-      slow: false, ghost: true, clears: 0, paths: KazePaths.normalize(null), wind: [], dojo: []};
+      slow: false, ghost: true, clears: 0, paths: KazePaths.normalize(null), wind: [], windClears: 0, dojo: []};
     if (!Array.isArray(raw?.bests) || ![3, 4, 7, count].includes(raw.bests.length)) return prefs;
     if (['beacon','gale'].includes(raw.windPath)) prefs.windPath = raw.windPath;
     for (const k of ['mute', 'clock', 'slow', 'ghost']) {
@@ -42,6 +42,10 @@
       if (!best) break;
       prefs.wind.push(best);
     }
+    // Before the unified map, Wind records also tracked the active expedition.
+    // An explicit zero means New Journey, even with a full set of old records.
+    const sailed = (1 << prefs.wind.length) - 1;
+    prefs.windClears = validCount(raw.windClears) && raw.windClears <= 7 ? raw.windClears & sailed : sailed;
     // Only a run of completed lessons, then wins, can unlock the next
     // bout. Never trust a stored rank, technique list or in-progress fight.
     if (Array.isArray(raw.dojo)) for (const r of raw.dojo.slice(0, 6)) {
@@ -74,8 +78,29 @@
     return null;
   }
 
+  function nextWind(prefs) {
+    for (let i = 0; i < 3; i++) if (!(prefs.windClears & (1 << i))) return i;
+    return null;
+  }
+
+  // Pending voyages and choices take precedence in the menu. Honor an
+  // expedition already in progress, then visit any gaps in chapter order.
+  function resume(prefs) {
+    const fleet = next(prefs), wind = nextWind(prefs);
+    if (wind !== null && (prefs.windClears || fleet === null)) return count + wind;
+    return fleet;
+  }
+
+  // Jump ahead can start IV, V and VIII, but just looking at shortcuts
+  // should never confer access on the campaign map or in the film archive.
+  function available(prefs, i) {
+    if (validStage(i)) return i <= prefs.unlocked || !!prefs.bests[i] || !!prefs.bests[i - 1];
+    return Number.isInteger(i) && i >= count && i < count + 3 &&
+      (prefs.wind.length > 0 || !!prefs.bests[count - 1]) && i - count <= prefs.wind.length;
+  }
+
   function locked(prefs, i) {
-    return !validStage(i) || (i !== 3 && i !== 4 && i > prefs.unlocked && !prefs.bests[i - 1]);
+    return !validStage(i) || (i !== 3 && i !== 4 && !available(prefs, i));
   }
 
   function improve(old, run) {
@@ -100,7 +125,7 @@
     if (!validCount(i) || i >= 3 || i > prefs.wind.length || !run) return prefs;
     const wind = prefs.wind.slice();
     wind[i] = improve(wind[i], run);
-    return {...prefs, wind};
+    return {...prefs, wind, windClears: prefs.windClears | (1 << i)};
   }
 
   // A duel win earns the first mark. Two independent honors reward
@@ -134,8 +159,10 @@
   }
 
   function reset(prefs) {
-    return {...prefs, clears: 0, paths: KazePaths.normalize(null)};
+    const fresh = {...prefs, clears: 0, windClears: 0, paths: KazePaths.normalize(null)};
+    delete fresh.windPath;
+    return fresh;
   }
 
-  globalThis.KazeJourneys = {load, next, locked, current, finish, finishWind, finishDojo, choose, reset};
+  globalThis.KazeJourneys = {load, next, nextWind, resume, available, locked, current, finish, finishWind, finishDojo, choose, reset};
 })();

@@ -73,9 +73,12 @@ async function main() {
     await session.send('Emulation.setFocusEmulationEnabled', {enabled:true});
     await page.goto(url.href);
     await page.waitForFunction(()=>document.hasFocus() && !document.hidden && window.KazeGame);
-    // Use the title shortcut to measure the expansion on a fresh profile.
+    // Use the map shortcuts to measure either expansion on a fresh profile.
     const first = process.argv.includes('--act3') ? 7 : process.argv.includes('--act2') ? 4 : 0;
-    if(first)await page.click('#ahead');
+    if(first){
+      await page.locator('#menu [data-action=chapters]').click();
+      await page.locator('#ahead').click();
+    }
     const voyage = sail(first ? {} : {sash:'gale',aid:'beacon'});
     await page.evaluate(instrument, {routes, voyage});
     for (let i=first; i<routes.length; i++) {
@@ -87,13 +90,16 @@ async function main() {
         await page.click('[data-action=wind]:visible');
         await page.click('[data-action=continue-wind]');
       } else await page.click(i === first ? (first ? '#act2' : '#begin') : '[data-action=next]');
-      await page.click('[data-action=skip]');
+      if(i!==5)await page.click('[data-action=skip]');
+      assert.equal(await page.locator('#frame').getAttribute('data-mode'), 'play');
       await page.waitForFunction(stage=>window.journey[stage].total>0, i, {polling:200, timeout:80000});
       if (i === 4) {
         await page.waitForSelector('#frame[data-mode=ren]');
         await page.waitForFunction(()=>window.voyage, null, {polling:200, timeout:80000});
         assert.deepEqual(await page.evaluate(()=>window.voyage),
           {tick:voyage.length, knocks:2, answered:true, rescued:true, deaths:0});
+        assert.equal(await page.locator('#sceneName').textContent(), 'The signal');
+        await page.click('[data-action=skip]');
       }
       if ([0,2,4].includes(i)) await page.click('[data-choice='+(i===2?'beacon':'gale')+']');
       const {frames, drawMs, ...result} = await page.evaluate(stage=>window.journey[stage], i);

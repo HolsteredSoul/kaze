@@ -5,7 +5,7 @@
   [
     "The paper crane",
     "Seven nights after the wind died, a paper crane landed in Kaze’s palm.",
-    "Her brother Ren had folded it. His ship had been missing for a year."
+    "Her brother Ren had folded it. His ship had been missing for a year. Kaze tucked it into her mother’s courier satchel."
   ],
   [
     "The lost fleet",
@@ -25,7 +25,7 @@
   [
     "The sea of bells",
     "With its first free breath, the dragon swept Kaze down to the Bellwater.",
-    "“Ring the bells. If your brother is out there, he’ll answer.”"
+    "“Ring the blue bells. Help Ren find the lost boat.”"
   ],
   [
     "The signal",

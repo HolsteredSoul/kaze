@@ -54,6 +54,9 @@ async function chapterPair(browser, viewport, route) {
   await mode('title');
   await action('chapters');
   await action('stage-5');
+  await mode('story');
+  assert.equal(await page.evaluate(() => qa.movie.i), 5);
+  await action('skip');
   for (const stage of [5,6]) {
     await mode('play');
     const {frames, stops} = replay(stage);
@@ -128,7 +131,8 @@ async function liveCatch(browser, touch, reed=false) {
   const start = new Date('2026-01-01T00:00:00Z');
   await page.clock.install({time:start});
   await page.goto(url);
-  await action(reed?'wind':'chapters');
+  await action('chapters');
+  if(reed)await action('wind');
   const launch=reed?'wind-0':'stage-5';
   await page.locator('[data-action="'+launch+'"]:visible').waitFor();
   await page.clock.pauseAt(new Date(+start+60000));
@@ -137,16 +141,18 @@ async function liveCatch(browser, touch, reed=false) {
   const jumps=frames.flatMap((cmd,i)=>cmd.jump&&!frames[i-1]?.jump?[i]:[]);
   const jump=reed?jumps[1]:jumps.find(i=>i>stops[0]);
   assert.ok(jump>0);
-  await page.evaluate(({frames,launch,reed}) => {
+  await page.evaluate(() => {
     const draw = KazeWorld.prototype.draw;
     KazeWorld.prototype.draw = function () {
       window.runner = this.g;
       return draw.call(this);
     };
-    document.querySelector('[data-action="'+launch+'"]').click();
-    if(reed)document.getElementById('skip').click();
+  });
+  await action(launch);
+  await action('skip');
+  await page.evaluate(frames => {
     for (const cmd of frames) runner.step(1/120,cmd);
-  }, {frames:frames.slice(0,jump),launch,reed});
+  }, frames.slice(0,jump));
   assert.ok(await page.evaluate(r => runner.player.grounded && (r?runner.song===0:runner.level.ember.caughtAt<0),reed));
   const cdp = await page.context().newCDPSession(page);
   async function point(key,id) {

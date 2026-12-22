@@ -27,7 +27,7 @@ function cadence(intervals) {
   };
 }
 
-// Installed before the title click, so even the first simulation tick gets its
+// Installed before starting the chapter, so even the first simulation tick gets its
 // recorded input. Leave the game's own clock, animation loop and budget intact.
 function instrument(route) {
   const run = window.dragonRun = { tick: 0, frames: [], events: [], finished: false };
@@ -135,9 +135,11 @@ async function replay(browser, viewport, route) {
     await page.bringToFront();
     await page.waitForFunction(() => document.hasFocus() && !document.hidden);
     if (errors.length) throw Error(errors.join('\n'));
-    await page.click('#ahead');
+    await page.locator('#menu [data-action=chapters]').click();
+    await page.locator('#ahead').click();
     await page.evaluate(instrument, route);
-    await page.locator('[data-action="stage-3"]:visible').click({ timeout: 8000 });
+    await page.locator('#wake').click({ timeout: 8000 });
+    await page.locator('#skip').click({ timeout: 8000 });
     const wait = tick => page.waitForFunction(t => {
       if (document.querySelector('#frame').dataset.mode === 'pause') throw Error('Game paused during replay');
       return window.dragonRun.finished || window.dragonRun.tick >= t;

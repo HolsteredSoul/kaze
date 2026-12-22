@@ -51,7 +51,7 @@ async function check(browser, width) {
       paths:{v:1,marks:[1,1,1,1,1,1,1],choices:['gale','beacon','gale']},mute:true}));
   });
   await page.reload();await mode('title');
-  await action('wind');
+  await action('chapters');await action('wind');
   assert.match(await page.locator('[data-action=wind-0]').innerText(),/Old/);
   assert.equal(await page.locator('[data-action=gale]').getAttribute('aria-pressed'),'true');
   await action('beacon');
@@ -65,11 +65,11 @@ async function check(browser, width) {
   assert.equal(data.wind[0].legacyTime,9);
   assert.equal(data.wind[0].sealMask,7);
   assert.ok(data.wind[0].time>9);
-  await page.reload();await mode('title');await action('wind');
+  await page.reload();await mode('title');await action('chapters');await action('wind');
   await action('wind-0');await action('skip');
   assert.deepEqual(await page.evaluate(()=>[qa.game.path.route,qa.game.windSeals,qa.game.ghost.available,
     document.querySelectorAll('.banked').length]),['beacon',3,true,3]);
-  await action('pause');await action('title');await action('wind');
+  await action('pause');await action('title');await action('chapters');await action('wind');
   await action('continue-wind');await action('skip');
   assert.equal(await page.locator('.sealPin').count(),3);
   assert.deepEqual(errors,[]);

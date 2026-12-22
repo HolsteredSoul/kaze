@@ -2,15 +2,15 @@
 
 [**Play in your browser**](https://holsteredsoul.github.io/kaze/)
 
-Run the mountain passes as Kaze, free the dragon and take the helm as Ren to guide the lost fleet home. Choose **Chapters → Try a path** to jump into the four routes from Dragon’s Wake to Ren’s ship.
+Run the mountain passes as Kaze, free the dragon and take the helm as Ren to guide the lost fleet home. Choose **Free Play → Try a path** to jump into the four routes from Dragon’s Wake to Ren’s ship.
 
 ![KAZE title artwork](art/title.webp)
 
 Play with a keyboard, controller or touch screen. For offline play, download the project, extract it and open `index.html` in Chrome or Edge. The hosted game and local file keep progress separately.
 
-**Begin Journey** follows Kaze as she looks for her brother Ren, missing with the fleet for a year. A fresh title hides late chapters behind **Jump ahead**. **Dragon’s Wake** starts the fourth chapter immediately. **Act II · The Bellwater** starts the sea crossing. **Act III · The Forgotten Wind** opens the sequel. All ten chapters and twelve scenes work offline.
+**Begin Journey** follows Kaze as she looks for her brother Ren, missing with the fleet for a year. **Continue** names the next chapter and shows Kaze’s objective. **Journey Map** shows all three acts and Ren’s crossing in order. A check marks a clear on this journey. A seal count shows the best record across journeys. **Journey Map → Jump ahead** offers direct starts at IV, V and VIII. Looking at these shortcuts unlocks nothing. All ten chapters and twelve scenes work offline.
 
-Open **Chapters** for an instant start on any available stage. **Story scenes** replays unlocked scenes, including the epilogue after you return the fleet. The 44-second opening and homecoming tell their stories through movement, music and ambient sound. In the six 11-second interludes and four 18-second films of Act III, Kaze, Ren and the dragon speak with [synthetic voices rendered locally using Kokoro-82M](#voices) and synchronized captions.
+Choose an open chapter on **Journey Map** to play its scene and course. **Courier Journal** collects letters and people as the story unfolds. Rewards shows what your seals unlock, and Records keeps your times. **Settings** lets you choose 75% pace and toggle sound, the timer and ghosts. **Story scenes** replays unlocked scenes, including the epilogue after you return the fleet. The 44-second opening and homecoming tell their stories through movement, music and ambient sound. In the six 11-second interludes and four 18-second films of Act III, Kaze, Ren and the dragon speak with [synthetic voices rendered locally using Kokoro-82M](#voices) and synchronized captions.
 
 Watch Kaze’s wrist as she opens Ren’s letter. Her choice leaves cut threads or a long red pennant tied there. Collect 15 motes in a row in Jade Ascent to see a flock follow the gold spark toward the citadel. A crane you rescue or a wind gate you cut in Ember Citadel can guide you to the chains above Moonlit Summit.
 
@@ -30,13 +30,13 @@ After training, challenge **Reed Heron**, **Iron Ox** and **Storm Fox** in order
 
 Your first win against each partner earns one mark. Earn two more by winning without taking a hit and by landing all three techniques in a win. You can earn those marks on separate attempts. All nine earn the **Wind master** rank. New Journey keeps your techniques, marks and best times.
 
-Each lesson also unlocks its technique in **Dragon’s Wake** and against the loom’s paper kites. Guard the fire to send it back, or save two focus diamonds for a jumping cut at the glowing ward. **Chapters → Try a path** keeps the original blade controls.
+Each lesson also unlocks its technique in **Dragon’s Wake** and against the loom’s paper kites. Guard the fire to send it back, or save two focus diamonds for a jumping cut at the glowing ward. **Free Play → Try a path** keeps the original blade controls.
 
 ## Act III · The Forgotten Wind
 
 Ren knocks twice. Something inside the paper crane knocks back. Follow a single red thread to discover why the wind has stopped carrying the names of sailors lost at sea.
 
-Choose **Act III** after the reunion or through **Jump ahead** on a fresh title. The path buttons let you keep your harbor choice or switch between guiding cranes and cutting wind gates. Direct entry starts on Beacon. **Begin Act III** starts at the delta. **Continue** on the Act III map picks up at the next chapter. Each clear unlocks the next route and film. Open **Story scenes** on that map to replay the four voiced films.
+Choose **Act III** after the reunion or through **Journey Map → Jump ahead**. You can also open **Act III path** from the map once unlocked. The path buttons let you keep your harbor choice or switch between guiding cranes and cutting wind gates. Direct entry starts on Beacon. **Begin Act III** starts at the delta. **Continue** on the Act III map picks up at the next chapter. Each clear unlocks the next route and film. Open **Story scenes** on that map to replay the four voiced films.
 
 | Chapter | How to wake the wind |
 | --- | --- |
@@ -54,7 +54,7 @@ Slide your left thumb between the arrows to change direction. With your right th
 
 ## The answering bell
 
-Choose **Chapters → Try a path** to start at Dragon’s Wake with any combination of the first two decisions. Play through Bellwater and take the helm as Ren. **Chapters → Take the helm** opens the voyage. This becomes **Play as Ren** once the crossing is revealed. Both free-play options leave journey choices, unlocks, records and ghosts alone.
+Choose **Free Play → Try a path** to start at Dragon’s Wake with any combination of the first two decisions. Play through Bellwater and take the helm as Ren. **Free Play → Ren’s crossing** opens the voyage. You can also practice individual unlocked courses. Free Play keeps your journey choices, unlocks, records and ghosts intact.
 
 In the campaign, take the high path just after the first binding. With the families, use the lamps or the pennant and bells to guide them down. With the dragon, follow the smoking wick through the vents or dash through the gates to open the shutters. If you miss the high path you can still complete the chapter.
 
@@ -72,7 +72,7 @@ If you arrive alone, look for the bell buoys. On any route, land on both decks m
 
 A collision retries the approach after 0.3 seconds. The clock and the boat outcome stay intact. **Pause → Restart crossing** goes back to the start. Ren’s turn comes once per journey after clearing Bellwater, before the harbor decision. **The second knock saves Ren’s answer and any rescue immediately.** If you leave before then, **Continue as Ren** restarts the crossing at the helm.
 
-**Pause → Skip crossing** forfeits the rescue, even if the boat is in tow. In **The signal**, a paper crane then carries Ren’s request for coal through the fog. You’ll also see the crane in the gallery while the crossing is unfinished. Answer at the rail to hear two knocks in the scene. Saves from before Ren became playable keep those knocks. Replaying Bellwater can start the voyage if it has never been played or skipped on this journey.
+Confirming **Pause → Skip crossing** gives up Ren’s answer and the rescue for this journey, even if the boat is in tow. The signal plays before the harbor decision. In **The signal**, a paper crane then carries Ren’s request for coal through the fog. You’ll also see the crane in the gallery while the crossing is unfinished. Answer at the rail to hear two knocks in the scene. Saves from before Ren became playable keep those knocks. Replaying Bellwater can start the voyage if it has never been played or skipped on this journey.
 
 ## The red sash
 
@@ -89,11 +89,11 @@ All eight combinations of the three decisions bring Ren home. Each has its own e
 
 Choose **Replay Reunion** on the ending screen to watch again. Look for twin blue streamers on Ren’s mast if you rang both bells and a boat in tow if he saved its crew. Your harbor decision sets out a line of lamps or opens a lane of wind.
 
-**Chapters → Story scenes** shows each scene with the choices and actions that came before it. If you cleared Starfall via a shortcut, finishing the earlier chapters and decisions updates the ending. Replay **Home waters** in the gallery to watch the reunion and read the closing passage.
+**Journey Map → Story scenes** shows each scene with the choices and actions that came before it. If you cleared Starfall via a shortcut, finishing the earlier chapters and decisions updates the ending. Replay **Home waters** in the gallery to watch the reunion and read the closing passage.
 
 If you leave a decision unanswered, **Choose Your Path** on the title screen brings it back. Replaying a chapter keeps earlier answers. Older saves and shortcuts leave skipped decisions open. Replay the relevant chapter to make one.
 
-**Chapters → New Journey** lets you start over and choose again after confirmation. You keep your records, gear, ghosts and unlocked chapters and scenes. Clear Starfall again to earn the new journey’s ending.
+**Journey Map → New Journey** lets you start over and choose again after confirmation. You keep your records, gear, ghosts and unlocked chapters and scenes. Both stories reset. Clear Starfall and Eye of Winter again to earn their endings.
 
 ## Movement
 
@@ -152,7 +152,7 @@ The HUD shows total motes and current streak. After three retries at a lantern, 
 | 12 | Sun paper turns your cranes gold. |
 | 21 | Earn the Master courier title. |
 
-The rewards preserve the jump, dash and timing of every course. Direct play can unlock a later route while keeping **Continue** on the first unfinished chapter.
+The rewards preserve the jump, dash and timing of every course. **Continue** prioritizes Ren’s crossing, then pending decisions, then an unfinished Act III already in progress. Otherwise it follows the first unfinished chapter in order.
 
 Turn on the timer in the pause menu for a speed run, or set the pace to 75% for practice. The run clock counts time spent at the slower pace. A translucent ghost can replay your fastest clear of five minutes or less. Toggle it from the pause menu after setting a record. If the recorded route differs or is unknown, the ghost disappears through the affected stretch of chapters IV–VI and returns where the routes rejoin.
 
@@ -193,6 +193,7 @@ node tests/challenge-play.cjs outputs/KAZE.html
 node tests/input.cjs outputs/KAZE.html
 node tests/dojo-play.cjs outputs/KAZE.html
 node tests/story.cjs outputs/KAZE.html
+node tests/delivery-play.cjs outputs/KAZE.html
 node tests/storyboard.cjs outputs/KAZE.html
 node tests/ember-play.cjs outputs/KAZE.html
 node tests/consequences-play.cjs outputs/KAZE.html
