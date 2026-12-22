@@ -11,12 +11,14 @@ function voyage(rescue) {
   const cues = [];
   const g = new KazeRen({aid: 'gale'}, (type, x, y, v) => cues.push([g.time, type, v]));
   while (!g.done && g.time < 80) {
-    // In the second run, collide with the hazards, wait at the rail, then
+    // In the second run, collide twice, recover, wait at the rail, then
     // answer in less than the usual debounce interval.
     const tick = Math.round(g.phaseTime * 120);
-    g.step(1 / 120, rescue ? control(g) : {jump: g.phase === 'knock' && (tick === 480 || tick === 486)});
+    const cmd = rescue ? control(g) : g.phase === 'sail' ? (g.deaths < 2 ? {} : control(g, false))
+      : {jump: g.phase === 'knock' && (tick === 480 || tick === 486)};
+    g.step(1 / 120, cmd);
   }
-  if (!g.done || g.rescued !== rescue || (!rescue && !g.deaths)) throw Error('Voyage replay');
+  if (!g.done || g.rescued !== rescue || g.deaths !== (rescue ? 0 : 2)) throw Error('Voyage replay');
   return {name: rescue ? 'rescue' : 'drift', cues, seconds: g.time};
 }
 

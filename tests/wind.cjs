@@ -1,11 +1,12 @@
 'use strict';
 const assert = require('node:assert/strict');
 require('../src/wind.js');
+require('../src/routefx.js');
 require('../src/game.js');
 const {KazeGame, KazeWind} = globalThis;
 const dt = 1 / 120;
 
-// Press jump only. Take the upper shelves for the seals, or jump early
+// Use movement and jump. Take the upper shelves for the seals, or jump early
 // to stay on the lower pier. Refill on every crystal in the long flights.
 function cues(level, high) {
   const {platforms, springs, pickups, spikes} = level;
@@ -20,25 +21,35 @@ function cues(level, high) {
       continue;
     }
     const seal = high && pickups.some(c => c.kind === 'seal' && c.x > edge && c.x <= edge + 340);
-    if (!springs.some(s => s.x === edge - 55)) presses.push(edge - 48);
-    if (next - edge > 300 || seal) presses.push(edge + 97);
+    const thorns = spikes.some(s => s.x === edge - 91);
+    if (thorns) presses.push(edge - 154);
+    else if (!springs.some(s => s.x === edge - 55)) presses.push(edge - 48);
+    if (next - edge > 300 || platforms[i].longStep || seal) presses.push(edge + 97);
     for (const c of pickups) {
       if (c.kind === 'crystal' && c.x > edge && c.x < next) presses.push(c.x + 49);
     }
   }
-  for (const s of spikes) presses.push(s.x + s.w / 2 - 147);
+  for (const s of spikes) {
+    if (!platforms.some(p => s.x === p.baseX + p.w - 91)) presses.push(s.x + s.w / 2 - 147);
+  }
   return presses.sort((a, b) => a - b);
 }
 
 function run(g, high = true, stop, presses = cues(g.level, high).filter(x => x >= g.player.x)) {
   let n = 0, until = 0;
+  const lanes = g.level.squalls.filter(s => s.x > g.player.x);
   const frames = [];
   for (let tick = 0; tick < 14000 && !g.done && !g.dead; tick++) {
     if (g.player.x >= presses[n]) {
       until = tick + 23;
       n++;
     }
-    const frame = {move:1, jump:tick < until};
+    let move = 1;
+    if (lanes.length && g.player.x >= lanes[0].x - 145) {
+      if (KazeWind.windowLeft(lanes[0], g.time) >= .86) lanes.shift();
+      else move = 0;
+    }
+    const frame = {move, jump:tick < until, attack:!!g.blade.target && g.time - g.blade.cut > .34};
     g.step(dt, frame);
     frames.push(frame);
     if (stop?.()) break;
@@ -54,9 +65,9 @@ function inputs(stage, high = true) {
 }
 module.exports = {inputs};
 
-function campaign(stage) {
+function campaign(stage, effects) {
   const events = [];
-  const g = new KazeGame(stage, (type, x, y, value) => events.push({type, x, y, value}));
+  const g = new KazeGame(stage, (type, x, y, value) => events.push({type, x, y, value}), effects);
   return {g, count:type => events.filter(e => e.type === type).map(e => e.value)};
 }
 
@@ -164,13 +175,56 @@ function lateDash() {
   retry(result, g.level.reeds.length - 2);
 }
 
+function detour(stage, route) {
+  const result = campaign(stage, {route, strength:1}), {g, count} = result;
+  const presses = cues(g.level, true);
+  // Keep the full high line but add a single midair press above a short
+  // gap. Each discipline asks for the extra wind burst in a different spot.
+  const index = (route === 'beacon' ? [9,14,11] : [25,0,1])[stage - 7];
+  const pier = g.level.platforms[index];
+  presses.push(pier.baseX + pier.w + 97);
+  run(g, true, null, presses.sort((a,b) => a-b));
+  complete(result);
+  const {path} = g;
+  assert.deepEqual(path.sites.filter(site => !site.done), []);
+  assert.equal(path.count, path.total);
+  assert.equal(count(route === 'beacon' ? 'rescue' : 'gale').length, path.total);
+  assert.equal(g.bestStreak, g.level.motes);
+  // The plain high line still wins but leaves the bonus site untouched.
+  const base = new KazeGame(stage, undefined, {route, strength:1});
+  run(base);
+  assert.ok(base.done && !base.deaths);
+  assert.equal(base.path.count, base.path.total - 1);
+}
+
+function hitSquall(stage, index) {
+  const result = campaign(stage), {g} = result;
+  const lane = g.level.squalls[index];
+  run(g, true, () => g.player.x >= lane.x - 150);
+  assert.ok(!g.dead && g.player.grounded);
+  assert.match(KazeWind.hint(g), /brake/i);
+  // Wait for the lane to open, then deliberately run on the red X.
+  const left = () => KazeWind.windowLeft(lane, g.time);
+  for (let i = 0; i < 400 && left() < .8; i++) g.step(dt, {});
+  assert.ok(left() >= .8);
+  for (let i = 0; i < 200 && left() > 0; i++) g.step(dt, {});
+  assert.ok(left() <= 0 && !g.dead);
+  for (let i = 0; i < 90 && !g.dead; i++) g.step(dt, {move:1});
+  assert.ok(g.dead && Math.abs(g.player.x - lane.x) < lane.w/2);
+  retry(result, g.song);
+}
+
 if (require.main === module) {
   reverse();
   lateDash();
   for (const stage of [7, 8, 9]) {
+    detour(stage, 'beacon');
+    detour(stage, 'gale');
     const g = replay(stage, true);
     replay(stage, false);
     const {reeds, checkpoints} = g.level;
+    assert.equal(g.level.squalls.length, stage - 4);
+    for (let i = 0; i < g.level.squalls.length; i++) hitSquall(stage, i);
     for (let i = 0; i < reeds.length; i++) {
       miss(stage, i);
       const hit = campaign(stage);

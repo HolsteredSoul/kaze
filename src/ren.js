@@ -47,6 +47,8 @@
       this.y = 534;
       this.vx = this.steer = this.wind = this.trim = 0;
       this.hit = this.boost = this.distance = this.line = 0;
+      this.lastClear = 0;
+      this.retryAt = -1;
       this.holding = this.sheltered = this.inReach = false;
       this.speed = 1;
       this.length = 38;
@@ -57,6 +59,26 @@
 
     get ahead() {
       return this.next ? this.next.at - this.distance : Infinity;
+    }
+
+    get fullSail() {
+      return this.trim <= .25;
+    }
+
+    // Start the current approach from open water. An early manual retry
+    // must never propel Ren forward or reopen a resolved tow or current.
+    retry() {
+      if (this.phase !== 'sail' || !this.next) return false;
+      const approach = this.next.at - 2.5;
+      this.distance = approach <= this.distance ? Math.max(this.lastClear, approach) : this.lastClear;
+      this.next.result = 'pending';
+      this.x = 640;
+      this.vx = this.steer = this.wind = this.trim = this.boost = this.hit = 0;
+      this.speed = 1;
+      this.holding = this.sheltered = this.inReach = false;
+      this.line = this.rescued ? 1 : 0;
+      this.retryAt = this.time;
+      return true;
     }
 
     step(dt, cmd = {}) {
@@ -92,9 +114,13 @@
       const d = this.distance;
       this.wind = (62 * Math.sin(d * .94) + 26 * Math.sin(d * 2.34)) * Math.min(1, d / 5);
       KazeHelm.step(this, dt, cmd);
-      this.hit = Math.max(0, this.hit - dt);
       this.boost = Math.max(0, this.boost - dt);
       this.distance = Math.min(this.length, d + this.speed * dt);
+      if (this.hit) {
+        this.hit -= dt / .3;
+        if (this.hit <= epsilon) this.retry();
+        return;
+      }
       if (this.next) this.cross(dt);
       if (this.distance === this.length) {
         this.phase = 'knock';
@@ -126,24 +152,27 @@
       }
       if (this.ahead > 0) return;
       if (item.kind === 'wind') {
-        if (inside && this.trim <= .25) {
+        if (inside && this.fullSail) {
           this.boost = 1.2;
           this.resolve('pass', 'renWind');
         } else this.resolve('miss');
-      } else if (item.kind === 'reef' ? inside : this.sheltered) {
+      } else if (item.kind === 'reef' ? inside && this.fullSail : this.sheltered) {
         this.resolve('pass', item.kind === 'reef' ? 'renReef' : 'renWave');
       } else {
-        // A glancing blow sends the boat toward open water. Strike each
-        // hazard once and keep the helm live throughout recovery.
+        // Hold this hazard through the glancing blow. Only clearing it
+        // can advance the course, even after repeated impacts.
         this.deaths++;
-        this.hit = 1.2;
+        this.hit = 1;
         this.boost = 0;
         this.vx = item.kind === 'reef' ? Math.sign(item.x - this.x) * 280 : -.35 * this.vx;
-        this.resolve('hit', 'renHit');
+        item.result = 'hit';
+        this.onEvent('renHit', this.x, this.y, 0);
       }
     }
 
     resolve(result, sound) {
+      this.lastClear = this.distance;
+      this.retryAt = -1;
       this.next.result = result;
       this.next = this.course.find(item => item.result === 'pending') || null;
       if (sound) this.onEvent(sound, this.x, this.y, 0);

@@ -32,6 +32,12 @@ h1 span{display:grid;place-content:center;position:absolute;right:32px;bottom:17
 .subtitle:after,.eyebrow:after{transform:rotate(180deg);margin-left:-7px}
 #menu{margin-top:24px;display:grid;grid-template-columns:max-content max-content;justify-content:center;justify-items:center;row-gap:8px}
 #menu .brush{grid-column:1/-1;width:366px;padding:0 32px}
+#premise{width:447px;margin:28px auto 31px;font:italic bold 25px/1.28 Georgia,serif;text-wrap:balance;text-shadow:0 1px 6px #fff6d9}
+#menu #ahead{padding:0 23px;gap:12px;white-space:nowrap;font-size:25px}
+#ahead:before{background:linear-gradient(4deg,#123441,#096168)}
+#ahead small{font:700 14px var(--sans);border-left:1px solid #e1e0a380;padding-left:13px;color:#ffdf99}
+#streak{font:bold 16px var(--sans);color:#ffd77b}
+#seals .banked{color:#92e7ed}
 #wake{color:#ffe6a6;text-shadow:0 2px 3px #0a0b16;gap:12px}
 #wake:before{background:linear-gradient(3deg,#161721,#263040 72%,#131727)}
 #wake svg{width:37px;height:37px}
@@ -227,6 +233,11 @@ kbd{background:#28262b;color:#fff2d4;border-radius:4px;padding:4px 8px;box-shado
 #frame:is([data-mode=wind],[data-mode=reel]) #tools{right:12px;flex-direction:column}
 #frame:is([data-mode=wind],[data-mode=reel]) #paper{padding:38px 40px 30px;max-width:1100px}
 #frame:is([data-mode=wind],[data-mode=reel]) h2{margin:8px 0;font-size:52px}
+.sealPin{position:absolute;top:-4px;width:10px;height:10px;transform:translateX(-50%) rotate(45deg);background:#ffdc62;box-shadow:0 0 0 2px #542e16}
+.windChoice{display:flex;justify-content:center;gap:16px;margin:0 0 16px;font:bold 21px var(--sans)}
+.windChoice button{padding:13px 23px;color:#562936;border:2px solid #8a55504d;border-radius:5px}
+.windChoice [aria-pressed=true]{background:#572343;color:#ffecbd}
+.windChoice [aria-pressed=true]:before{content:'✓  '}
 .windLine{color:#724225;font:italic 23px Georgia,serif;margin:0 auto 25px}
 .windCards{display:flex;justify-content:center;gap:16px;margin:0 auto 22px}
 .windCards .stage{width:320px;padding:6px 6px 14px;background:#ffeac082}

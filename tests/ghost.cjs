@@ -46,7 +46,7 @@ for (let stage = 0; stage < 7; stage++) {
     // Switch pace mid-run. Playback follows the score clock, including slow play.
     const pace = game.time < 1 || game.time > 10 ? 1 : .75;
     time += 1 / (120 * pace);
-    const slashing = game.time - game.boss?.cut < .32;
+    const slashing = game.time - (game.boss || game.blade).cut < .32;
     ghost.tick(game.player, time, game.dead, slashing);
     if (time + 1e-8 >= samples.length / 20) samples.push({...game.player, slashing});
   }
@@ -55,7 +55,7 @@ for (let stage = 0; stage < 7; stage++) {
   assert.ok(ghost.save());
   const record = records.get('kaze.ghost.' + stage);
   const data = JSON.parse(record);
-  assert.equal(data.v, 3);
+  assert.equal(data.v, stage === 0 ? 3 : 4);
   assert.equal(data.time, time);
   assert.equal(atob(data.path).length, samples.length * 4);
   const replay = new KazeGhost(stage, time, variant(game));
@@ -81,7 +81,7 @@ for (let stage = 0; stage < 7; stage++) {
   if (stage === 3) assert.ok(samples.some(p => p.dashing && p.grounded));
   if (stage >= 4) assert.ok(samples.some(p => p.x > 20000));
   assert.equal(samples.some(p => p.wall), stage === 3);
-  assert.equal(samples.some(p => p.slashing), stage === 3);
+  assert.equal(samples.some(p => p.slashing), stage >= 2);
   assert.equal(draw(replay, 6, samples[120]), null);
   assert.equal(draw(replay, time), null);
   assert.equal(new KazeGhost(stage, time + 1).available, false);
@@ -125,7 +125,7 @@ for (const [stage, world, route, other, before, during, after] of [
   records.set(ghost.key, JSON.stringify(legacy));
   checkMasked(route);
 }
-console.log('Matching routes, changed crossings, rescued crew and untagged v3 ghosts passed.');
+console.log('Matching routes, changed crossings, rescued crew and untagged v4 ghosts passed.');
 
 // The three extended courses use the spare X range in the 15-bit field.
 // Reject stale out-of-bounds poses without relaxing limits in the original four.
@@ -176,7 +176,7 @@ for (let i = 0; i < 8; i++) {
 }
 // Even a correctly sized legacy recording uses incompatible motion bits.
 const legacy = JSON.parse(records.get('kaze.ghost.3'));
-for (const v of [1, 2]) {
+for (const v of [1, 2, 3]) {
   records.set('kaze.ghost.3', JSON.stringify({...legacy, v}));
   assert.equal(new KazeGhost(3, legacy.time).available, false);
 }

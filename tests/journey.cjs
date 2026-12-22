@@ -75,6 +75,7 @@ async function main() {
     await page.waitForFunction(()=>document.hasFocus() && !document.hidden && window.KazeGame);
     // Use the title shortcut to measure the expansion on a fresh profile.
     const first = process.argv.includes('--act3') ? 7 : process.argv.includes('--act2') ? 4 : 0;
+    if(first)await page.click('#ahead');
     const voyage = sail(first ? {} : {sash:'gale',aid:'beacon'});
     await page.evaluate(instrument, {routes, voyage});
     for (let i=first; i<routes.length; i++) {

@@ -78,6 +78,7 @@ async function play(browser,width,height){
   await page.goto(url);
   await mode('title');
   await layout();
+  await action('ahead');
   await action('wind');
   await mode('wind');
   await layout();
@@ -92,7 +93,7 @@ async function play(browser,width,height){
     await mode('play');
     assert.equal(await page.evaluate(()=>qa.game.stage),stage);
     assert.equal(await page.locator('#objectives i').count(),4+i);
-    assert.ok(await page.locator('#attack').isHidden());
+    assert.equal(await page.locator('#attack').isVisible(),phone);
     await layout();
     await action('pause');
     await action('guide');

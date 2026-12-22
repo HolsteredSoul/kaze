@@ -339,7 +339,7 @@
     if(a.i===2&&q>=2.79&&!b.secondWave){b.secondWave=true;ignite(g,a,1)}
     // Fix the danger column a full beat before impact. Keep its location
     // constant while the player escapes, even when pace assistance is on.
-    if(a.i>0 && q>=.37 && b.boltX==null)b.boltX=p.x;
+    if(a.i>0 && q>=.37 && b.boltX==null)b.boltX=a.i===2?a.x+588:p.x;
     if(b.boltX!=null && q>=1.31 && q<1.47){
       if(!b.thunder){b.thunder=true;g.onEvent('thunder',b.boltX,a.y)}
       if(abs(p.x-b.boltX)<46){g.die();return}
@@ -370,7 +370,7 @@
       }
     }
     b.hint=!b.open||b.waves.some(w=>w.x>p.x-18&&w.x-p.x<440)?'fire':'ward';
-    if(b.boltX!=null&&q<1.31&&abs(p.x-b.boltX)<82)b.hint='bolt';
+    if(b.boltX!=null&&q<1.31&&(a.i===2||abs(p.x-b.boltX)<82))b.hint=a.i===2?'brake':'bolt';
   }
   function step(g,dt,input,oldX,oldY,wasDashing){
     const {player:p,level:L,boss:b,time:t}=g;

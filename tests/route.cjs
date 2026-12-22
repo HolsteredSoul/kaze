@@ -14,7 +14,7 @@ const routes = [
     9772, 10137, 10552, 10944, 11560, 11865, 12236, 12639, 12777, 13276,
   ],
   [
-    414, 815, 1225, 1928, 2072, 2320, 3040, 3370, 3520, 3980, 4440,
+    414, 815, 1225, 1574, 1928, 2072, 2320, 3040, 3370, 3520, 3980, 4440,
     4791, 4936, 5476, 5812, 6178, 7325, 7725, 8440, 8786, 9155, 9745,
     9890, 10140, 10690, 11049, 11194, 11750, 12105, 12490, 13110,
     13397, 14280, 14628, 15115, 15260, 15510,
@@ -36,7 +36,7 @@ const skip = [
 ];
 function lowRoad(stage) {
   const route = routes[stage].filter(x => !skip[stage].includes(x));
-  if (stage === 1) route.splice(6, 0, 3634);
+  if (stage === 1) route.splice(7, 0, 3634);
   if (stage === 2) route[route.indexOf(9580)] = 9612;
   return route;
 }
@@ -49,7 +49,7 @@ function inputs(stage, route = routes[stage]) {
       heldUntil = frames.length + 30;
       i++;
     }
-    const input = {move: 1, jump: frames.length < heldUntil};
+    const input = {move: 1, jump: frames.length < heldUntil, attack:!!g.blade.target && !g.blade.held};
     frames.push(input);
     g.step(dt, input);
   }
@@ -325,4 +325,4 @@ if (require.main === module) {
   console.log('All route, control, checkpoint and obstacle checks passed.');
 }
 
-module.exports = { inputs };
+module.exports = { inputs, lowRoad };

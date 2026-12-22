@@ -557,6 +557,54 @@
     });
   }
 
+  // The lacquered vane counts down the current state. Keep the signal
+  // and the width of the strike readable with extra motion disabled.
+  function squall(c,s,t,motion){
+    const left=KazeWind.windowLeft(s,t),closed=left<=0,warning=left>0&&left<KazeWind.warning;
+    const color=closed?'#ff503a':warning?'#ffb334':jade;
+    const fill=closed?'#981533':warning?'#89421e':'#075d62';
+    const remain=closed?1+left/s.closed:left/s.open;
+    const half=s.w/2;
+    c.save();c.translate(s.x,s.y);c.lineJoin='round';
+    if(closed||warning){
+      box(c,closed?'#be132baf':'#ffb13344',-half,-s.h,s.w,s.h);
+      if(warning)c.setLineDash([13,10]);
+      for(const d of [-1,1]){
+        line(c,ink,6,d*half,0,d*half,-s.h);
+        line(c,color,3,d*half,0,d*half,-s.h);
+      }
+      c.setLineDash([]);
+    }
+    if(closed){
+      const phase=motion?t*10:0;
+      for(const d of [-1,0,1]){
+        const x=d*26;
+        c.beginPath();c.moveTo(x,-s.h);
+        for(let j=1;j<=8;j++)c.lineTo(x+12*sin(j*2.1+phase+d),s.h*(j/8-1));
+        c.lineWidth=d?5:12;c.strokeStyle=color;c.stroke();
+        c.lineWidth=d?2:5;c.strokeStyle=paper;c.stroke();
+      }
+    }
+    box(c,ink,-half-5,-6,s.w+10,19);
+    box(c,color,-half,-2,s.w,6);
+    for(const d of [-1,1]){
+      const x=d*half;
+      line(c,ink,10,x,-21,x,10);
+      line(c,color,5,x,-19,x,6);
+    }
+    c.translate(0,-101);
+    dot(c,0,0,35,fill,ink,8);dot(c,0,0,33,null,color,4);
+    if(closed){
+      for(const d of [-1,1])line(c,paper,9,-14,14*d,14,-14*d);
+    }else if(warning){
+      line(c,paper,9,0,-21,0,5);dot(c,0,16,5,paper);
+    }else{
+      for(const x of [-18,0])line(c,jade,8,x,-16,x+15,0,x,16);
+    }
+    box(c,ink,-44,42,88,15);box(c,color,-40,46,80*sat(remain),7);
+    c.restore();
+  }
+
   class Realm{
     constructor(g,a,fx,reduced){
       this.g=g;this.art=a;this.fx=fx;this.reduced=reduced;
@@ -621,6 +669,9 @@
     }
     hazards(c,t,cam,extra){
       const {level}=this.g;
+      for(const s of level.squalls){
+        if(s.x>cam-72&&s.x<cam+1352)squall(c,s,this.g.time,extra&&!this.reduced);
+      }
       for(const r of level.reeds){
         if(r.x>cam+1390||r.x<cam-330)continue;
         const time=this.reduced?0:t,age=this.reduced?4:t-r.at;

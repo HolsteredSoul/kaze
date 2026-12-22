@@ -146,6 +146,8 @@ async function gamepad(page) {
   }, {x, ids});
   const speed = value => page.waitForFunction(value => Math.abs(run.player.vx - value) < .01, value);
   await set(0, 13);
+  await focus('ahead');
+  await set(0, 0);
   await focus('wake');
   await set(0);
   await set(0, 13);
@@ -299,7 +301,7 @@ async function touch(page) {
   await mode(page, 'play');
   assert.equal(await page.locator('[data-press=dash]').count(), 0);
   const attack = page.locator('[data-press=attack]');
-  assert.ok(await attack.isHidden(), 'Attack should only appear in chapter IV');
+  assert.ok(await attack.isHidden(), 'Attack should be hidden in chapter I');
   const session = await page.context().newCDPSession(page);
   const point = async (key, id) => {
     const rect = await page.locator('[data-press=' + key + ']').boundingBox();
@@ -324,6 +326,7 @@ async function touch(page) {
   assert.equal(await page.locator('#touch .down').count(), 0);
   await page.locator('[data-action=title]').tap();
   await mode(page, 'title');
+  await page.locator('#ahead').tap();
   await page.locator('#menu [data-action=stage-3]').tap();
   await mode(page, 'play');
   await attack.tap();
@@ -338,7 +341,7 @@ async function touch(page) {
   await page.locator('[data-action=skip]').tap();
   await mode(page, 'play');
   assert.equal(await page.evaluate(() => run.stage), 4);
-  assert.ok(await attack.isHidden(), 'Wind blade remained visible in Act II');
+  assert.ok(await attack.isVisible(), 'Kite encounters need the blade in Act II');
   await page.close();
   console.log('Touch, story skip, simultaneous move/jump, wind dash, pause, dragon attack and Act II passed.');
 }

@@ -124,4 +124,25 @@ assert.ok(g.answered);
 assert.equal(cue(g), '');
 wait(1.5);
 assert.equal(cue(g), '');
+
+// The warning follows the active input. Each hit and the first full
+// second back on the approach identify what Ren needs to retry.
+const storm = new KazeRen();
+storm.step(dt, {jump:true});
+for (const action of ['Space', 'Sail', 'A', '1'])
+  assert.match(cue(storm, {action}), new RegExp('Release ' + action + '.*lamps'));
+while (!storm.hit && storm.time < 8) storm.step(dt);
+assert.match(cue(storm), /Reef retry.*lamps/);
+for (let i = 0; i < 156; i++) storm.step(dt);
+assert.match(cue(storm), /Reef retry.*lamps/);
+for (let i = 0; i < 48; i++) storm.step(dt);
+assert.match(cue(storm), /Right.*lamps/);
+while (storm.next?.kind !== 'squall' && storm.time < 20) storm.step(dt, control(storm));
+while (storm.ahead > 2 && storm.time < 20) storm.step(dt);
+for (const action of ['Space', 'Sail', 'A', '1'])
+  assert.match(cue(storm, {action}), new RegExp('Hold ' + action + '.*wave'));
+while (!storm.hit && storm.time < 24) storm.step(dt);
+assert.match(cue(storm), /Wave retry.*Hold Space/);
+for (let i = 0; i < 156; i++) storm.step(dt);
+assert.match(cue(storm, {action:'Sail'}), /Wave retry.*Hold Sail/);
 console.log('Seven crossings, both rescue paths, input labels and quiet rail impacts passed.');

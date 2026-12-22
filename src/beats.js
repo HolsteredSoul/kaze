@@ -84,12 +84,24 @@
       return g.knocks ? ['Tap ' + action, 'Once more'] : ['Tap ' + action + ' twice', 'Answer the bell'];
     }
     if (g.phase !== 'sail') return;
-    if (g.rescued && g.rescueTime < 1.5) return ['', 'The line holds'];
     const item = g.next;
-    if (!item || g.hit > .55) return;
-    if (g.time < 3.6) return [pad ? 'Stick' : '←  →', 'Steer Ren’s ship between the rocks'];
+    if (!item) return;
+    const retry = g.hit || (g.retryAt >= 0 && g.time - g.retryAt < 1.25);
+    if (retry) {
+      if (item.kind === 'squall') return ['Wave retry', 'Hold ' + action + ' through the wave'];
+      if (item.kind === 'reef') return ['Reef retry', 'Release ' + action + ' and steer between lamps'];
+      return ['Retry', item.kind === 'boat' ? 'Steer into the ring by the boat' : 'Ride the bright current'];
+    }
+    if (g.rescued && g.rescueTime < 1.5) return ['', 'The line holds'];
+    if (g.time < 2.5 && !g.holding) return [pad ? 'Stick' : '←  →', 'Steer Ren’s ship between the rocks'];
+    if (item.kind === 'reef' && (g.holding || !g.fullSail))
+      return ['Release ' + action, 'Full sail between the gold lamps'];
     if (g.ahead > 3.8) return;
     switch (item.kind) {
+      case 'reef':
+        if (Math.abs(g.x - item.x) > item.r)
+          return [g.x < item.x ? 'Right →' : '← Left', 'Steer between the gold lamps'];
+        return ['On course', 'Stay between the gold lamps'];
       case 'boat':
         if (g.ahead > 2.25 || Math.abs(g.x - item.x) > item.r)
           return [g.world.signal ? 'Kaze’s bells' : 'Lost boat', 'Steer into the ring by the boat'];
@@ -101,7 +113,7 @@
         return [g.holding ? 'Release ' + action : 'Full sail',
           g.echo === 'beacon' ? 'Follow Kaze’s light' : g.echo === 'gale' ? 'Ride Kaze’s wind' : 'Ride the bright current'];
       case 'squall':
-        if (g.ahead < 2.4) return ['Hold ' + action, action === 'Sail' ? 'Brace for the wave' : 'Lower the sail for the wave'];
+        if (g.ahead < 2.8) return ['Hold ' + action, action === 'Sail' ? 'Brace for the wave' : 'Lower the sail for the wave'];
     }
   }
 

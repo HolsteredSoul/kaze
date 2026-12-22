@@ -37,7 +37,8 @@ function inputs(lower = false) {
       attack = (arena.i === 0 && swing(.9)) || swing(2.43) ||
         (arena.i >= 1 && swing(2.88)) || (arena.i === 2 && swing(3.52));
     }
-    const frame = {move: 1, jump, attack};
+    // The final bolt marks the tether. Brake outside its light.
+    const frame = {move: arena?.i === 2 && phase > .76 && phase < 1.48 ? 0 : 1, jump, attack};
     g.step(dt, frame);
     frames.push(frame);
   }

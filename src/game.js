@@ -135,14 +135,15 @@
     } else if (stage === 1) {
       // Dusk. Learn to take off from a moving stone, then chain two dashes.
       hint('moving', 255);
-      glide(173, 470, 230, 55, 0);
-      rock(155, 402, 245);
+      glide(187, 470, 216, 55, 0);
+      rock(180, 402, 220);
       arc();
       span(166, 475, 530);
-      save();
+      save(60);
+      thorns(262, 3);
       hint('crystal', end - 515);
       crossing();
-      span(569, 514, 396);
+      span(632, 514, 333);
       spring();
       add(end + 322, 246, 154, 'stone');
       gem(570, 114, 'seal');
@@ -158,7 +159,7 @@
       rock(167, 371, 177);
       arc(48, 3);
       glide(194, 402, 174, 62, 0);
-      span(174, 503, 430);
+      span(212, 503, 392);
       spring();
       span(189, 291, 354);
       save();
@@ -171,10 +172,10 @@
       gem(316, 191, 'seal');
       rock(218, 334, 287);
       glide(190, 421, 181, 0, 70);
-      span(178, 516, 410);
+      span(217, 516, 371);
       save();
       crossing();
-      span(603, 460, 339);
+      span(642, 460, 300);
       arc();
       rock(185, 367, 183);
       streak();
@@ -190,43 +191,43 @@
       gem(475, 223, 'seal');
       span(163, 546, 572);
       spring();
-      rock(188, 320, 253);
+      rock(213, 320, 228);
       glide(172, 395, 180, 0, 57);
       span(190, 459, 294);
       crossing();
-      finish(622, 425);
+      finish(654, 425);
     } else {
       // Moon. Fragile ledges first, then take the upper route on the clock.
       hint('falling', 255);
       arc();
-      crack(177, 463, 206);
-      crack(166, 394, 207);
-      span(193, 482, 322);
+      crack(195, 463, 188);
+      crack(188, 394, 185);
+      span(240, 482, 275);
       add(end + 172, 361, 137, 'falling');
       gem(412, 185, 'seal');
       span(174, 523, 510);
       crossing();
-      span(600, 483, 434);
+      span(651, 483, 383);
       save();
       spring();
 
-      rock(191, 274, 260);
+      rock(219, 274, 232);
       streak();
-      crack(396, 359, 247);
+      crack(433, 359, 210);
       glide(166, 435, 192, 0, 70);
       span(182, 514, 710);
       thorns(300, 5);
       arc(505);
       save(550);
       crossing(547);
-      span(812, 494, 409);
+      span(891, 494, 330);
       glide(178, 427, 180, 59, 0);
       crack(177, 361, 187);
       arc();
       span(209, 466, 638);
       thorns(290, 6);
       arc(443);
-      span(176, 552, 377);
+      span(242, 552, 311);
       save();
 
       // A spring launches toward a shortcut above the crumbling causeway.
@@ -236,7 +237,7 @@
       crack(210, 428, 320);
       rock(155, 382, 232);
       streak();
-      span(404, 456, 364);
+      span(431, 456, 337);
       glide(217, 483, 173, 45, 0);
       crack(177, 401, 190);
       arc();
@@ -244,29 +245,104 @@
       save();
 
       crossing();
-      span(638, 467, 392);
+      span(677, 467, 353);
       rock(176, 363, 169);
       arc();
-      crack(190, 455, 190);
-      span(206, 558, 372);
+      crack(241, 455, 139);
+      span(247, 558, 331);
       spring();
       gem(336, 217, 'seal');
       rock(218, 321, 290);
       glide(194, 410, 170, 0, 60);
-      span(192, 485, 478);
+      span(230, 485, 440);
       save();
       streak();
       crack(417, 519, 212);
       crack(169, 424, 184);
-      span(189, 485, 326);
+      span(233, 485, 282);
       crossing(551);
-      finish(851, 452);
+      finish(915, 452);
     }
     return {start, platforms, spikes, springs, pickups, checkpoints, hints, goal,
       width: goal.x + 630, motes: pickups.filter(c => c.kind === 'mote').length};
   }
 
   const approach = (v, to, amount) => v < to ? Math.min(v + amount, to) : Math.max(v - amount, to);
+
+  // The loom's paper kites strike a fixed seam across a solid pier.
+  // Each wakes on approach, never on a global timer. There is always a
+  // movement-only solution: stop short and let the thread burn out.
+  function sentries(stage, level) {
+    const rows = {
+      2: [[3325,1], [13105,1]],
+      4: [[6405,1], [10490,2], [16550,2]],
+      5: [[3220,2], [7360,2], [10685,2], [18470,3]],
+      6: [[2340,2], [5950,2], [12350,3], [16575,3], [19060,3]],
+      7: [[5080,2], [12040,3]],
+      8: [[5970,2], [7660,3], [17490,3]],
+      9: [[5310,3], [8330,3], [11160,3], [17400,3]]
+    };
+    return (rows[stage] || []).map(([x, armor]) => {
+      const deck = level.platforms.find(s => s.baseX <= x && s.baseX + s.w > x);
+      return {x, deck, y:deck.baseY, armor, hp:armor, awake:null, hit:-10};
+    });
+  }
+
+  function fight(g, input) {
+    const {player:p, time:t, blade:b} = g;
+    const press = input.attack && !b.held;
+    b.held = !!input.attack;
+    // Resolve a thread even if Kaze backed out of range. A passed
+    // sentry can never spring to life behind the camera.
+    for (const k of g.kites) {
+      if (k.hp && (p.x > k.x + 25 || k.awake !== null && t - k.awake >= 2.7)) k.hp = 0;
+    }
+    const k = g.kites.find(k => k.hp && k.x - p.x <= 720);
+    // Honor the diamond that was on screen when the player pressed.
+    // Releasing Right on that same tick must not turn a parry into a cut.
+    const guardShown = b.target === k && b.guard;
+    b.target = k;
+    if (!k) return;
+    if (k.awake === null) {
+      k.awake = t;
+      g.onEvent('kite', k.x, k.y - 220);
+    }
+    const age = t - k.awake, dx = k.x - p.x;
+    const rules = globalThis.KazeDojo?.combat;
+    k.live = age >= .85;
+    // A lantern may be only a few strides away. The charging thread
+    // stops the runner safely at its near edge until the warning ends.
+    if (!k.live && dx < 40 && p.y > k.y - 270 && p.y < k.y + 45) {
+      p.x = k.x - 40;
+      if (!p.dashing) p.vx = Math.min(0, p.vx);
+    }
+    b.guard = g.training >= 2 && p.grounded && k.live && t >= b.ready &&
+      rules.parry(Math.max(0, dx - 22) / Math.max(1, p.vx));
+    const split = g.training >= 3 && b.focus === rules.focus && !p.grounded;
+    b.twin = g.training >= 1 && !split && rules.twin(t - b.first);
+    if (press && t >= b.ready) {
+      if (guardShown && p.grounded) b.guard = true;
+      const special = split || b.guard || b.twin;
+      const action = split ? 'splitter' : b.guard ? 'parry' : b.twin ? 'twin' : 'blade';
+      if (split) b.focus = 0;
+      else if (special && g.training >= 3 && b.focus < rules.focus) b.focus++;
+      b.first = special ? -10 : t;
+      b.ready = t + (g.training ? special ? rules.recovery : rules.cooldown : .30);
+      b.cut = k.hit = t;
+      b.strike = k;
+      g.onEvent(action, p.x, p.y - 32, 1);
+      k.hp = Math.max(0, k.hp - (split || b.guard ? 3 : b.twin ? 2 : 1));
+      if (!k.hp) {
+        g.onEvent('cutThread', k.x, k.y - 228);
+        b.target = null;
+        return;
+      }
+    }
+    if (k.live && Math.abs(dx) < 22 && p.y > k.y - 270 && p.y < k.y + 45) {
+      g.retryCue = 'Stop before the red thread or cut the kite';
+      g.die();
+    }
+  }
 
   class KazeGame {
     constructor(stage = 0, onEvent = () => {}, effects = null) {
@@ -276,12 +352,16 @@
         stage === 3 ? KazeEncounter.makeLevel() :
         stage < 7 ? KazeTides.makeLevel(stage) : KazeWind.makeLevel(stage);
       this.time = this.deaths = this.motes = this.seals = 0;
+      this.sealMask = 0;
+      this.level.pickups.filter(c => c.kind === 'seal').forEach((c,i) => c.bit = 1 << i);
       this.streak = this.bestStreak = 0;
       this.done = this.dead = this.lastJump = this.lastDash = false;
       this.player = {};
+      this.kites = sentries(stage, this.level);
+      this.blade = {focus:0};
       this.checkpoint = this.level.start;
       // Independent of the save. A replay always starts with a fresh course.
-      this.path = stage < 7 && effects && globalThis.KazeRouteFX ? KazeRouteFX.create(this, effects) : null;
+      this.path = effects && globalThis.KazeRouteFX ? KazeRouteFX.create(this, effects) : null;
       if (stage >= 7) this.song = 0;
       this.surfaces = this.level.platforms;
       if (stage === 3 || stage === 4) {
@@ -302,6 +382,14 @@
 
     place() {
       const {x, y} = this.checkpoint;
+      // Preserve broken threads and earned focus. An unfinished fight
+      // starts with a full warning, even after a manual retry.
+      Object.assign(this.blade, {target:null, strike:null, ready:0, first:-10, cut:-10});
+      for (const k of this.kites) {
+        if (k.hp) k.hp = k.armor;
+        k.awake = null;
+        k.live = false;
+      }
       this.dead = false;
       this.standing = this.level.platforms.find(p => y === p.baseY && x >= p.baseX && x < p.baseX + p.w);
       Object.assign(this.player, { x, y, facing: 1, vx: 0, vy: 0,
@@ -468,6 +556,10 @@
         p.grounded = false;
       }
       if (p.y > 795) return this.die();
+      if (this.kites.length) {
+        fight(this, input);
+        if (this.dead) return;
+      }
       for (const s of this.level.spikes) {
         if (p.x > s.x - 2 && p.x < s.x + s.w + 2 &&
             p.y > s.y - s.h + 7 && p.y < s.y + 46) return this.die();
@@ -570,6 +662,7 @@
             this.takeMote(c);
           } else {
             c.active = false;
+            this.sealMask |= c.bit;
             this.onEvent(c.kind, c.x, c.y, ++this.seals);
           }
         }

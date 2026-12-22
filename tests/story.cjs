@@ -36,6 +36,9 @@ async function check(browser, mobile) {
   await click('gallery');
   await mode('gallery');
   await inside('#paper');
+  assert.equal(await page.locator('[data-action^="scene-"]:enabled').count(),1);
+  await click('chapters');await click('title');await click('ahead');
+  await click('chapters');await click('gallery');
   assert.equal(await page.locator('[data-action^="scene-"]:enabled').count(),3);
   await page.evaluate(()=>localStorage.setItem('kaze.v1',JSON.stringify({
     bests:Array.from({length:7},()=>({time:59,seals:3,motes:51})), unlocked:6})));

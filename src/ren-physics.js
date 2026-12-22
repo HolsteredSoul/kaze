@@ -23,7 +23,7 @@
 
     // Only forward speed drops on impact so Ren can still steer clear.
     const boost = 0.48 * sail * Math.min(1, g.boost / 0.4);
-    g.speed = (1 - 0.28 * g.trim + boost) * (1 - 0.88 * g.hit / 1.2);
+    g.speed = (1 - 0.28 * g.trim + boost) * (1 - 0.88 * g.hit);
   }
 
   globalThis.KazeHelm = {step};

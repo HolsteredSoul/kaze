@@ -91,9 +91,9 @@
     if (stage === 4) {
       // The Bellwater. The wave train leads into the first rising bell.
       hint('tide', 250);
-      arc(); tide(162, 482, 260, 47);
-      span(150, 467, 360);
-      wind(); span(361, 529, 335);
+      arc(); tide(182, 482, 240, 47);
+      span(192, 467, 318);
+      wind(); span(412, 529, 284);
       hint('lift', end - 288);
       lift(179, 560, 160);
       arc(); span(149, 328, 340); save();
@@ -105,62 +105,62 @@
       wind(); span(368, 523, 382); save();
 
       // Short notes alternate with two long flights over the water.
-      arc(); crack(156, 443, 216);
+      arc(); crack(184, 443, 188);
       tide(146, 481, 234, 55);
       lift(148, 552, 165);
       wind(); span(369, 373, 348);
-      span(174, 445, 320); reachSeal();
+      span(228, 445, 266); reachSeal();
       tide(170, 495, 255, 70);
       span(142, 540, 396); save();
 
       // A crystal arc, a floating staircase and a broken jetty.
       hint('chain', end - 382);
-      wind(1); span(571, 490, 315);
+      wind(1); span(640, 490, 246);
       tide(161, 439, 247, 50);
-      crack(157, 461, 231);
+      crack(199, 461, 189);
       lift(164, 543, 166);
       arc(); span(171, 310, 286);
       tide(190, 398, 245, 54);
       span(158, 488, 335);
-      arc(); span(154, 555, 392); save();
+      arc(); span(221, 555, 325); save();
 
       spring(true); span(181, 357, 383);
       tide(179, 454, 252, 62);
       tide(138, 486, 248, 51);
-      span(166, 518, 413);
-      wind(1); span(592, 470, 316);
+      span(201, 518, 378);
+      wind(1); span(643, 470, 265);
       tide(166, 500, 255, 60);
       span(146, 556, 392); save();
 
       // One last cascade of rising bells.
       lift(163, 570, 154);
       arc(); span(154, 334, 302);
-      crack(189, 414, 213);
+      crack(232, 414, 170);
       tide(154, 480, 245, 65);
       lift(152, 546, 171);
-      wind(); finish(374, 365);
+      wind(); finish(407, 365);
     } else if (stage === 5) {
       // Furnace Peak. Low vents can be jumped even at full pressure.
       hint('vent', 250);
       arc(); span(181, 464, 695); vent(305);
-      arc(); crack(164, 386, 225);
+      arc(); crack(187, 386, 202);
       span(175, 469, 750); vent(354, true, .4);
-      span(171, 520, 413); save();
+      span(228, 520, 356); save();
 
       slide(145, 453, 242, 48, 0);
-      span(163, 413, 752); vent(321, false, .68);
+      span(199, 413, 716); vent(285, false, .68);
       reachSeal();
-      wind(); span(368, 486, 820); vent(334, true, .22);
-      crack(165, 406, 197);
-      span(182, 504, 440); save();
+      wind(); span(419, 486, 769); vent(283, true, .22);
+      crack(185, 406, 177);
+      span(235, 504, 387); save();
 
       // Two piston decks and a pair of alternating furnaces.
       arc(); slide(156, 442, 240, 0, 52);
       slide(138, 478, 254, 48, 0);
       span(143, 520, 833); vent(286); vent(619, true, 1.5);
       spring(); span(206, 318, 294);
-      crack(190, 415, 242);
-      span(175, 492, 469); save();
+      crack(243, 415, 189);
+      span(226, 492, 418); save();
       split();
 
       arc(); span(173, 449, 800); vent(330, true);
@@ -171,14 +171,14 @@
 
       // The narrow hot pass.
       wind(); span(368, 406, 704); vent(316);
-      crack(186, 488, 224);
+      crack(236, 488, 174);
       span(159, 545, 829); vent(304, true, .4); vent(580, true, 2.06);
       slide(147, 480, 241, 0, 48);
       span(151, 495, 405); save();
 
       wind(1); span(581, 472, 782); vent(335);
-      crack(159, 391, 214);
-      crack(169, 463, 222);
+      crack(184, 391, 189);
+      crack(231, 463, 160);
       span(178, 529, 780); vent(340, true, .2);
       // Reach the plume once to free the coal. A missed launch retries
       // beyond the vent. A missed catch retries at the lip above it.
@@ -193,37 +193,37 @@
     } else {
       // Starfall. Traverse a succession of longer lines of suspended stars.
       hint('chain', 250);
-      wind(1); span(575, 465, 398);
+      wind(1); span(640, 465, 333);
       arc(); slide(153, 402, 234, 0, 49);
-      span(152, 460, 413); reachSeal();
+      span(201, 460, 364); reachSeal();
       wind(); span(386, 542, 420); save();
 
-      bridge(804, 482, 387);
-      arc(); crack(155, 412, 220);
-      span(186, 488, 311);
+      bridge(885, 482, 306);
+      arc(); crack(188, 412, 187);
+      span(248, 488, 249);
       slide(170, 509, 227, 47, 0);
       span(149, 569, 393); save();
       spring(true); span(196, 364, 393);
-      wind(); span(371, 425, 295);
+      wind(); span(427, 425, 239);
       arc(); span(176, 512, 433); save();
 
       // Rapid alternation between long air lines and short landings.
-      wind(1); crack(596, 461, 235);
-      crack(183, 516, 223);
+      wind(1); crack(650, 461, 181);
+      crack(235, 516, 171);
       // Before the crane's perch so its home stays beyond the crossing.
       span(172, 556, 438); save(66);
-      bridge(839, 536, 437); save();
-      arc(); span(164, 466, 374);
+      bridge(917, 536, 359); save();
+      arc(); span(190, 466, 348);
       split();
-      wind(1); span(597, 431, 353);
+      wind(1); span(652, 431, 298);
       slide(158, 475, 257, 0, 56);
       span(168, 557, 412); save();
 
       // The long comet, with a safe stop before and after.
       wind(3); span(1077, 432, 403);
       arc(); crack(172, 366, 188);
-      span(177, 451, 334);
-      wind(); span(401, 535, 429); save();
+      span(240, 451, 271);
+      wind(); span(443, 535, 387); save();
 
       // Two regular decks lead to the third and final frozen crossing.
       wind(); span(375, 493, 460);

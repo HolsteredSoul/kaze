@@ -60,6 +60,7 @@ async function gates(page, frames) {
 async function bellwater(page) {
   await page.goto(url + '#test');
   await ready(page);
+  await tap(page, 'ahead');
   await tap(page, 'act2');
   await run(page, 4, tides.inputs(4));
   await mode(page, 'ren');

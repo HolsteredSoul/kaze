@@ -4,24 +4,11 @@
 (() => {
   'use strict';
   const names=['The third knock','The hanging names','The last thread','A place at the table'];
-  const lines=[
-    ['Ren tapped twice on the rail. Their paper crane tapped back.',
-     '“Three knocks,” Ren whispered. “Mother’s call to supper.”',
-     'A name fell from its wing. Aya, their mother, lost at sea.',
-     '“Kaze, listen to the reeds. Dash through them and wake the wind.”'],
-    ['Each reed Kaze woke sang another sailor’s name.',
-     'Once, the wind carried the names of those lost at sea back home.',
-     'A scroll in the Archive showed how a loom wove them into the wind.',
-     'In the Eye of Winter, its shuttle lay frozen. The voices were trapped.'],
-    ['Only one thread still bound the loom. It bore Aya’s name.',
-     'Kaze held on. “If I let go, will I ever hear her again?”',
-     'The crane nudged her hand. Kaze let the thread slip free.',
-     'Six reeds to wake. She had to sound the last three in one flight.'],
-    ['As the last reed sang, the loom began to turn.',
-     'At every door along the coast, the wind spoke a name.',
-     '“Aya.” Ren reached for one more bowl.',
-     'Three knocks. “We saved your place, Mother.”']
-  ];
+  // Hold the full line for the entire shot, even when a knock delays speech.
+  function caption(i,time){
+    const [,,speaker,text]=KazeLines[i+8][index(time)];
+    return speaker+'  ·  '+text;
+  }
   const {PI,sin,cos,exp,min,max,floor}=Math,tau=PI*2;
   const {camera,plate,tint,ease,clamp,air,flecks,curve,portraits,sunpath}=KazeFilm;
   const {crane,silk,red,driftHair,lock,mist}=KazeSea;
@@ -494,5 +481,5 @@
     }
     c.restore();
   }
-  globalThis.KazeWindFilm={names,duration:()=>4*length,caption:(i,time)=>lines[i][index(time)],draw};
+  globalThis.KazeWindFilm={names,duration:()=>4*length,caption,draw};
 })();

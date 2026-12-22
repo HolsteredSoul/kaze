@@ -134,6 +134,7 @@ async function running(page) {
     };
   });
   await prompt(page, false);
+  await tap(page, '#ahead');
   await tap(page, '#wake');
   await mode(page, 'play');
   await page.waitForFunction(() => !!document.fullscreenElement);
@@ -188,6 +189,7 @@ async function fallback(page) {
   assert.ok(await full.isHidden() || await full.isDisabled());
   await tap(page, '#portraitPlay');
   await prompt(page, false);
+  await tap(page, '#ahead');
   await tap(page, '#wake');
   await mode(page, 'play');
   await targets(page);

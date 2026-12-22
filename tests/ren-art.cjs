@@ -4,7 +4,7 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const {chromium}=require('playwright');
-const {inputs}=require('./ren.cjs');
+const {inputs,control}=require('./ren.cjs');
 
 async function check({world,commands,scale,reduced,images,drift=false}) {
   const ensure=(ok,reason)=>{if(!ok)throw Error(world.aid+' '+reason)};
@@ -37,7 +37,7 @@ async function check({world,commands,scale,reduced,images,drift=false}) {
   g.time-=.31;
   for(const cmd of commands){
     g.step(1/120,cmd);
-    const cue=g.phase!=='sail'?'rail'+g.knocks:g.hit?'hit':
+    const cue=g.phase!=='sail'?'rail'+g.knocks:g.hit?'hit':g.retryAt>=0?'retry':
       g.line>0&&!g.rescued?'throw':g.boat.result==='miss'?'miss':
       g.rescueTime>.8?'tow':g.boost?'boost':g.sheltered?'reefed':g.next?.kind;
     if(!cue||seen.has(cue))continue;
@@ -59,7 +59,7 @@ async function check({world,commands,scale,reduced,images,drift=false}) {
   // fish distinguish the count without particles or camera movement.
   ensure(!same(rail[0].hand,rail[1].hand)&&!same(rail[0].hand,rail[2].hand),'hand did not drop');
   ensure(!same(rail[0].chime,rail[1].chime)&&!same(rail[1].chime,rail[2].chime),'missing bell response');
-  ensure(drift ? seen.has('hit')&&seen.has('miss') :
+  ensure(drift ? seen.has('hit')&&seen.has('retry')&&seen.has('miss') :
     ['reef','wind','boost','squall','reefed','boat','throw','tow'].every(cue=>seen.has(cue)),'missing crossing cue');
   console.log(world.aid,frame.width,frame.height,{reduced},[...seen].join(', '));
 }
@@ -84,7 +84,7 @@ async function check({world,commands,scale,reduced,images,drift=false}) {
     }
     const commands=[],g=new KazeRen();
     while(!g.done&&g.time<85){
-      const cmd=g.phase==='knock'?{jump:!g.holding}:{};
+      const cmd=g.deaths?control(g,false):{};
       g.step(1/120,cmd);commands.push(cmd);
     }
     await page.evaluate(check,{world:{aid:'neutral'},commands,scale:.375,reduced:false,images,drift:true});

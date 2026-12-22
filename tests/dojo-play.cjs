@@ -153,6 +153,7 @@ async function check(browser,width,height){
   assert.deepEqual(await page.evaluate(()=>lost),[]);
   await page.reload();
   await mode('title');
+  await click('#ahead');
   await click('#wake');
   assert.equal(await page.evaluate(()=>qa.game.training),3);
   const frames=blade.inputs();

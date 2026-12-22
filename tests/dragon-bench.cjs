@@ -135,6 +135,7 @@ async function replay(browser, viewport, route) {
     await page.bringToFront();
     await page.waitForFunction(() => document.hasFocus() && !document.hidden);
     if (errors.length) throw Error(errors.join('\n'));
+    await page.click('#ahead');
     await page.evaluate(instrument, route);
     await page.locator('[data-action="stage-3"]:visible').click({ timeout: 8000 });
     const wait = tick => page.waitForFunction(t => {

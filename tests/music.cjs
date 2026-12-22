@@ -93,7 +93,7 @@ async function check(routes) {
       if (source.buffer === a.sounds.wood && a.storyPage >= 0) knocks.push(v);
     };
     a[kind](index);
-    if (kind === 'story' && index < 8) await KazeStory.sync(ctx,a.master,index,0,{route});
+    if (kind === 'story') await KazeStory.sync(ctx,a.master,index,0,{route});
     while (now < seconds) {
       const event = cues[i];
       now = event ? Math.min(tick, event[0]) : tick;
@@ -147,8 +147,7 @@ async function check(routes) {
     results.push({cue: label + (kind === 'story' && cues.length ? ' skip' : ''), peakVoices,
       peakDbFS: +(20 * Math.log10(max)).toFixed(2)});
   }
-  for (let page = 0; page < 8; page++) await mix('story', page, KazeStory.duration(page));
-  for (let page = 8; page < 12; page++) await mix('story', page, 18);
+  for (let page = 0; page < 12; page++) await mix('story', page, KazeStory.duration(page));
   await mix('story', 8, 2, [[.3,'stage',7]]);
   await mix('story', 11, 2, [[.3,'stage',9]]);
   await mix('story', 5, 2, [[.3,'stage',5]]);
@@ -167,7 +166,8 @@ async function main() {
       await page.addScriptTag({path:path.join(__dirname, '..', 'src', name+'.js')});
     }
     const routes = ['neutral','beacon','gale'].flatMap(d => [4,5,6].map(i => [i,d,route(i,d)]));
-    for (const i of [7,8,9]) routes.push([i,'wind',route(i,'neutral')]);
+    for (const i of [7,8,9]) for (const discipline of ['neutral','beacon','gale'])
+      routes.push([i,discipline,route(i,discipline)]);
     for (let i=0; i<6; i++) routes.push(spar(i));
     routes.push(spar(5, true));
     const cues = [];

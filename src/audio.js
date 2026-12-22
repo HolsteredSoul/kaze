@@ -860,7 +860,9 @@
       this.recent[type] = t;
       const side = random() > 0 ? 0 : 2;
       const vary = 1 + .045 * random();
-      const flying = this.free || this.nova;
+      // Long crystal chains now overlap the kite and blade. Use the
+      // shorter flight tails through Starfall and the reed expeditions.
+      const flying = this.free || this.index >= 6;
       switch (type) {
         case 'reed': {
           const degree = [0, 3, 5, 7, 8, 10][value - 1];
@@ -1015,6 +1017,13 @@
           this._rush(t, 190, 1360, .83, .137, 2, .14);
           this._hit('taiko', t + .027, .69, .168, 1, .73, 1.45);
           break;
+        case 'kite':
+          this._hit('wood', t, .72, .15, 2, .18);
+          this._tone('bow', t, 174, 512, .36, .084, 2, .052, .12);
+          break;
+        case 'cutThread':
+          this._pluck(t, 10, .143, 2, .28);
+          break;
         case 'warning':
           // Two ascending strikes and an intake of breath before the fire.
           this._hit('wood', t, .64, .16);
@@ -1128,7 +1137,7 @@
           break;
         case 'mote':
           this.chain = t - prev < .57 ? (this.chain + 1) % 5 : 0;
-          this._chime(t, [5, 7, 8, 10, 12][this.chain], .138, 1, this.index === 3 || this.nova ? .44 : .68);
+          this._chime(t, [5, 7, 8, 10, 12][this.chain], .138, 1, this.index === 3 || flying ? .44 : .68);
           if (!flying) this._hit('wood', t, 1.78 * vary, .041, side, .082);
           break;
         case 'crystal':

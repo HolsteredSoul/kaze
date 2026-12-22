@@ -5,11 +5,19 @@
   const count = KazePaths.chapters.length, all = (1 << count) - 1;
   const validStage = i => Number.isInteger(i) && i >= 0 && i < count;
   const validCount = n => Number.isSafeInteger(n) && n >= 0;
+  const bits = mask => (mask & 1) + ((mask >> 1) & 1) + ((mask >> 2) & 1);
+  // I is unchanged. Keep earlier times for reference, but never race
+  // a fresh course against a time or ghost from its previous layout.
+  const current = (r, i) => i === 0 || r?.course === 2;
 
   function record(r, streak = r?.streak) {
     if (!Number.isFinite(r?.time) || r.time <= 0 || !validCount(r.motes) ||
         !validCount(r.seals) || r.seals > 3) return null;
     const best = {time: r.time, motes: r.motes, seals: r.seals};
+    if (validCount(r.sealMask) && r.sealMask <= 7 && bits(r.sealMask) <= r.seals)
+      best.sealMask = r.sealMask;
+    if (r.course === 2) best.course = 2;
+    if (Number.isFinite(r.legacyTime) && r.legacyTime > 0) best.legacyTime = r.legacyTime;
     if (validCount(streak) && streak <= r.motes) best.streak = streak;
     return best;
   }
@@ -23,6 +31,7 @@
     const prefs = {unlocked: 0, bests: Array(count).fill(null), mute: false, clock: false,
       slow: false, ghost: true, clears: 0, paths: KazePaths.normalize(null), wind: [], dojo: []};
     if (!Array.isArray(raw?.bests) || ![3, 4, 7, count].includes(raw.bests.length)) return prefs;
+    if (['beacon','gale'].includes(raw.windPath)) prefs.windPath = raw.windPath;
     for (const k of ['mute', 'clock', 'slow', 'ghost']) {
       if (typeof raw[k] === 'boolean') prefs[k] = raw[k];
     }
@@ -70,10 +79,18 @@
   }
 
   function improve(old, run) {
+    // A count-only save has no trustworthy identities. Keep it as a
+    // floor until the union of known seals overtakes it.
+    const mask = (old?.sealMask || 0) | (run.sealMask || 0);
+    const changed = old && run.course === 2 && old.course !== 2;
+    const legacyTime = changed ? old.time : old?.legacyTime;
     return {
-      seals: Math.max(run.seals, old?.seals || 0),
+      ...(run.course || old?.course ? {course:2} : {}),
+      ...(legacyTime ? {legacyTime} : {}),
+      ...(mask ? {sealMask:mask} : {}),
+      seals: Math.max(bits(mask), run.seals, old?.seals || 0),
       motes: Math.max(run.motes, old?.motes || 0),
-      time: Math.min(run.time, old?.time || Infinity),
+      time: changed ? run.time : Math.min(run.time, old?.time || Infinity),
       streak: Math.max(run.streak || 0, old?.streak || 0)
     };
   }
@@ -120,5 +137,5 @@
     return {...prefs, clears: 0, paths: KazePaths.normalize(null)};
   }
 
-  globalThis.KazeJourneys = {load, next, locked, finish, finishWind, finishDojo, choose, reset};
+  globalThis.KazeJourneys = {load, next, locked, current, finish, finishWind, finishDojo, choose, reset};
 })();

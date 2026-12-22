@@ -123,18 +123,75 @@ function consequences() {
   for (let i = 0; i < 60 * 120 && !struck.done; i++) struck.step(dt, control(struck));
   assert.ok(struck.done && struck.rescued && struck.deaths === 1);
 
-  // Even a player who misses every wave gets a quiet, untimed rail.
-  const idle = new KazeRen();
-  for (let i = 0; i < 75 * 120; i++) idle.step(dt);
-  assert.equal(idle.phase, 'knock');
-  assert.ok(!idle.rescued && !idle.knocks && idle.phaseTime > 15);
-  assert.ok(idle.course.filter(e => e.kind === 'squall').every(e => e.result === 'hit'));
-  assert.equal(idle.deaths, idle.course.filter(e => e.result === 'hit').length);
+  // Neither drifting nor parking the rudder can carry Ren to the bell.
+  const choices = ['neutral', 'beacon', 'gale'];
+  for (const sash of choices) for (const aid of choices) {
+    for (const helped of [false, true]) for (const signal of [false, true]) {
+      for (const move of [-1, 0, 1]) for (const jump of [false, true]) {
+        const g = new KazeRen({sash, aid, helped, signal});
+        for (let i = 0; i < 75 * 120; i++) g.step(dt, {move, jump});
+        assert.equal(g.phase, 'sail');
+        assert.ok(g.deaths > 1 && !g.knocks && !g.answered && !g.rescued);
+      }
+      const held = new KazeRen({sash, aid, helped, signal});
+      for (let i = 0; i < 75 * 120; i++) held.step(dt, {move:control(held).move, jump:true});
+      assert.equal(held.next, held.course[0]);
+      assert.ok(held.deaths > 1);
+    }
+  }
+}
+
+function retries() {
+  // Miss every hazard once, on both courses and with each tow outcome.
+  for (const aid of ['beacon', 'gale']) for (const rescue of [false, true]) {
+    const sounds = [];
+    const g = new KazeRen({aid, helped:true}, type => sounds.push(type));
+    const hazards = g.course.filter(item => ['reef', 'squall'].includes(item.kind));
+    for (const [i, item] of hazards.entries()) {
+      while (g.next !== item && g.time < 90) g.step(dt, control(g, rescue));
+      assert.equal(g.next, item);
+      const before = g.boat.result;
+      const move = item.x > 640 ? -1 : 1;
+      while (!g.hit && g.time < 90) g.step(dt, {move});
+      assert.equal(g.next, item);
+      assert.equal(item.result, 'hit');
+      assert.equal(g.deaths, i + 1);
+      const time = g.time;
+      for (let j = 0; j < 35; j++) g.step(dt, {move, jump:true});
+      assert.ok(g.hit && g.ahead < 0);
+      g.step(dt, {move, jump:true});
+      assert.ok(Math.abs(g.time - time - .3) < 1e-9);
+      assert.ok(g.ahead >= 2 && g.ahead <= 2.5);
+      assert.deepEqual([g.x, g.vx, g.trim, g.hit, g.boost], [640, 0, 0, 0, 0]);
+      assert.equal(item.result, 'pending');
+      assert.equal(g.next, item);
+      const safe = g.distance;
+      for (let j = 0; j < 120; j++) g.step(dt, {move, jump:true});
+      assert.ok(g.retry());
+      assert.equal(g.distance, safe);
+      assert.equal(g.deaths, i + 1);
+      assert.equal(g.boat.result, before);
+      assert.equal(g.line, before === 'pass' ? 1 : 0);
+      while (item.result === 'pending' && g.time < 90) g.step(dt, control(g, rescue));
+      assert.equal(item.result, 'pass');
+    }
+    while (g.phase === 'sail' && g.time < 90) g.step(dt, {jump:true});
+    assert.equal(g.phase, 'knock');
+    assert.equal(g.retry(), false);
+    for (let i = 0; i < 16 * 120; i++) g.step(dt, {jump:true});
+    assert.equal(g.knocks, 0);
+    for (const jump of [false, true, false, true]) g.step(dt, {jump});
+    assert.ok(g.answered && g.knocks === 2 && g.rescued === rescue);
+    assert.equal(g.retry(), false);
+    assert.equal(sounds.filter(s => s === 'renHit').length, hazards.length);
+    assert.deepEqual(sounds.filter(s => s === 'renRescue' || s === 'renMiss'), [rescue ? 'renRescue' : 'renMiss']);
+  }
 }
 
 if (require.main === module) {
   crossings();
   helm();
   consequences();
+  retries();
   console.log('Ren steering, sail trim, assistance, impacts and recovery passed.');
 }

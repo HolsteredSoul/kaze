@@ -191,6 +191,64 @@
     }
     c.restore();
   }
+  // Folded hunting kites. The bar and both margins are present at every
+  // quality level. A dashed line is the warning, a solid core the strike.
+  function hunters(c,g,cam,reduced){
+    const {time:t,blade:b,player:p}=g;
+    for(const k of g.kites){
+      if(!k.hp||!visible(k.x,cam,120))continue;
+      const age=k.awake===null?-1:t-k.awake;
+      c.save();c.translate(k.x,k.y);
+      if(age>=0){
+        c.fillStyle=k.live?'#d22718bb':'#a4132845';
+        c.fillRect(-22,-270,44,275);
+        for(const sign of [-1,1])line(c,'#831522',3,sign*22,0,sign*22,-270);
+        if(k.live){
+          line(c,'#f63c1e',24,0,-270,0,0);
+          line(c,'#ffe9a5',7,0,-270,0,0);
+        }else{
+          c.setLineDash([9,8]);
+          line(c,'#ffdf86',5,0,-270,0,-3);
+          c.setLineDash([]);
+        }
+        const f=k.live?(2.7-age)/1.85:age/.85;
+        for(const d of [-1,1]){
+          line(c,'#301628',9,0,-3,d*41,-3);
+          line(c,k.live?'#ff753d':'#fff1a6',5,0,-3,d*41*f,-3);
+        }
+      }
+      c.translate(0,-240+(reduced?0:6*sin(t*4)));
+      const ink='#291932',paper=t-k.hit<.13?'#fffbe0':'#f2542b';
+      for(const sign of [-1,1]){
+        c.save();c.scale(sign,1);
+        c.rotate(reduced?0:.11*sin(t*7));
+        poly(c,ink,0,0,34,-28,79,-43,56,-4,28,14,38,37);
+        poly(c,paper,8,0,39,-23,71,-37,33,10);
+        poly(c,'#ffd576',13,0,69,-35,36,-10);
+        poly(c,'#a12026',26,8,51,2,36,20);
+        c.restore();
+      }
+      poly(c,ink,-28,-17,0,-9,28,-17,19,16,0,42,-19,16);
+      poly(c,'#fff0be',-22,-10,0,3,22,-10,12,10,0,15,-12,10);
+      poly(c,paper,-5,12,0,6,5,12,0,29);
+      for(let i=0;i<k.armor;i++){
+        const x=(i-(k.armor-1)*.5)*24;
+        poly(c,ink,x,-58,x+12,-46,x,-34,x-12,-46);
+        poly(c,i<k.hp?'#ffde68':'#785871',x,-54,x+8,-46,x,-38,x-8,-46);
+      }
+      c.restore();
+    }
+    if(b.strike&&t-b.cut<.18){
+      c.save();c.globalAlpha=1-(t-b.cut)/.18;
+      const cord=[p.x+16,p.y-35,(p.x+b.strike.x)/2,p.y-102,b.strike.x,b.strike.y-240];
+      line(c,'#259cad',10,...cord);line(c,'#ffffde',4,...cord);
+      c.restore();
+    }
+    if(b.target&&b.guard){
+      poly(c,'#32182a',p.x,-102+p.y,p.x+16,p.y-84,p.x,p.y-66,p.x-16,p.y-84);
+      poly(c,'#ffdc4d',p.x,-98+p.y,p.x+11,p.y-84,p.x,p.y-70,p.x-11,p.y-84);
+    }
+  }
   function hazards(c,L,cam,t){
     for(const s of L.spikes){
       if(!visible(s.x,cam,200))continue;
@@ -578,6 +636,7 @@
         case 'wall':this.burst(x,y,11,sky,205,1);break;
         case 'roar':this.shake=5;break;
         case 'block':this.burst(x,y,14,'#ff4510',180,1);break;
+        case 'cutThread':this.burst(x,y,23,cream,222,1);break;
         case 'chip':this.burst(x,y,21,sky,230,1);this.shake=3;break;
         case 'flame':this.burst(x,y,31,'#ff8c1c',335,1);this.shake=4;break;
         case 'strike':this.burst(x,y,65,cream,490,1);this.shake=9;this.flash=.20;break;
@@ -761,6 +820,7 @@
       if(g.crossing)crossingArt(c,g,cam,this.realm,this.reduced,this.companions);
       if(g.path)KazeRouteArt.draw(c,g,cam,this.enhance,this.reduced);
       hazards(c,L,cam,t);
+      if(g.kites.length)hunters(c,g,cam,this.reduced);
       if(this.realm)this.realm.hazards(c,t,cam,this.enhance);
       if(g.escort)KazeEscort.draw(c,g,cam,this.reduced);
       if(g.stage===5||g.stage===6)KazeEmber.draw(c,g,cam,this.reduced,this.enhance,red,gold);
@@ -779,8 +839,19 @@
       pose.wall=p.wall;pose.land=this.land;pose.stride=this.stride;pose.ready=p.canDash;
       const age=t-this.rush.time;
       pose.dash=p.dashing;
-      pose.slash=g.boss&&t-g.boss.cut<.32?(t-g.boss.cut)/.32:null;
-      if(age<.39&&!g.dead)windRush(c,p,this.rush,age,this.enhance);
+      const cut=t-(g.boss||g.blade).cut;
+      pose.slash=cut<.32?cut/.32:null;
+      if(age<.39&&!g.dead){
+        windRush(c,p,this.rush,age,this.enhance);
+        if(g.windSeals>=9&&!this.reduced){
+          c.save();c.globalAlpha=.85*(1-age/.39);
+          for(const [i,color] of ['#91ffe1','#ffe591','#ff9cbc'].entries()){
+            const tail=p.x-p.facing*min(220,age*1230),y=p.y-31;
+            line(c,color,4,tail,y+13*(i-1),(tail+p.x)*.5,y+8*sin(age*14+i),p.x,y);
+          }
+          c.restore();
+        }
+      }
       if(this.ghosts.length){
         for(const ghost of this.ghosts){
           c.save();c.translate(ghost.x,ghost.y);c.globalAlpha=.22*(1-(t-ghost.t)/.2);

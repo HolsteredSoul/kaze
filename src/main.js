@@ -20,10 +20,13 @@
   let saved;
   try{saved=JSON.parse(localStorage.getItem('kaze.v1'))}catch{}
   let prefs=KazeJourneys.load(saved);
+  let shortcuts=!!prefs.bests[finalStage]||!!prefs.wind.length;
   const journeyComplete=()=>KazeJourneys.next(prefs)===null;
   const locked=i=>i<windStart?KazeJourneys.locked(prefs,i):
     !Number.isInteger(i)||i>=names.length||i-windStart>prefs.wind.length;
   const best=i=>i<windStart?prefs.bests[i]:prefs.wind[i-windStart];
+  const recordTime=(r,i)=>KazeJourneys.current(r,i)?stamp(r.time):'Old '+stamp(r.time);
+  const knownSeals=r=>r?.seals===3?7:r?.sealMask||0;
   const windSeals=()=>prefs.wind.reduce((n,r)=>n+r.seals,0);
   const choices=KazeChoices.create($('choices'),choose);
   const school=KazeDojoUI.create({$,button,icon,text,stamp,dialog});
@@ -170,6 +173,11 @@
     $('title').hidden=next!=='title';$('pause').hidden=!active();
     veil.hidden=active()||['story','title','choice'].includes(next);
     $('touch').hidden=!touch||!active();
+    if(next==='title'){
+      shortcuts ||= !!prefs.bests[finalStage]||!!prefs.wind.length;
+      $('premise').hidden=$('ahead').hidden=shortcuts;
+      for(const id of ['wake','act2','act3'])$(id).hidden=!shortcuts;
+    }
     $('begin').textContent=pendingRen()?'Continue as Ren':KazePaths.pending(prefs.paths)!==null?'Choose Your Path':
       journeyComplete()?'New Journey':KazeJourneys.next(prefs)?'Continue':'Begin Journey';
     if(next==='story'){lastTime=0;requestFrame()}
@@ -207,10 +215,10 @@
       '<div><b>'+jump+(hasPad?key(labels.dash):'')+'</b>'+(hasPad?'Tap '+labels.jump+' at the jump’s peak or press '+labels.dash+' to dash.':'Press again in midair to wind dash.')+'</div>'+
       '<div><b>'+icon('wind')+'</b>Land or touch a blue crystal to refill your dash</div>'+
       '<div><b>'+(screen?icon('pause'):key(hasPad?labels.start:'Esc'))+'</b>Pause or change pace</div>'+
-      (screen?'<div><b>'+icon('star')+'</b>Ride the updrafts to high ledges</div>':'<div><b>'+key(hasPad?labels.retry:'R')+'</b>Retry from the last lantern</div>')+
+      (screen?'<div><b>'+icon('star')+'</b>Ride the updrafts to high ledges</div>':'<div><b>'+key(hasPad?labels.retry:'R')+'</b>Retry lantern'+(hasPad?'':' · Shift + R restarts chapter')+'</div>')+
       '<h3>'+icon('dragon')+'Dragon’s Wake</h3>'+
       '<div><b>→</b>Hold right to run up walls. Jump over waves of fire.</div>'+
-      '<div><b>'+attack+'</b>Cut the glowing seals with your wind blade.</div>'+
+      '<div><b>'+attack+'</b>Cut glowing seals or tap to break a kite’s red thread.</div>'+
       '<p class="counter"><strong>Risky counter</strong> '+(hasPad?'Dash right through fire just before impact for double damage. Tap '+key(labels.dash)+' or jump and tap '+jump+' again while low.':'Jump just before impact, then tap '+jump+' again while low. Dash right through fire for double damage.')+'</p></div>'+
       button('back',(hasPad?key(labels.back):icon('back'))+' Back','back'));
   }
@@ -218,14 +226,14 @@
     trial=null;
     const row=names.slice(0,windStart).map((name,i)=>{
       const r=prefs.bests[i];
-      const status=locked(i)?icon('lock')+' Clear chapter '+numeral[i-1]:r?icon('seal')+r.seals+'/3 &nbsp; '+icon('star')+r.motes+' &nbsp; '+stamp(r.time):
-        i===dragon?icon('blade')+' Free the dragon':i===4?'Start Act II':'Play chapter';
+      const status=locked(i)?icon('lock')+' Clear chapter '+numeral[i-1]:r?icon('seal')+r.seals+'/3 &nbsp; '+icon('star')+r.motes+' &nbsp; '+recordTime(r,i):
+        i===dragon||i===4?'Later chapter · Spoilers':'Play chapter';
       return '<button class="stage" '+(locked(i)?'disabled':'')+' data-action="stage-'+i+'"><img alt="" src="'+images[landscapes[i]].src+'"><b>'+numeral[i]+' · '+name+'</b><small>'+status+'</small></button>';
     }).join('');
     dialog('chapters',KazeEquipment.rank(earned)+' · '+earned+' / 21 seals','Chapters','<div class="chapterGrid"><div id="levels">'+row+'</div>'+
       button('gallery','<img alt="" src="'+images.fleet.src+'"><b>Story scenes</b><small>Watch the journey</small>','stage archive')+'</div>'+
-      button('rehearse','<img alt="" src="'+images.storm.src+'"><span>Try a path<small>Dragon’s Wake to Ren</small></span>','renLink tryLink')+
-      button('ren','<img alt="" src="'+images.send.src+'"><span>Play as Ren<small>'+(sailed||'At the helm · Free play')+'</small></span>','renLink')+
+      button('rehearse','<img alt="" src="'+images.storm.src+'"><span>Try a path<small>Late chapters · Spoilers</small></span>','renLink tryLink')+
+      button('ren','<img alt="" src="'+images.send.src+'"><span>'+(shortcuts||prefs.bests[4]?'Play as Ren':'Take the helm')+'<small>'+(sailed||'At the helm · Free play')+'</small></span>','renLink')+
       '<div class="chapterFoot">'+button('title',icon('back')+' Back','back')+KazeEquipment.summary(earned)+
       (prefs.clears?button('renew','New Journey','back'):'')+'</div>');
   }
@@ -265,6 +273,14 @@
       (wake?button('trial-next','Sail to Bellwater','brush')+button('restart','Retry Dragon’s Wake'):'')+
       button('rehearse','Try another path',wake?'link':'brush')+button('chapters','Chapters'));
   }
+  function windCourse(){
+    const past=prefs.clears & (1<<finalStage)?KazePaths.effects(prefs.paths,finalStage):null;
+    const route=prefs.windPath||(past&&past.route!=='neutral'?past.route:'beacon');
+    return {route,strength:past?.route===route?past.strength:1};
+  }
+  function windReward(n){
+    return n>=9?'Aurora trail':n>=6?'Squall clock':n>=3?'Seal map':'Seal map at 3';
+  }
   function showWind(films=false){
     game=scene=trial=null;
     audio.stage(0);
@@ -273,15 +289,19 @@
       const open=j<=done,r=prefs.wind[j],n=numeral[windStart+j];
       const label=!open?icon('lock')+' Clear '+numeral[windStart+j-1]:
         films?'▶ &nbsp; '+(n?'Chapter '+n:'Finale'):
-        r?icon('seal')+r.seals+'/3 &nbsp; '+icon('star')+r.motes+' &nbsp; '+stamp(r.time):'Begin chapter';
+        r?icon('seal')+r.seals+'/3 &nbsp; '+icon('star')+r.motes+' &nbsp; '+recordTime(r,j+windStart):'Begin chapter';
       const key=films?'scene-'+(windFilm+j):'wind-'+j;
       return '<button class="stage" data-action="'+key+'" '+(open?'':'disabled')+'>'+
         '<canvas width="640" height="360" aria-hidden="true"></canvas><b>'+
         (films?(open?name:'Unrevealed'):n+' · '+name)+'</b><small>'+label+'</small></button>';
     });
     const lead=complete?'Play Again':done?'Continue · '+numeral[windStart+done]:'Begin Act III';
-    dialog(films?'reel':'wind','Act III  ·  '+windSeals()+' / 9 seals',films?'Story scenes':'The Forgotten Wind',
-      '<p class="windLine">'+(films?'The Forgotten Wind':'Ren knocked twice. Something in the folded paper knocked back.')+'</p>'+
+    const route=windCourse().route;
+    dialog(films?'reel':'wind','Act III  ·  '+windSeals()+' / 9 seals · '+windReward(windSeals()),films?'Story scenes':'The Forgotten Wind',
+      (films?'<p class="windLine">The Forgotten Wind</p>':
+        '<div class="windChoice" role="group" aria-label="Choose a path">'+
+        '<button data-action="beacon" aria-pressed="'+(route==='beacon')+'">Beacon · Guide the lost cranes</button>'+
+        '<button data-action="gale" aria-pressed="'+(route==='gale')+'">Gale · Cut the wind gates</button></div>')+
       '<div class="windCards">'+cards.join('')+'</div>'+
       (films?button('wind',icon('back')+' The Forgotten Wind','back'):
         button('continue-wind',lead,'brush')+
@@ -309,7 +329,7 @@
   function gallery(showEnding=false){
     const ending=(prefs.clears & (1<<finalStage))?sceneOutcome(epilogue):null;
     const cards=KazeStory.pages.map(([name],i)=>{
-      const open=sceneOpen(i);
+      const open=sceneOpen(i)&&(shortcuts||i<=prefs.unlocked||!!prefs.bests[i]||!!prefs.bests[i-1]);
       const thumbnail=open?'<canvas width="480" height="270" aria-hidden="true"></canvas>':'<img alt="" src="'+images.stars.src+'">';
       return '<button class="stage" '+(open?'':'disabled')+' data-action="scene-'+i+'">'+thumbnail+'<b>'+
         (open?name:'Unrevealed')+'</b><small>'+(open?'▶ &nbsp; '+(i===epilogue?ending?.title||'Epilogue':'Chapter '+numeral[i]):icon('lock')+' Clear chapter '+numeral[i-1])+'</small></button>';
@@ -362,7 +382,7 @@
     text($('skipKey'),hasPad?labels.jump:touch?'Tap':'Space');
     $('storySeek').value=t;
     $('storySeek').style.setProperty('--played',t/duration*100+'%');
-    if(i<windFilm&&!heldMovie()&&!prefs.mute)KazeStory.sync(audio.ctx,audio.master,i,t,outcome);
+    if(!heldMovie()&&!prefs.mute)KazeStory.sync(audio.ctx,audio.master,i,t,outcome);
   }
   function endMovie(cancel=false){
     if(!movie)return;
@@ -393,14 +413,14 @@
       const rescue=touch?'Hold Line beside the boat to tow it.':'Hold it beside the boat to throw a line.';
       const sent=ren.answered&&!trial&&!freeSail;
       const help=sent?(ren.rescued?'Two knocks sent. The little boat is safe.':'Two knocks sent.'):
-        steer+' to steer. Hold '+key+' to lower the sail in squalls. Release to catch the wind. '+rescue+' At the rail, tap '+(touch?'Knock':key)+' twice.';
+        steer+' to steer. Hold '+key+' in squalls. Release for reefs and wind. '+rescue+' At the rail, tap '+(touch?'Knock':key)+' twice.';
       dialog('pause',disconnected?'Controller disconnected':freeSail?'Ren · Free play':'The answering bell','At the helm',
         '<p class="helmHelp">'+help+'</p>'+button('resume','Resume','brush')+
         (sent?'':button('restart','Restart crossing')+button('ren-skip',freeSail?'Back to Chapters':'Skip crossing'))+
         button('title','Title Screen')+
         '<div class="options"><button data-action="slow" aria-pressed="'+prefs.slow+'">Pace '+(prefs.slow?'75%':'100%')+'</button>'+
         '<button data-action="sound" aria-pressed="'+!prefs.mute+'">Sound '+(prefs.mute?'off':'on')+'</button></div>');
-    }else dialog('pause',disconnected?'Controller disconnected':'Chapter '+numeral[game.stage]+' · '+names[game.stage],'Paused',
+    }else dialog('pause',disconnected?'Controller disconnected':'Chapter '+numeral[game.stage]+' · '+names[game.stage],game.misses>=3&&!prefs.slow?'Try 75% pace?':'Paused',
       button('resume','Resume','brush')+button('restart','Restart Chapter')+button('guide','How to Play')+button('title','Title Screen')+
       (!trial&&game.ghost?.available?button('ghost','Best ghost '+(prefs.ghost?'on':'off'),'alt'):'')+
       '<div class="options"><button data-action="clock" aria-pressed="'+prefs.clock+'">Timer '+(prefs.clock?'on':'off')+'</button>'+
@@ -415,16 +435,17 @@
       if(i===4)startRen(false);else trialResult();
       return;
     }
-    if(!old||time<old.time)game.ghost?.save();
+    if(!old||!KazeJourneys.current(old,i)||time<old.time)game.ghost?.save();
+    const run={motes,seals,bestStreak,time,sealMask:i===dragon?7:game.sealMask,course:i?2:undefined};
     if(i>=windStart){
-      prefs=KazeJourneys.finishWind(prefs,i-windStart,{motes,seals,bestStreak,time});
+      prefs=KazeJourneys.finishWind(prefs,i-windStart,run);
       store();
       if(i===names.length-1)story(windFilm+3,'ending');
       else results();
       return;
     }
     const unfinished=!journeyComplete();
-    prefs=KazeJourneys.finish(prefs,i,{motes,seals,deaths,bestStreak,time,path:game.path,world:game.crossing});
+    prefs=KazeJourneys.finish(prefs,i,{...run,deaths,path:game.path,world:game.crossing});
     game.completedJourney=unfinished&&journeyComplete();
     earned=totalSeals();
     store();
@@ -462,10 +483,11 @@
     if(i>=windStart){
       const last=i===names.length-1;
       dialog(last?'win':'clear','Act III · Chapter '+numeral[i]+' complete',names[i],
-        '<p class="echo">'+['The reeds sing again. The wind lifts a single red thread.',
-          'The thread runs north, into the heart of winter.','The wind carries their names home.'][i-windStart]+'</p>'+
+        '<p class="echo">'+(path.route==='beacon'?
+          ['The cranes carry the first names upriver.','Each crane finds a name in the archive.','The cranes bring the lost names home.']:
+          ['The gates open a passage north.','The wind lifts the names from the shelves.','The freed wind carries the names home.'])[i-windStart]+'</p>'+
         stats+'<p class="instructions">'+KazeWind.progress(game)+' reeds awake · Best '+stamp(best(i).time)+
-        ' · '+windSeals()+' / 9 seals</p>'+
+        ' · '+windSeals()+' / 9 seals · '+windReward(windSeals())+'</p>'+
         (last?button('finale','Replay Finale','brush'):button('next',names[i+1],'brush'))+
         button('restart','Replay Chapter')+button('wind','Act III')+button('title','Title Screen'));
       return;
@@ -497,6 +519,7 @@
     // The refill and flock cues have their own visual indicators. Leave
     // each sky gate legible even if a crystal fires on the following tick.
     if(gateNotice&&!gate&&game.time<notifyUntil)return;
+    game.paceOffer=false;
     gateNotice=gate;
     text($('notice'),msg);notifyUntil=game.time+duration;
   }
@@ -524,14 +547,15 @@
     if(type==='song')notice(['The delta sings','The archive opens','The wind is free'][game.stage-windStart],2,true);
     if(type==='missReed')game.retryCue='Dash right through the reed';
     if(type==='seal')notice('Wind seal  ·  '+v+' / 3');
-    if(type==='parry')notice('Still Guard  ·  Flame returned',1.1,true);
+    if(type==='parry')notice(game.boss?'Still Guard  ·  Flame returned':'Still Guard  ·  Thread cut',1.1,true);
     if(type==='splitter')notice('Sky Splitter',1.2,true);
     if(type==='twin')notice('Twin Cut',.7);
     if(type==='block')notice('Wait for the seal to glow',.8);
     if(type==='chip')notice(v+(v===1?' cut':' cuts')+' left',.8);
     if(type==='strike')notice('Binding cut  ·  '+v+' / 3');
     if(type==='freedom')notice('The dragon is free',2);
-    if(type==='checkpoint')notice('Lantern lit');
+    if(type==='checkpoint'){game.misses=0;notice('Lantern lit')}
+    if(type==='death')game.misses=(game.misses||0)+1;
     if(type==='crystal')notice('Wind dash ready',.68);
     if(type==='counter')notice('Counter  ·  Double damage',1.2);
     if(type==='flock')notice('Paper cranes  ·  '+v+' in a row',1.35);
@@ -552,7 +576,13 @@
     }
     if(type==='respawn'){
       notifyUntil=0;lastHint=null;
-      if(game.retryCue){notice(game.retryCue,2,true);game.retryCue=''}
+      const offer=game.misses>=3&&!prefs.slow;
+      if(game.retryCue||offer){
+        notice([game.retryCue,offer?'Try 75% pace in Pause':''].filter(Boolean).join(' · '),offer?3:2,true);
+        game.paceOffer=offer;
+        game.lastCue=game.retryCue;
+        game.retryCue='';
+      }
     }
   }
   function start(i){
@@ -560,24 +590,31 @@
     bout=null;
     $('bladeCue').hidden=true;
     const paths=trial?.paths||prefs.paths,world=i>=windStart?sceneOutcome(epilogue).memory:KazePaths.memory(paths,i);
-    game=new KazeGame(i,event,i>=windStart?null:{...KazePaths.effects(paths,i),world});
+    const effects=i>=windStart?windCourse():KazePaths.effects(paths,i);
+    game=new KazeGame(i,event,{...effects,world});
+    game.windSeals=windSeals();
     game.memory=world;
-    if(i===dragon)game.training=trial?0:Math.min(prefs.dojo.length,3);
+    if(i===dragon||game.kites.length)game.training=trial?0:Math.min(prefs.dojo.length,3);
     KazeEscort.prepare(game,world);
     game.clock=0;game.goldPaper=earned>=12;
     previous={};
     const variant=game.crossing?.route ?? (i===5?(game.escort?'sealed':'open'):undefined);
-    game.ghost=new KazeGhost(i,best(i)?.time||null,variant);
+    game.ghost=new KazeGhost(i,KazeJourneys.current(best(i),i)?best(i)?.time||null:null,variant);
     game.ghostOn=!trial&&prefs.ghost&&game.ghost.available;
     scene=new KazeWorld(canvas,images,game);
     lastHint=null;lastSeals=-1;notifyUntil=0;
-    $('attack').hidden=$('bindings').hidden=i!==dragon;
+    $('bindings').hidden=i!==dragon;
+    $('attack').hidden=i!==dragon&&!game.kites.length;
     if(i===dragon)notice('Free the dragon',3.5);
     if(game.level.ember)notice('Bring back a live coal',2.8);
     if(game.level.rings?.length)notice('Free the frozen fleet',2.8);
     if(game.level.reeds)notice('Wake the '+game.level.reeds.length+' singing reeds',2.8);
     $('chapter').textContent=numeral[i]+'  ·  '+names[i];
     $('pins').innerHTML=[game.level.start,...game.level.checkpoints,game.level.goal].map(p=>'<i style="left:'+progress(p.x)*100+'%"></i>').join('');
+    if(game.windSeals>=3&&!game.boss){
+      for(const p of game.level.pickups)if(p.kind==='seal'&&!(knownSeals(best(i))&p.bit))
+        $('pins').insertAdjacentHTML('beforeend','<b class="sealPin" style="left:'+progress(p.x)*100+'%"></b>');
+    }
     markObjectives();
     audio.stage(i);setMode('play');audio.sfx('start');render();
   }
@@ -693,6 +730,8 @@
     if(key.startsWith('scene-')){story(Number(key.slice(6)),mode==='reel'?'reel':'gallery');return}
     if(key.startsWith('stage-')){start(Number(key.slice(6)));return}
     switch(key){
+      case 'ahead':
+        shortcuts=true;setMode('title');$('wake').focus();break;
       case 'begin':{
         if(pendingRen()){startRen(false);break}
         const pending=KazePaths.pending(prefs.paths);
@@ -711,6 +750,9 @@
       case 'wind':showWind();break;
       case 'continue-wind':story(windFilm+prefs.wind.length%KazeWind.names.length,'start');break;
       case 'reel':showWind(true);break;
+      case 'beacon':case 'gale':
+        prefs.windPath=key;store();showWind();
+        paper.querySelector('[data-action='+key+']').focus();break;
       case 'finale':story(windFilm+3,'ending');break;
       case 'skip':endMovie();break;
       case 'gallery':gallery();break;
@@ -728,7 +770,13 @@
       case 'pause':pause();break;
       case 'resume':setMode(bout?'bout':ren?'ren':'play');break;
       case 'ghost':prefs.ghost=!prefs.ghost;game.ghostOn=prefs.ghost;store();pause();break;
-      case 'slow':case 'clock':prefs[key]=!prefs[key];store();settings();pause();break;
+      case 'slow':case 'clock':
+        prefs[key]=!prefs[key];
+        if(key==='slow'&&prefs.slow&&game?.paceOffer){
+          if(game.lastCue)notice(game.lastCue,2,true);
+          else{notifyUntil=0;game.paceOffer=false;$('notice').hidden=true}
+        }
+        store();settings();pause();break;
       case 'sound':
         prefs.mute=!prefs.mute;store();settings();
         if(movie)syncMovie();
@@ -741,6 +789,19 @@
   }
   function hint(objective){
     const {player:p,level:L}=game;
+    const blade=game.blade,kite=blade.target;
+    if(kite){
+      const key=hasPad?labels.attack:touch?'Blade':'X';
+      const onPier=game.standing===kite.deck;
+      const crossing=!p.grounded&&L.pickups.some(c=>c.kind==='crystal'&&c.x>p.x-54&&c.x<kite.x);
+      const msg=blade.guard?key+' now · Still Guard':
+        blade.focus===2?(p.grounded?'Jump + ':'')+key+' · Sky Splitter':
+        blade.twin?key+' again · Twin Cut':
+        (onPier?'Stop before red':crossing?'Dash on blue · Brake on landing':'Brake on the pier')+
+        ' or tap '+key+' · '+kite.hp+(kite.hp===1?' cut':' cuts');
+      text($('hint'),msg);$('hint').hidden=false;lastHint=null;
+      return;
+    }
     if(L.reeds){
       const msg=KazeWind.hint(game);
       if(lastHint!==msg){
@@ -783,6 +844,7 @@
       ward:attack+' Wind blade <i></i> Cut the glowing seal on foot or in the air',
       wall:'Hold '+right+' to run up the wall',
       bolt:'Lightning <i></i> Move out of the marked column',
+      brake:'Lightning ahead <i></i> Stop before the red column',
       fire:jump+' Jump over fire <i></i> '+(hasPad?'Counter · '+key('→')+key(labels.dash)+' just before impact':'Counter · tap '+jump+' again while low'),
       tide:'Tidal stones rise and fall <i></i> Jump just before the edge',
       lift:'Ride the red bell up <i></i> Jump from the top',
@@ -813,14 +875,17 @@
       return;
     }
     const objective=drawCourse();
-    if(game.training)school.dragon(game,combatKeys());
+    if(game.training&&game.boss)school.dragon(game,combatKeys());
     KazeEquipment.update(game,earned,$('compass'));
     const p=game.player;
     hint(objective);$('notice').hidden=game.time>=notifyUntil;
     text($('count'),String(game.motes));
+    text($('streak'),'×'+game.streak+' streak');
     if(lastSeals!==game.seals){
       lastSeals=game.seals;
-      $('seals').innerHTML=[1,2,3].map(n=>icon('seal',n<=game.seals?'':'empty')).join('');
+      const banked=knownSeals(best(game.stage));
+      $('seals').innerHTML=[1,2,4].map((bit,n)=>icon('seal',game.boss?
+        (n<game.seals?'':'empty'):game.sealMask&bit?'':banked&bit?'banked':'empty')).join('');
     }
     $('charge').classList.toggle('spent',!p.canDash);
     $('fill').style.transform='scaleX('+progress(p.x).toFixed(4)+')';
@@ -849,11 +914,17 @@
     for(const value of fingers.values())if(value===k)return true;
     return false;
   }
+  function retry(){
+    if(bout){spar(bout.index);return}
+    if(ren)ren.retry();
+    else game.respawn();
+    render();
+  }
   function input(){
     const right=held('right'),left=held('left');
     const move=right||left?Number(right)-Number(left):gamepad.move||0;
     const cmd={move,jump:held('jump'),dash:held('dash')};
-    if(bout||game?.stage===dragon&&!ren)cmd.attack=held('attack');
+    if(bout||!ren&&(game?.stage===dragon||game?.kites.length))cmd.attack=held('attack');
     previous=cmd;
     return cmd;
   }
@@ -863,7 +934,7 @@
       return;
     }
     if(mode==='choice')return choices.move(offset);
-    const els=[...(veil.hidden?$('menu'):paper).querySelectorAll('button:not(:disabled)')];
+    const els=[...(veil.hidden?$('menu'):paper).querySelectorAll('button:not(:disabled):not([hidden])')];
     const i=els.indexOf(document.activeElement);
     if(mode==='dojo'){
       if(i<0&&offset>0){school.next().focus();return}
@@ -922,7 +993,7 @@
     if(code==='KeyP'&&movie)return doAction('filmPause');
     if(code==='Escape'||code==='KeyP')return back();
     if(active()){
-      if(code==='KeyR'){if(bout)spar(bout.index);else if(ren)startRen(freeSail);else{game.respawn();render()}return}
+      if(code==='KeyR'){if(e.shiftKey)doAction('restart');else retry();return}
       if(code==='Enter'&&document.activeElement.tagName==='BUTTON')document.activeElement.click();
       const k=keys[code];
       if(k){pressed.set(code,k);tap(k)}
@@ -1053,7 +1124,7 @@
     }
     if(active()){
       if(fresh('start'))pause();
-      else if(fresh('retry')){if(bout)spar(bout.index);else if(ren)startRen(freeSail);else game.respawn()}
+      else if(fresh('retry'))retry();
       else{
         gamepad.move=move;
         // Latch only action buttons first pressed in gameplay. A menu
@@ -1101,7 +1172,7 @@
       notice('Ren’s crew sealed the vent',2);
     }
     game.clock+=step/(prefs.slow?.75:1);
-    game.ghost.tick(game.player,game.clock,game.dead,game.boss&&game.time-game.boss.cut<.32);
+    game.ghost.tick(game.player,game.clock,game.dead,game.time-(game.boss||game.blade).cut<.32);
   }
   function requestFrame(){if(!raf&&!testing)raf=requestAnimationFrame(update)}
   function update(now){

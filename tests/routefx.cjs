@@ -11,7 +11,7 @@ const dt = 1 / 120;
 
 // The inland driver takes jump marks. These two alternatives stay below the seals.
 const low = [
-  [414, 815, 1225, 1928, 2072, 2320, 3634, 3980, 4440, 4791, 4936, 5476, 5812,
+  [414, 815, 1225, 1574, 1928, 2072, 2320, 3634, 3980, 4440, 4791, 4936, 5476, 5812,
     6178, 7325, 7725, 8786, 9155, 9745, 9890, 10140, 10690, 11049, 11194, 11750,
     12105, 12490, 13110, 14280, 14628, 15115, 15260, 15510],
   [422, 810, 1178, 1700, 2385, 2530, 2780, 3862, 4007, 4510, 4866, 5298, 5763,
@@ -161,7 +161,7 @@ function checkCrossings() {
     assert.ok(!g.dead && g.player.grounded && g.player.x === g.checkpoint.x);
   }
   function reach(g, x, crossing = [1928, 2072, 2320]) {
-    const jumps = [414, 815, 1225, ...crossing].filter(j => j > g.player.x);
+    const jumps = [414, 815, 1225, 1574, ...crossing].filter(j => j > g.player.x);
     let end = 0;
     for (let i = 0; i < 800 && g.player.x < x && !g.dead; i++) {
       if (g.player.x >= jumps[0]) { jumps.shift(); end = i + 30; }
@@ -182,7 +182,7 @@ function checkCrossings() {
 
   // Both cross at the right height. Only the second uses wind, with the
   // final tick of its 192px burst just reaching the gate.
-  for (const [marks, count] of [[[2008], 0], [[1880, 2002], 1]]) {
+  for (const [marks, count] of [[[2008], 0], [[1880, 2005], 1]]) {
     const g = new KazeGame(1, undefined, {route: 'gale', strength: 1});
     const gate = g.path.sites[0];
     reach(g, gate.x, marks);

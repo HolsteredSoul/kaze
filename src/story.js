@@ -115,7 +115,7 @@
     // supplied, leave the light burning without assuming everyone returned.
     return outcome.full===true||['beacon','gale','neutral'].includes(outcome.route);
   }
-  function duration(index){return index===0||index===7?44:11}
+  function duration(index){return index===0||index===7?44:index>=8?18:11}
   function draw(canvas,art,index,time,reduced,outcome){
     const c=canvas.getContext('2d',{alpha:false}),later=time>=5.3;
     c.save();c.setTransform(canvas.width/1280,0,0,canvas.height/720,0,0);
@@ -134,11 +134,12 @@
     c.restore();
   }
 
-  // Only the six chapter transitions contain dialogue.
+  // Home waters keeps slot 7. The four voiced Wind films follow it.
   function dialogue(i,outcome){
     return byCrane(i,outcome)?KazeLines[i].slice(1):KazeLines[i];
   }
   function caption(i,t,outcome){
+    if(i>=8)return KazeWindFilm.caption(i-8,t);
     if(byCrane(i,outcome)&&t<5.3)return 'A paper crane carried Ren’s words through the fog.';
     if(i===5&&t<1.35)return '[Two knocks]';
     const cues=dialogue(i,outcome);
@@ -279,7 +280,7 @@
       const clip=KazeVoices[id];
       if(clip && at+clip.duration>t)play(await recording(ctx,id,clip.data),at,.84);
     }));
-    for(const [at,name,gain,pan,rate] of effects[i]){
+    for(const [at,name,gain,pan,rate] of effects[i]||[]){
       if(at+6>t)play(foley(ctx,name),at,gain,pan,rate);
     }
     return session.ready;

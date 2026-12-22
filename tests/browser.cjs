@@ -99,13 +99,16 @@ async function test(page) {
 
   await page.goto(url.href);
   await mode('title');
-  // Both the dragon and the first course of Act II are available immediately.
+  // Fresh saves offer a deliberate spoiler shortcut. Chapters remain replayable.
+  for(const id of ['wake','act2','act3']) assert.ok(await page.locator('#'+id).isHidden());
+  assert.match(await page.locator('#premise').innerText(),/year ago.*brother Ren/);
   const locks = () => page.locator('#levels button').evaluateAll(els => els.map(el => el.disabled));
   await click('chapters');
   await mode('chapters');
   assert.deepEqual(await locks(), [false, true, true, false, false, true, true]);
   await click('title');
   await mode('title');
+  await click('ahead');
   await page.locator('#wake').click();
   await mode('play');
   assert.equal((await status()).stage, 3);
@@ -197,6 +200,7 @@ async function test(page) {
   // Direct clears can open the later courses without skipping II or III.
   const partial = await loadLegacy([records.bests[0], null, null, null], 1);
   assert.equal(partial.unlocked, 1);
+  await click('ahead');
   await page.locator('#wake').click();
   await finish(3);
   await press('Escape');

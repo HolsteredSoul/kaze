@@ -54,7 +54,8 @@ function drive(stage, high, onTick) {
       if (t > .12 && t < 1.6) move = 0;
       else jet++;
     }
-    const frame = {move, jump: tick < until};
+    // Read each kite's warning and strike on separate, spaced presses.
+    const frame = {move, jump: tick < until, attack:!!g.blade.target && g.time - g.blade.cut > .34};
     g.step(dt, frame);
     frames.push(frame);
   }

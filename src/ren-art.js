@@ -142,7 +142,7 @@
   }
 
   function ship(c,a,g,t,reduced) {
-    const hit=g.hit/1.2;
+    const hit=g.hit;
     const roll=reduced?0:.032*cos(3.1*t)+hit*.1*sin(19*t);
     c.save();c.translate(g.x,g.y+(reduced?0:4*sin(3.8*t)+12*hit*sin(14*t)));
     c.rotate(roll+.074*g.steer);
@@ -356,6 +356,9 @@
     for(let i=g.course.length-1;i>=0;i--){
       const item=g.course[i],d=item.at-g.distance,z=depth(d);
       const tow=item===g.boat&&g.rescued;
+      // The previous landmark may be at the stern on a short retry.
+      // Keep the open approach clear, including in reduced motion.
+      if(g.retryAt>=0&&item!==g.next&&item.result!=='pending'&&!tow)continue;
       if(d>7||(tow?g.rescueTime>2.8:d< -1.45))continue;
       c.save();
       const active=item===g.next||d<=0||tow;

@@ -22,7 +22,7 @@ function inputs(training = 3) {
       const jump = q >= 1.78 && q < 2.06;
       if (a.i === 0 && training >= 2) frame = {move:1, attack:tap(2.02)};
       if (a.i === 1 && training >= 1) frame = {move:1, jump, attack:tap(2.43) || tap(2.70)};
-      if (a.i === 2 && training >= 3) frame = {move:1, jump, attack:tap(2.43)};
+      if (a.i === 2 && training >= 3) frame = {move:frame.move, jump, attack:tap(2.43)};
     }
     frames.push(frame);
     g.step(dt, frame);
@@ -166,7 +166,7 @@ function charge(frames) {
     for (let i = 0; i < 720 && g.seals < 3 && !g.dead; i++) {
       const q = g.boss.phase;
       const jump = (q >= 1.78 && q < 2.06) || (q >= 2.98 && q < 3.26) || q >= 5.25;
-      g.step(dt, {move:1, jump, attack:q >= 5.40});
+      g.step(dt, {move:q < .76 || q >= 1.48 ? 1 : 0, jump, attack:q >= 5.40});
     }
     assert.equal(hits('splitter').length, 2);
     assert.ok(!g.dead && g.boss.phase < .25 && g.seals === 3 && g.boss.focus === 0);

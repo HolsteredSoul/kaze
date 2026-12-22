@@ -22,7 +22,7 @@
       const raw = localStorage.getItem(key);
       if (!raw || raw.length > 32100) return null;
       const {v, time, path, route: recorded} = JSON.parse(raw);
-      if (v !== VERSION || time !== best || typeof path !== 'string') return null;
+      if (v !== (stage === 0 ? VERSION : VERSION + 1) || time !== best || typeof path !== 'string') return null;
       const binary = atob(path);
       if (binary.length !== countAt(time) * 4) return null;
       const frames = new Uint16Array(Uint8Array.from(binary, ch => ch.charCodeAt(0)).buffer);
@@ -88,6 +88,7 @@
   class KazeGhost {
     constructor(stage, previousBest, route) {
       this.key = 'kaze.ghost.' + stage;
+      this.version = stage === 0 ? VERSION : VERSION + 1;
       this.best = previousBest;
       this.route = route;
       this.replay = load(this.key, previousBest, stage, route);
@@ -120,7 +121,7 @@
       try {
         const bytes = new Uint8Array(this.track.buffer, 0, this.count * 4);
         const path = btoa(String.fromCharCode(...bytes));
-        localStorage.setItem(this.key, JSON.stringify({v: VERSION, time: this.time, path, route: this.route}));
+        localStorage.setItem(this.key, JSON.stringify({v: this.version, time: this.time, path, route: this.route}));
         this.replay = this.track.subarray(0, this.count * 2);
         this.best = this.time;
         return true;

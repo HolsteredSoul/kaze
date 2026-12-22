@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('playwright');
+const {control} = require('./ren.cjs');
 const url = pathToFileURL(path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html')));
 const mode = (page, name) => page.locator('#frame[data-mode="' + name + '"]').waitFor();
 const save = page => page.evaluate(() => localStorage.getItem('kaze.v1'));
@@ -41,17 +42,34 @@ async function standalone(page) {
   await page.keyboard.press('Escape');
   await mode(page, 'ren');
   await page.keyboard.press('r');
-  assert.equal(await time(), 0, 'R did not restart the crossing');
+  assert.equal(await time(), before, 'R reset elapsed time');
+  assert.deepEqual(await page.evaluate(() => [qa.ren.x, qa.ren.distance, qa.ren.trim]), [640, 0, 0]);
+  await page.evaluate(() => qa.advance(Array(700).fill({move:0})));
+  const after = await time();
+  await page.keyboard.press('r');
+  assert.equal(await time(), after);
+  assert.deepEqual(await page.evaluate(() => [qa.ren.x, qa.ren.ahead, qa.ren.deaths]), [640, 2.5, 1]);
+  await page.keyboard.press('Escape');
+  await page.locator('[data-action=restart]').click();
+  await mode(page, 'ren');
+  assert.equal(await time(), 0, 'Pause restart did not restart the crossing');
 
-  const result = await page.evaluate(() => {
+  const ref = new KazeRen(await page.evaluate(() => qa.ren.world)), frames = [];
+  while (ref.phase === 'sail' && ref.time < 90) {
+    const cmd = control(ref, false);
+    ref.step(1 / 120, cmd);
+    frames.push(cmd);
+  }
+  assert.equal(ref.phase, 'knock');
+  const result = await page.evaluate(commands => {
     const g = qa.ren;
     const advance = (ticks, jump = false) => qa.advance(Array(ticks).fill({move:0, jump, dash:false}));
-    // Drift through the storm without taking the rescue. Holding the
+    // Steer through the storm without taking the rescue. Holding the
     // first knock across multiple beats must not answer automatically.
     const labels = new Set(), jump = document.querySelector('[data-press=jump]');
-    while (g.phase === 'sail' && g.time < 90) {
+    for (let i = 0; i < commands.length; i += 120) {
       labels.add(jump.getAttribute('aria-label'));
-      advance(120);
+      qa.advance(commands.slice(i, i + 120));
     }
     labels.add(jump.getAttribute('aria-label'));
     const arrival = [g.phase, g.knocks, g.rescued];
@@ -61,7 +79,7 @@ async function standalone(page) {
     advance(1, true);
     advance(600);
     return {labels:[...labels], arrival, first, end:[g.knocks, g.answered, g.done]};
-  });
+  }, frames);
   assert.deepEqual(result, {labels:['Sail', 'Line', 'Knock'], arrival:['knock', 0, false],
     first:['knock', 1, false], end:[2, true, true]});
   await mode(page, 'chapters');
@@ -146,7 +164,8 @@ async function controller(page) {
   await page.waitForFunction(t => ship.time > t && !ship.holding, frozen);
   const starts = await page.evaluate(() => window.crossings);
   await set(0, 3);
-  await page.waitForFunction(n => window.crossings === n + 1, starts);
+  await page.waitForFunction(t => ship.retryAt >= t && ship.time >= t, frozen);
+  assert.equal(await page.evaluate(() => window.crossings), starts, 'Y restarted the whole crossing');
   await set(0);
   await set(0, 9);
   await mode(page, 'pause');
@@ -184,7 +203,7 @@ async function controller(page) {
       assert.equal(await save(page), saved, check.name + ' skip altered campaign progress');
     }
     if (errors.length) throw errors[0];
-    console.log('Offline standalone Ren passed. Two knocks, pending save, touch, keyboard, Xbox, pause, restart and skip checked.');
+    console.log('Offline standalone Ren passed. Two knocks, pending save, touch, keyboard, Xbox, pause, retry, restart and skip checked.');
   } catch (error) {
     throw errors[0] || error;
   } finally {

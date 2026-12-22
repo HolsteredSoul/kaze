@@ -8,9 +8,9 @@ Run the mountain passes as Kaze, free the dragon and take the helm as Ren to gui
 
 Play with a keyboard, controller or touch screen. For offline play, download the project, extract it and open `index.html` in Chrome or Edge. The hosted game and local file keep progress separately.
 
-**Begin Journey** follows a courier and a message from a ship that disappeared a year ago. **Dragon’s Wake** starts the fourth chapter immediately. **Act II · The Bellwater** starts the sea crossing. **Act III · The Forgotten Wind** opens the sequel. All ten chapters and twelve scenes work offline.
+**Begin Journey** follows Kaze as she looks for her brother Ren, missing with the fleet for a year. A fresh title hides late chapters behind **Jump ahead**. **Dragon’s Wake** starts the fourth chapter immediately. **Act II · The Bellwater** starts the sea crossing. **Act III · The Forgotten Wind** opens the sequel. All ten chapters and twelve scenes work offline.
 
-Open **Chapters** for an instant start on any available stage. **Story scenes** replays unlocked scenes, including the epilogue after you return the fleet. The 44-second opening and homecoming tell their stories through movement, music and ambient sound. In the six 11-second interludes, Kaze, Ren and the dragon speak with [synthetic voices rendered locally using Kokoro-82M](#voices) and synchronized captions.
+Open **Chapters** for an instant start on any available stage. **Story scenes** replays unlocked scenes, including the epilogue after you return the fleet. The 44-second opening and homecoming tell their stories through movement, music and ambient sound. In the six 11-second interludes and four 18-second films of Act III, Kaze, Ren and the dragon speak with [synthetic voices rendered locally using Kokoro-82M](#voices) and synchronized captions.
 
 Watch Kaze’s wrist as she opens Ren’s letter. Her choice leaves cut threads or a long red pennant tied there. Collect 15 motes in a row in Jade Ascent to see a flock follow the gold spark toward the citadel. A crane you rescue or a wind gate you cut in Ember Citadel can guide you to the chains above Moonlit Summit.
 
@@ -30,31 +30,31 @@ After training, challenge **Reed Heron**, **Iron Ox** and **Storm Fox** in order
 
 Your first win against each partner earns one mark. Earn two more by winning without taking a hit and by landing all three techniques in a win. You can earn those marks on separate attempts. All nine earn the **Wind master** rank. New Journey keeps your techniques, marks and best times.
 
-Each lesson also unlocks its technique in **Dragon’s Wake**. Guard the fire to send it back, or save two focus diamonds for a jumping cut at the glowing ward. **Chapters → Try a path** keeps the original blade controls.
+Each lesson also unlocks its technique in **Dragon’s Wake** and against the loom’s paper kites. Guard the fire to send it back, or save two focus diamonds for a jumping cut at the glowing ward. **Chapters → Try a path** keeps the original blade controls.
 
 ## Act III · The Forgotten Wind
 
 Ren knocks twice. Something inside the paper crane knocks back. Follow a single red thread to discover why the wind has stopped carrying the names of sailors lost at sea.
 
-Choose **Act III** from the title screen or after the reunion. **Begin Act III** starts at the delta. **Continue** on the Act III map picks up at the next chapter. Each clear unlocks the next route and film. Open **Story scenes** on that map to replay the four captioned films.
+Choose **Act III** after the reunion or through **Jump ahead** on a fresh title. The path buttons let you keep your harbor choice or switch between guiding cranes and cutting wind gates. Direct entry starts on Beacon. **Begin Act III** starts at the delta. **Continue** on the Act III map picks up at the next chapter. Each clear unlocks the next route and film. Open **Story scenes** on that map to replay the four voiced films.
 
 | Chapter | How to wake the wind |
 | --- | --- |
-| VIII · Reed Delta | Jump near the edge. Press jump again in midair to dash right through the center of a singing reed. Run into the updraft that appears. |
-| IX · Hanging Archive | Dash through reeds to weave steps between the suspended shelves. Ride the updraft before aiming for the high reed. |
+| VIII · Reed Delta | Brake before the red squall. Run when the arrows turn jade. Jump early over thorns and near the edge for reeds. Press jump again in midair to dash right through the center of a singing reed. Run into the updraft that appears. |
+| IX · Hanging Archive | Dash through reeds to weave steps between the suspended shelves. Dash over the long step and leave the thorny steps early. Ride the updraft before aiming for the high reed. |
 | X · Eye of Winter | Follow the blue crystals through the loom. Tap jump again after each refill to sound the final three reeds in one flight. |
 
-Lantern retries keep awakened reeds. Restarting the chapter resets them. Collect up to nine seals and 234 motes across the three routes. Act III keeps separate best times, ghosts and seals. You can return to an unfinished Lost Fleet journey at any time, even while Ren waits at the helm.
+Lantern retries keep awakened reeds. Restarting the chapter resets them. Collect up to nine seals and 234 motes across the three routes. Act III keeps separate best times, ghosts and seals. At three seals a map marks missing seals above the course. At six a clock counts down the squall windows. At nine the dash leaves an aurora trail when motion is enabled. You can return to an unfinished Lost Fleet journey at any time, even while Ren waits at the helm.
 
 ## Playing on a phone
 
 Turn the phone sideways for a wider view or tap **Continue in portrait**. On supported phones the game requests full screen on your first tap. You can exit with the corner button. If the browser declines, keep playing in the tab.
 
-Slide your left thumb between the arrows to change direction. With your right thumb, hold the up arrow to jump higher, lift and tap again to dash, or tap the blade to attack in Dragon’s Wake and Wind Dojo. Turning upright pauses a run, voyage or duel. Dismiss the rotation prompt and tap **Resume**. A scene continues automatically unless you paused it yourself.
+Slide your left thumb between the arrows to change direction. With your right thumb, hold the up arrow to jump higher, lift and tap again to dash, or tap the blade to attack in chapters III–X and Wind Dojo. Turning upright pauses a run, voyage or duel. Dismiss the rotation prompt and tap **Resume**. A scene continues automatically unless you paused it yourself.
 
 ## The answering bell
 
-Choose **Chapters → Try a path** to start at Dragon’s Wake with any combination of the first two decisions. Play through Bellwater and take the helm as Ren. **Chapters → Play as Ren** takes you straight to his ship. Both free-play options leave journey choices, unlocks, records and ghosts alone.
+Choose **Chapters → Try a path** to start at Dragon’s Wake with any combination of the first two decisions. Play through Bellwater and take the helm as Ren. **Chapters → Take the helm** opens the voyage. This becomes **Play as Ren** once the crossing is revealed. Both free-play options leave journey choices, unlocks, records and ghosts alone.
 
 In the campaign, take the high path just after the first binding. With the families, use the lamps or the pennant and bells to guide them down. With the dragon, follow the smoking wick through the vents or dash through the gates to open the shutters. If you miss the high path you can still complete the chapter.
 
@@ -64,13 +64,13 @@ If you arrive alone, look for the bell buoys. On any route, land on both decks m
 
 | At the helm | Action |
 | --- | --- |
-| Steer | Use A and D, the arrow keys, the stick, the D-pad or the two touch arrows. Keep between the gold lamps. |
+| Steer | Use A and D, the arrow keys, the stick, the D-pad or the two touch arrows. Release the sail button and steer between the gold lamps. |
 | Ride the wind | Release the sail button in the bright current for a burst of speed. |
 | Weather the squall | Hold Space, controller A or **Sail** on the touch screen to lower the sail before the wave hits. |
 | Rescue the boat | Pull alongside and hold the same button (**Line** on touch) until the rope catches. The rescued crew holds a steam vent shut in Furnace Peak. |
 | Answer Kaze | At the rail, release the button and tap twice (**Knock** on touch). Take your time. |
 
-Ren’s turn comes once per journey after clearing Bellwater, before the harbor decision. **The second knock saves Ren’s answer and any rescue immediately.** If you leave before then, **Continue as Ren** restarts the crossing at the helm.
+A collision retries the approach after 0.3 seconds. The clock and the boat outcome stay intact. **Pause → Restart crossing** goes back to the start. Ren’s turn comes once per journey after clearing Bellwater, before the harbor decision. **The second knock saves Ren’s answer and any rescue immediately.** If you leave before then, **Continue as Ren** restarts the crossing at the helm.
 
 **Pause → Skip crossing** forfeits the rescue, even if the boat is in tow. In **The signal**, a paper crane then carries Ren’s request for coal through the fog. You’ll also see the crane in the gallery while the crossing is unfinished. Answer at the rail to hear two knocks in the scene. Saves from before Ren became playable keep those knocks. Replaying Bellwater can start the voyage if it has never been played or skipped on this journey.
 
@@ -102,8 +102,9 @@ If you leave a decision unanswered, **Choose Your Path** on the title screen bri
 | Run | A and D or left and right arrows | Tilt the left stick or use the D-pad |
 | Jump higher | Hold Space, W, Z or Up | Hold A |
 | Wind dash | Release and press jump again in midair | Press A again in the air, or RB on the ground or in the air |
-| Use the blade in chapter IV or Wind Dojo | Tap X or J | Tap X |
-| Retry from a lantern or restart a bout | R | Y |
+| Use the blade in chapters III–X or Wind Dojo | Tap X or J | Tap X |
+| Retry a lantern, sailing approach or bout | R | Y |
+| Restart the chapter or voyage | Shift + R or Pause | Pause → Restart |
 | Pause or resume | Esc or P | Menu |
 | Choose / go back in menus | Enter / Esc | A / B |
 | Mute and full screen | M and F | Use the corner buttons |
@@ -112,9 +113,13 @@ With the game in focus, press a controller button to wake the Xbox prompts. A st
 
 Follow the gold motes. For wide gaps, keep running, jump just before the edge and press jump again near the peak. The second press sends you 192 pixels horizontally over 0.15 seconds. Land or touch a blue crystal to recharge. A blue updraft launches you automatically. A failed attempt leaves an outline of each collected mote so you can follow the same path again.
 
+## Paper kites
+
+From Moonlit Summit onward, look for a folded kite above a dashed thread. The thread turns solid red after 0.85 seconds. Finish your jump, brake on the pier and let the thread burn out. To keep moving, tap blade once per diamond. Even untrained cuts work in midair. A trained Twin Cut breaks three diamonds in two taps. Guard on the gold diamond or use a charged Sky Splitter to break the whole thread.
+
 ## Dragon’s Wake
 
-Hold right to run up the glowing pillars. Leap quickly from cracked roofs. In the last two duels a lightning column marks your position. Move sideways as soon as it appears.
+Hold right to run up the glowing pillars. Leap quickly from cracked roofs. The second duel marks your position with lightning. Move clear. The third targets the far end of the arena. Brake before the marked column, then run forward after the strike.
 
 Jump over the fire and tap X for each gold diamond once the lock disappears. The blade aims for you and works in the air. Watch for a second wave at the last binding.
 
@@ -136,7 +141,9 @@ Each challenge has a lantern checkpoint. Miss the updraft, the ember or a ring a
 
 Collect 5 gold motes in a row to summon a paper crane. At 15 and 30 the flock grows to three and five. A death or an unprotected miss resets the streak. Earn **Perfect trail** by collecting the entire chapter in one streak.
 
-Every chapter has three seals, including the three required bindings in Dragon’s Wake. Your best seal count per chapter adds to your rank. A replay can improve this record. Repeating an identical score earns no extra seals.
+Every chapter has three seals, including the three required bindings in Dragon’s Wake. On each clear, newly found seals join the set already saved for that chapter. A blue seal was earned on an earlier clear. Old saves with just a count keep that count as a minimum until you rediscover more distinct seals. A full 3/3 already counts as all three. The first 21 seals determine courier rank.
+
+The HUD shows total motes and current streak. After three retries at a lantern, the game suggests 75% pace. It only changes when you choose it. Earlier times on changed courses appear as **Old** until you clear that course again. The new run starts a fresh time and ghost record. Jade Ascent keeps its old ghost.
 
 | Seals | Reward |
 | ---: | --- |
@@ -159,6 +166,7 @@ Run these gameplay checks from the project root.
 
 ```sh
 node tests/route.cjs
+node tests/challenge.cjs
 node tests/dragon.cjs
 node tests/counter.cjs
 node tests/dojo.cjs
@@ -181,6 +189,7 @@ With Playwright and Chrome installed, check touch controls, rotation, story play
 
 ```sh
 node tests/browser.cjs outputs/KAZE.html
+node tests/challenge-play.cjs outputs/KAZE.html
 node tests/input.cjs outputs/KAZE.html
 node tests/dojo-play.cjs outputs/KAZE.html
 node tests/story.cjs outputs/KAZE.html
@@ -204,7 +213,7 @@ The scenery and painted sequences use ImageGen artwork. Blender rendered the gua
 
 ## Voices
 
-The six interludes use synthetic voices for Kaze, Ren and the dragon.
+The six interludes and four films of The Forgotten Wind use synthetic voices for Kaze, Ren and the dragon.
 The opening and epilogue use only music and ambient sound. All lines were rendered
 locally from the game's script, using blends of the model's stock
 [English voice presets](https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md).
@@ -214,7 +223,7 @@ impersonation was used.
 | Role | Preset blend | Direction |
 | --- | --- | --- |
 | Kaze | 65% `af_heart`, 35% `af_bella` | Quiet observations and urgent calls |
-| Ren | 65% `am_puck`, 35% `am_michael` | A message from the missing fleet |
+| Ren | 65% `am_puck`, 35% `am_michael` | A message from the missing fleet and a conversation at the rail |
 | Dragon | 65% `bm_george`, 35% `bm_fable` | Lower register with a quiet second pitch and echoes |
 
 Hexgrad's [Kokoro-82M v1.0 model card](https://huggingface.co/hexgrad/Kokoro-82M)
